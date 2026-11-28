@@ -10,7 +10,6 @@ import { previousTopic, stateCounts } from "@/lib/teacher/aggregate";
 import { useTeacherData } from "@/lib/teacher/teacher-data-provider";
 import { useAction } from "@/lib/teacher/use-action";
 
-import { AnnouncementComposer } from "./announcement-composer";
 import { ArrowRight, PanelIcon, Power } from "./icons";
 import { STATE_HINT, STATE_LABEL, StatusCharacter } from "./status-character";
 import { Collapse, InlineError, Skeleton, TopicChip, buttonSecondary } from "./ui";
@@ -19,8 +18,8 @@ const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "
 
 /**
  * Right info panel of the reference dashboard (08), 300px: the class code to
- * project, the message to the whole class (announcement), active students,
- * the class by state, the topic now and before, and "Close session". Collapses on medium screens (`onCollapse`).
+ * project, active students, the class by state, the topic now and before,
+ * and "Close session". Collapses on medium screens (`onCollapse`).
  */
 export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
   const { selectedClass, sessionId, heatmap, actions } = useTeacherData();
@@ -69,11 +68,10 @@ export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
                   Choose a topic <ArrowRight className="size-4" />
                 </Link>
               </section>
+            ) : !heatmap ? (
+              <Skeleton className="h-[220px]" />
             ) : (
-              <>
-                <AnnouncementComposer />
-                {!heatmap ? <Skeleton className="h-[220px]" /> : <SessionFacts />}
-              </>
+              <SessionFacts />
             )}
           </>
         )}

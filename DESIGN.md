@@ -917,15 +917,16 @@ editor se cierra y queda la línea "Sent to … at 16:52" con un check verde.
 
 ### Anuncio a la clase (dashboard y alumno)
 
-- **Profe:** tarjeta compacta "Message to the class" en el panel de sesión,
-  siempre visible con una sesión abierta, para que lo de debajo se vea de
-  primeras: megáfono en una baldosa de tinta de 28px junto al título, una
-  línea de ayuda, solo dos sugerencias cortas en una fila ("5 min left",
-  "Eyes on the board"; rellenan la frase completa, nunca envían), campo de
-  una línea que crece hasta tres, contador "N left" (naranja por debajo de
-  20) y botón primario de ancho fijo "Send to all" → "Sending…" → "Sent".
-  Debajo, "Sent in this session" con la hora de los dos últimos.
-  ⌘/Ctrl+Enter envía.
+- **Profe:** tarjeta "Message to the class" a todo el ancho en Students,
+  encima de la lista (el panel de sesión no la lleva). A la izquierda (240px),
+  el megáfono en una baldosa de tinta de 40px, el título y una línea de
+  ayuda; a la derecha, el campo de una línea que crece hasta tres y el botón
+  primario de ancho fijo "Send to all" → "Sending…" → "Sent" en la misma
+  fila; debajo, cuatro sugerencias en píldoras ("5 min left", "2 min left",
+  "Eyes on the board", "Save your work"; rellenan la frase completa, nunca
+  envían) y el contador "N left · Enter to send". Abajo, separado por una
+  línea, "Sent in this session" con la hora de los tres últimos en una fila.
+  Por debajo de 1024px las dos columnas se apilan.
 - **Alumno:** tarjeta de tinta fija arriba y centrada (máx. 560px, radio
   20px, sombra profunda) con el megáfono en un círculo `sun`, "FROM YOUR
   TEACHER · hora" en versalitas al 65 %, el texto a 17px seminegrita y "Got

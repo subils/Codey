@@ -315,11 +315,10 @@ sin la cookie del profe, vuelve al login. La composición sigue la referencia
 `08`: barra lateral de 260px, lienzo central y panel de sesión de 300px a la
 derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
 
-- **Mensaje a la clase** (panel de sesión, siempre visible con una sesión
-  abierta): un anuncio general para todos ("Class ends in 5 minutes"), en
-  una tarjeta compacta con dos sugerencias que rellenan el texto (nunca se
-  envía sin pulsar "Send to all"), contador de caracteres y los dos últimos
-  enviados en la sesión.
+- **Mensaje a la clase** (en Students, encima de la lista de alumnos): un
+  anuncio general para todos ("Class ends in 5 minutes"), con cuatro
+  sugerencias que rellenan el texto (nunca se envía sin pulsar "Send to all"
+  o Enter), contador de caracteres y lo enviado en la sesión.
 - **Topics:** las tres tarjetas llevan la textura pintada del tema con texto
   blanco; la del tema actual se distingue solo por un borde verde y la
   etiqueta "Live".

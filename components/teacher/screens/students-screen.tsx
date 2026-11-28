@@ -2,6 +2,7 @@
 
 "use client";
 
+import { AnnouncementComposer } from "../announcement-composer";
 import { SessionGate } from "../session-gate";
 import { StudentList } from "../student-list";
 import { PageHeader, TopicChip } from "../ui";
@@ -22,6 +23,7 @@ export function StudentsScreen() {
             }
             actions={<TopicChip topicId={heatmap.session.topic.id} />}
           />
+          <AnnouncementComposer />
           <StudentList heatmap={heatmap} />
         </>
       )}
