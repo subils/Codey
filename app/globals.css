@@ -64,6 +64,14 @@
 
 html {
   color-scheme: light;
+  /* Anchor jumps land below the fixed navbar notch (~64px). */
+  scroll-padding-top: 5.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {

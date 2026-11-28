@@ -128,7 +128,23 @@ apilados: los archivos están en `public/brand/`, los componentes en
 
 ### Landing
 
-Todo lo que se ve en la página está en **inglés**. `/` es el hero de
+Todo lo que se ve en la página está en **inglés**. Debajo del hero hay cuatro
+secciones (`components/landing/`, detalle en `DESIGN.md` → *Landing
+sections*):
+
+1. **How it works** (`#how-it-works`, ref. `03`): tres tarjetas pastel con
+   pantallas reales de Codey asomando por abajo.
+2. **Topics** (ref. `02`): tarjetas pintadas con SVG y un glifo por tema.
+3. **The teacher decides**: panel interactivo con el mapa de calor y la
+   recomendación de la IA, con datos de ejemplo etiquetados como "Sample class".
+4. **Footer** (`#contact`, ref. `05`): ilustración propia con los colores
+   literales de la referencia.
+
+Los estilos de estas secciones están en `components/landing/landing-sections.css`
+con prefijo `ls-`. **Los CSS Modules no funcionan en este repo:** la regla de
+Turbopack para `*.css` de `next.config.ts` trata todo `.css` como global.
+
+`/` es el hero de
 `design/inspo/06` (de momento, solo el hero) en una tarjeta redondeada con margen
 blanco, y la navbar es una réplica de catalis-temlis.webflow.io: muesca blanca
 fija con esquinas invertidas, entrada escalonada, botón con texto que rueda y
