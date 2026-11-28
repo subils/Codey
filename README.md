@@ -133,6 +133,21 @@ AGENTS.md               reglas para agentes de código (leer antes de tocar nada
 vercel.json             región de las funciones (dub1, junto a Supabase)
 ```
 
+## Antes de la demo (checklist técnica)
+
+1. `npm run db:seed`: deja `DEMO01` como recién cargada (25 alumnos
+   simulados, sesión de Bucles activa) y vacía `SMOKE1` y la caché.
+2. `SMOKE_BASE_URL=https://codey-alpha.vercel.app npm run smoke`: 17
+   comprobaciones de punta a punta contra producción. Tienen que salir todas
+   en verde.
+3. `https://codey-alpha.vercel.app/api/health` → `db: "ok", schema: "ok"`.
+4. Los alumnos entran con el código **`DEMO01`** y un nombre que no sea el de
+   un alumno simulado (si lo es, la app pide añadir la inicial del apellido).
+5. El profe entra con el PIN de `TEACHER_PIN`. Pásalo por un canal privado.
+6. Si la IA va lenta o falla, las respuestas exactas y repetidas siguen
+   funcionando sin IA (atajo exacto y caché). Los límites: 40 evaluaciones
+   por alumno y minuto y 4.000 respuestas con IA al día.
+
 ## Integración continua
 
 `.github/workflows/ci.yml` se ejecuta en cada PR y en cada push a `main`:
