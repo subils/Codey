@@ -94,11 +94,13 @@ lib/
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
+  blockly/              motor de Blockly: bloques, generador, paleta, estados
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
+scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
   seed.sql              generado: catálogo + clase demo DEMO01
@@ -232,6 +234,44 @@ Probadas contra `DEMO01`:
 - PIN incorrecto, 401;
 - ninguna respuesta de alumno contiene la solución, el razonamiento de la IA
   ni los malentendidos.
+
+## Motor de Blockly
+
+`lib/blockly/` es la parte de Blockly **sin interfaz**. La pantalla del alumno
+solo tiene que colocar el espacio de trabajo en su diseño.
+
+- **Bloques** (`blocks.ts`): 12 bloques en inglés con forma de Python. Cubren
+  justo lo que usa el banco:
+  - sentencias: `set … to`, `print` con uno o dos valores, `if`,
+    `if / else`, `for … in range( , )` y `while`;
+  - valores: números, textos, variables, aritmética y comparaciones.
+
+  Colores por tema según `DESIGN.md`.
+- **Variables cerradas** (`variables.ts`): el desplegable solo ofrece las
+  variables del problema (`setProblemVariables`, antes de `Blockly.inject`).
+- **Generador** (`generate.ts`): `generateProgram(ws)` devuelve
+  `{ lines: [{ text, blockId }], code }`. Usa el mismo estilo que el banco:
+  sangría de 4 espacios, comillas dobles, `range(a, b)` y paréntesis solo
+  cuando hacen falta. El `else:` lleva el id de su `if`, un cuerpo vacío da
+  `pass` sin id y un hueco vacío se ve como `___`.
+- **Paleta y opciones** (`toolbox.ts`): `createWorkspaceOptions(topic,
+  variables)` da una paleta por tema, el tema visual claro con Figtree y el
+  renderizador `zelos` (tipo Scratch).
+- **Integración** (`status.ts`):
+  - `watchProgram(ws, cb)` avisa en cada cambio real con el programa y el
+    `addedBlockId` (para la racha de 3 fallos). El *debounce* de ~1,2 s lo
+    pone la pantalla.
+  - `applyBlockStatuses(ws, blocks)` añade a cada bloque las clases
+    `codey-block--ok`, `--incorrect` o `--unnecessary`; el aspecto lo define
+    la pantalla.
+
+`npm run test:blockly` monta con bloques la solución de los 12 problemas de
+bloques del banco y comprueba que el Python generado es **idéntico**. También
+comprueba que `isExactMatch` la acepta, es decir, que una respuesta correcta
+no llama a la IA. Además prueba los ids por línea, los huecos y los cuerpos
+vacíos, el desplegable cerrado y `watchProgram`. También está comprobado en el
+navegador con Next: hay que cargar los mensajes en inglés de Blockly, cosa que
+ya hace `registerCodeyBlocks()`.
 
 ## Seed y clase demo
 
