@@ -82,10 +82,11 @@ function explainCode(id: string): string[] {
 
 // ---------------------------------------------------------------- people
 
+/** Full names, Notion-template style: a mixed class, first name and surname. */
 const NAMES = [
-  "Ana M.", "Pol R.", "Laia G.", "Marc S.", "Júlia F.", "Arnau P.", "Martina C.", "Biel T.",
-  "Nerea L.", "Oriol V.", "Carla B.", "Hugo D.", "Emma N.", "Jan E.", "Lucía O.", "Àlex H.",
-  "Sara I.", "Pau J.", "Noa K.", "Eric A.", "Mia Q.", "Adrià U.", "Paula X.", "Nil Y.", "Clara Z.",
+  "Sofia Martínez", "Leo Park", "Laia Puig", "Marc Vidal", "Emma Chen", "Arnau Soler", "Aisha Rahman", "Lucas Moreau",
+  "Nerea Costa", "Oriol Ferrer", "Carla Romero", "Hugo Navarro", "Mia Johnson", "Jan Novak", "Lucía Herrera", "Àlex Roca",
+  "Sara Lindqvist", "Pau Serra", "Noa Ben-David", "Eric Wagner", "Clara Font", "Adrià Mas", "Paula Silva", "Nil Bosch", "Yuki Tanaka",
 ] as const;
 
 type Profile = "range" | "accumulator" | "both" | "perfect" | "progress";

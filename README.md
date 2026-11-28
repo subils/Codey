@@ -817,7 +817,8 @@ malentendidos y problemas.
 Contenido de la clase demo **`DEMO01`** (datos sintéticos, todos los alumnos
 con `is_simulated = true`):
 
-- 25 alumnos simulados;
+- 25 alumnos simulados con nombre y apellido, como en una plantilla de Notion
+  («Sofia Martínez», «Leo Park», «Aisha Rahman»…);
 - una sesión **cerrada de Variables** de hace 2 días (7 alumnos cambiaron dos
   variables sin auxiliar y luego lo resolvieron), para tener memoria entre
   sesiones;

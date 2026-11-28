@@ -644,7 +644,7 @@ Transiciones: las caras se cruzan con un parpadeo (la que sale se aplasta en
 vertical al 25 % mientras se funde, la que entra se abre 80ms después), el
 cuerpo se inclina con un muelle suave (550ms) y da un pequeño aplastamiento
 en cada cambio. Con reduced motion, todo es instantáneo. El nombre accesible
-dice el estado ("You, Ana M.: a bit worried").
+dice el estado ("You, Sofia Martínez: a bit worried").
 
 ### Stickers
 
@@ -911,7 +911,7 @@ editor se cierra y queda la línea "Sent to … at 16:52" con un check verde.
   problema y "Send a hint" al pie de cada tarjeta de problema.
 - **Historial** (`HintHistory`): filas en `surface-sunk` al 60 %, radio 14px.
   Delante, el disco de tinta con tres cabezas ("Whole class") o el personaje
-  del alumno ("To Carla B."); luego problema, hora y "AI draft, sent by you"
+  del alumno ("To Carla Romero"); luego problema, hora y "AI draft, sent by you"
   o "Your words", y el texto. Una pista nueva sube con `t-reveal`; las que ya
   estaban no se mueven.
 
