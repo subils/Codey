@@ -47,7 +47,9 @@ es la fuente de verdad del alcance.**
    Handlers (`app/api/**`) con `getSupabase()` (service role). RLS activado en
    todas las tablas sin políticas.
 4. **Sin Supabase Auth ni NextAuth.** Alumno: código de clase + nombre → cookie
-   httpOnly con su id. Profesor: `TEACHER_PIN` → cookie httpOnly.
+   httpOnly con su id. Profesor: `TEACHER_PIN` → cookie httpOnly. Ambas firmadas
+   con `SESSION_SECRET`. Usa siempre `lib/session.ts` (`requireTeacher`,
+   `getStudentId`); nunca leas ni escribas esas cookies a mano.
 5. **Nunca se ejecuta código del alumno.** Lo evalúa la IA frente a la solución
    del banco (atajo determinista y caché por hash cuando se puede).
 6. **`solution_lines` y `reference_explanations` nunca salen hacia el

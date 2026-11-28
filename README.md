@@ -47,7 +47,8 @@ El plan completo, con las decisiones y las fases, está en
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor (salta RLS). **Secreta** | `lib/supabase/server.ts` |
 | `OPENAI_API_KEY` | IA del producto. **Secreta, solo producto** | `lib/openai.ts` |
 | `OPENAI_MODEL` | Modelo de chat para Structured Outputs. Usamos `gpt-5.5` (≈2 s por diagnóstico con `reasoning_effort: "low"`) | `lib/openai.ts` |
-| `TEACHER_PIN` | PIN de acceso del profesor | login de profesor (fase 3) |
+| `TEACHER_PIN` | PIN de acceso del profesor | `POST /api/teacher/login` |
+| `SESSION_SECRET` | Firma las cookies de sesión (HMAC). **Secreta**, aleatoria | `lib/session.ts` |
 
 Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 
@@ -77,6 +78,9 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 ```
 app/
   api/health/route.ts   GET /api/health → comprueba la conexión con Supabase
+  api/join              POST /api/join (alumno)
+  api/student/session   GET /api/student/session (alumno)
+  api/teacher/login     POST /api/teacher/login (profe)
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
 lib/
@@ -88,6 +92,8 @@ lib/
   ai/generate-hint.ts   generateHint(): pista en inglés; si se filtra la solución, se regenera una vez o no hay pista
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
+  session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
+  route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
@@ -191,6 +197,41 @@ producción como datos o IA reales.
 Una ruta añadida respecto a `docs/PLAN.md`: `GET /api/classes` (lista de
 clases con su sesión activa). La pantalla del profe la necesita para elegir
 clase y reabrir una sesión en curso, como la de `DEMO01`.
+
+## Sesiones sin login
+
+`lib/session.ts` gestiona dos cookies httpOnly firmadas con HMAC-SHA256
+(`SESSION_SECRET`), que no se pueden falsificar ni editar:
+
+- **`codey_student`**: guarda el id del alumno firmado y dura 30 días, para
+  que el mismo alumno se reconozca entre sesiones. La pone `POST /api/join`.
+- **`codey_teacher`**: marca firmada que dura 12 horas. La pone
+  `POST /api/teacher/login` si el PIN coincide con `TEACHER_PIN`.
+
+En las rutas del profe: `const denied = await requireTeacher(); if (denied)
+return denied;`. En las del alumno, `getStudentId()` devuelve el id o `null`.
+Para los errores inesperados, `routeError()` (en `lib/route-errors.ts`) los
+registra en el servidor y devuelve un mensaje sin detalles internos.
+
+### Rutas hechas
+
+| Ruta | Qué hace |
+| --- | --- |
+| `POST /api/teacher/login` | Valida el PIN en tiempo constante, añade un pequeño retardo si falla y pone la cookie del profe. |
+| `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
+| `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con sus problemas y su progreso. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
+
+Probadas contra `DEMO01`:
+
+- sin cookie, 401;
+- JSON inválido o datos mal formados, 400;
+- código inexistente, 404;
+- nombre de un alumno simulado, 409;
+- el mismo nombre con otras mayúsculas se reconoce como el mismo alumno;
+- una cookie manipulada da 401;
+- PIN incorrecto, 401;
+- ninguna respuesta de alumno contiene la solución, el razonamiento de la IA
+  ni los malentendidos.
 
 ## Seed y clase demo
 

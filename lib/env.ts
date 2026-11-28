@@ -5,7 +5,8 @@ type ServerEnvName =
   | "SUPABASE_SERVICE_ROLE_KEY"
   | "OPENAI_API_KEY"
   | "OPENAI_MODEL"
-  | "TEACHER_PIN";
+  | "TEACHER_PIN"
+  | "SESSION_SECRET";
 
 export class MissingEnvError extends Error {
   constructor(public readonly variable: ServerEnvName) {
