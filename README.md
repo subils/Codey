@@ -332,17 +332,21 @@ derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
   antes. En cada tema, sus problemas en la sesión y **SELECT TOPIC**, que cambia
   de tema sin cerrar la sesión (o la crea si no hay).
 - **Overall performance** (`/teacher/overview`): cifras de la sesión (con las
-  pistas enviadas, de clase y personales), la recomendación de la IA (stay,
-  advance o review), que el profe aplica o ignora, y todos los problemas con
-  su tema; al final, **Hints you sent** con todo el historial.
+  pistas enviadas, de clase y personales), la recomendación de la IA y todos
+  los problemas con su tema; al final, **Hints you sent** con todo el
+  historial. La recomendación se lee de un vistazo: una frase, "Where they
+  slip" (cada malentendido con "12 of 25", barra y caras), "Exercises it
+  suggests" (por título, nunca por id) y, aparte, la propuesta y **You
+  decide** (aplicar la propuesta, una alternativa o "Ignore for now"). Códigos
+  e ids que escriba la IA se muestran como palabras.
 
 Mapa de calor: del 14 % del color al color pleno según la parte de la clase,
 así que una línea que acierta todo el mundo es verde vivo (texto en tinta,
 contraste ≥ 4,5:1). Movimiento: una curva y tres duraciones, alturas que se
 abren sin saltos, campos que crecen con el texto y panel de sesión que entra
 y sale deslizándose; todo se apaga con `prefers-reduced-motion` (detalle en
-`DESIGN.md`, secciones "Pistas del profe" y "Movimiento (dashboard del
-profe)").
+`DESIGN.md`, secciones "Pistas del profe", "Recomendación de la IA" y
+"Movimiento (dashboard del profe)").
 
 Datos: `lib/teacher/teacher-data-provider.tsx` pide `GET /api/sessions/[id]/heatmap`
 cada 3 s una sola vez para todas las pantallas (sin caché, se pausa con la

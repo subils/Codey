@@ -797,6 +797,30 @@ editor se cierra y queda la línea "Sent to … at 16:52" con un check verde.
   o "Your words", y el texto. Una pista nueva sube con `t-reveal`; las que ya
   estaban no se mueven.
 
+### Recomendación de la IA (dashboard)
+
+`components/teacher/recommendation-panel.tsx`, en Overall performance. Se lee
+en segundos, sin muros de texto:
+
+- **Cabecera:** disco de tinta con la chispa ("respira" mientras la IA lee),
+  "AI recommendation" y "Read at 16:01 · it proposes, you decide"; a la
+  derecha "Read again".
+- **Izquierda (7/12):** la lectura en una frase grande (19px, 560); **"Where
+  they slip"**: por malentendido, su nombre, "12 of 25", una barra tomate que
+  se llena desde la izquierda (`t-grow`), las caras de los alumnos y una sola
+  línea de descripción; **"Exercises it suggests"**: filas con el icono del
+  tipo, el título del problema (nunca su id), tipo y tema, y una razón de dos
+  líneas como máximo.
+- **Derecha (5/12):** panel `surface-sunk` con "Next step it proposes" (arte
+  del tema de 48px y "Stay on Loops") y, separado por un filete, **"You
+  decide"**: botón primario con la propuesta, las alternativas como botones
+  con su arte y su razón, e "Ignore for now".
+- Códigos de malentendido e ids de problema que la IA escriba en el texto se
+  muestran como palabras (`readableText` de `lib/teacher/aggregate.ts`).
+- **Carga:** "Reading the class…" y un esqueleto con la forma final; al
+  llegar, cada bloque sube escalonado 60ms. Al pedirla otra vez, la anterior
+  queda al 45 % hasta que llega la nueva.
+
 ### Movimiento (dashboard del profe)
 
 Una curva para todo, `--ease-calm` (`cubic-bezier(0.22, 1, 0.36, 1)`, en
