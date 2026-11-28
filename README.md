@@ -87,7 +87,10 @@ app/
   api/explanations      POST /api/explanations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
   api/classes, api/topics, api/sessions/**   vista del profe: EN CURSO (Alex), responden 501
-  teacher/page.tsx      /teacher: EN CURSO (Alex), solo un marcador
+  teacher/login         /teacher/login: PIN del profe
+  teacher/(dashboard)   vista del profe (Alex, EN CURSO): Students, Topics, Overall performance
+components/teacher/     pantallas y piezas de la vista del profe (mapa de calor, personajes de estado…)
+lib/teacher/            datos del profe: provider + polling, aggregate.ts (funciones puras y tests)
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
 lib/
@@ -169,10 +172,40 @@ Joshua, Behance, proyecto 241923673): la foto limpia no está publicada en
 ningún sitio, así que se reconstruyó desde la exportación de 1440px y el
 equipo la mejoró después con IA. Uso interno del hackathon, con permiso de la
 organización para usar recursos de terceros. Los enlaces "How it works" y
-"Contact" y la ruta `/student` todavía no existen (fase 4). `/teacher` es de
-momento un marcador: la vista del profe la está haciendo Alex (rama
-`alex/teacher-view`) y sus ficheros llevan un aviso para que ningún agente la
-termine por su cuenta.
+"Contact" y la ruta `/student` todavía no existen (fase 4). La vista del profe
+(`/teacher`) la está haciendo Alex (rama `alex/teacher-view`) y sus ficheros
+llevan un aviso para que ningún agente la termine por su cuenta.
+
+## Vista del profe (en curso)
+
+`/teacher/login` pide el PIN. El layout `app/teacher/(dashboard)` es la guarda:
+sin la cookie del profe, vuelve al login. La composición sigue la referencia
+`08`: barra lateral de 260px, lienzo central y panel de sesión de 300px a la
+derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
+
+- **Students** (`/teacher/students`): todos los alumnos con su personaje de
+  estado (*stuck* arriba y *not started* al final). Al abrir un alumno se ve su
+  mapa de calor en cada problema.
+- **Problema** (`/teacher/problems/[id]`): el mapa de calor medio de la clase
+  (al pulsar una línea roja salen los alumnos que la fallan), quién lo ha hecho
+  y el panel de **pista a toda la clase** (borrador de la IA o escrita por el
+  profe; nada se envía sin pulsar "Send to all students").
+- **Topics** (`/teacher/topics`): las 3 tarjetas, con el tema de ahora y el de
+  antes. En cada tema, sus problemas en la sesión y **SELECT TOPIC**, que cambia
+  de tema sin cerrar la sesión (o la crea si no hay).
+- **Overall performance** (`/teacher/overview`): todos los problemas con su
+  tema y la recomendación de la IA (stay, advance o review), que el profe aplica
+  o ignora.
+
+Datos: `lib/teacher/teacher-data-provider.tsx` pide `GET /api/sessions/[id]/heatmap`
+cada 3 s una sola vez para todas las pantallas (sin caché, se pausa con la
+pestaña oculta y conserva el último dato si falla una petición). Es el **único
+sitio** que elige entre datos de ejemplo y la API: en desarrollo usa los
+fixtures (aviso "Sample data" en la barra lateral) hasta que las rutas del profe
+estén en `main`; con `NEXT_PUBLIC_TEACHER_DATA=api` usa la API real. En
+producción siempre usa la API. `lib/teacher/aggregate.ts` tiene las lecturas
+puras del mapa de calor (medias, vista de alumno, tema anterior, veredicto) y
+sus tests: `npm test`.
 
 ## Banco de problemas
 
