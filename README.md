@@ -189,7 +189,7 @@ probar el flujo entero desde cero.
 
 1. El profe entra en `/teacher/login` con el PIN y elige **Team playtest ·
    TEAMUP** en el desplegable de clase (el panel recuerda la elección en ese
-   navegador).
+   navegador). En Students ve la sala de espera llenarse.
 2. Los alumnos abren la landing, pulsan "Join a class", escriben `TEAMUP` y su
    nombre, y se quedan en la pantalla de espera.
 3. El profe va a Topics → un tema → "Select topic": la IA elige los problemas
@@ -305,7 +305,9 @@ derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
 
 - **Students** (`/teacher/students`): todos los alumnos con su personaje de
   estado (*stuck* arriba y *not started* al final). Al abrir un alumno se ve su
-  mapa de calor en cada problema.
+  mapa de calor en cada problema. Sin sesión activa, una **sala de espera**
+  con los alumnos que ya han entrado (se actualiza cada 3 s) y el botón para
+  elegir tema.
 - **Problema** (`/teacher/problems/[id]`): el mapa de calor medio de la clase
   (al pulsar una línea roja salen los alumnos que la fallan), quién lo ha hecho
   y el panel de **pista a toda la clase** (borrador de la IA o escrita por el
@@ -645,6 +647,7 @@ validan con los esquemas de `lib/contracts.ts` y devuelven su tipo exacto.
 | --- | --- |
 | `GET /api/topics` | Los 3 temas ordenados por `position` (`TopicsData`). |
 | `GET /api/classes` | Cada clase con su número de alumnos y su sesión activa, si la hay (`ClassesData`), para elegir clase o volver a una sesión en marcha como la de DEMO01. Tres consultas en paralelo, sin una por clase. |
+| `GET /api/classes/[id]/students` | Los alumnos de la clase, el más reciente primero (`ClassStudentsData`). El panel lo consulta cada 3 s mientras no hay sesión: la **sala de espera**. |
 | `POST /api/classes` `{ name }` | Crea la clase con un código de 6 caracteres sin `0/O` ni `1/I` (se lee en voz alta y desde el proyector). Si el código ya existe, reintenta con otro (hasta 5 veces). Responde 201 con `CreateClassData`. |
 | `POST /api/sessions` `{ classId, topicId }` | Abre la sesión: `selectProblems()` elige 3–5 problemas del banco del tema con la memoria de la clase. 409 si la clase ya tiene una sesión activa (se comprueba antes de llamar a la IA). La IA va antes de cualquier escritura; si falla al guardar los problemas, se borra la sesión. Responde 201 con `SessionSummary`. |
 | `POST /api/sessions/[id]/close` | Cierra la sesión. Idempotente: cerrar una sesión ya cerrada devuelve lo mismo (un doble clic no da error). |

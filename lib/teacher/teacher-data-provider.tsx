@@ -15,6 +15,7 @@ import {
   type SendClassHintData,
   type SendClassHintInput,
   type SessionSummary,
+  type StudentRef,
   type Topic,
   type TopicId,
 } from "@/lib/contracts";
@@ -50,6 +51,11 @@ export type TeacherData = {
   heatmap: HeatmapData | null;
   /** Last poll failed; `heatmap` still holds the previous snapshot. */
   heatmapError: string | null;
+  /**
+   * Students of the selected class while it has NO active session (the
+   * waiting room), polled every DASHBOARD_POLL_MS; null with a session.
+   */
+  waitingRoom: StudentRef[] | null;
   updatedAt: number | null;
   refresh: () => void;
   recommendation: Recommendation | null;
@@ -82,6 +88,7 @@ function lazySampleSource(): TeacherDataSource {
   return {
     getClasses: async (signal) => (await get()).getClasses(signal),
     getTopics: async (signal) => (await get()).getTopics(signal),
+    getClassStudents: async (classId, signal) => (await get()).getClassStudents(classId, signal),
     getHeatmap: async (sessionId, signal) => (await get()).getHeatmap(sessionId, signal),
     createSession: async (classId, topicId) => (await get()).createSession(classId, topicId),
     changeTopic: async (sessionId, topicId) => (await get()).changeTopic(sessionId, topicId),
@@ -175,7 +182,23 @@ export function TeacherDataProvider({ children }: { children: ReactNode }) {
   const poll = usePolling(sessionId, getHeatmap, DASHBOARD_POLL_MS);
   const { refresh } = poll;
 
+  // No session yet: poll who has joined, so the teacher sees the room fill up.
+  const getClassStudents = useCallback(
+    (classId: string, signal: AbortSignal) => source.getClassStudents(classId, signal),
+    [source],
+  );
+  const lobbyKey = selectedClass && !sessionId ? selectedClass.id : null;
+  const lobby = usePolling(lobbyKey, getClassStudents, DASHBOARD_POLL_MS);
+  const waitingRoom = lobbyKey ? lobby.data : null;
+
   const reloadClasses = useCallback(() => setClassesVersion((v) => v + 1), []);
+
+  // Keep the class switcher's student count in step with the waiting room.
+  const listedCount = selectedClass?.studentCount;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refetch the class list when a poll shows it is stale
+    if (waitingRoom && listedCount !== undefined && waitingRoom.length !== listedCount) reloadClasses();
+  }, [waitingRoom, listedCount, reloadClasses]);
 
   const recommendation =
     recommendationState && recommendationState.sessionId === sessionId ? recommendationState.value : null;
@@ -249,12 +272,13 @@ export function TeacherDataProvider({ children }: { children: ReactNode }) {
       sessionId,
       heatmap: poll.data,
       heatmapError: poll.error,
+      waitingRoom,
       updatedAt: poll.updatedAt,
       refresh,
       recommendation,
       actions,
     }),
-    [mode, classes, topics, selectedClass, chooseClass, sessionId, poll.data, poll.error, poll.updatedAt, refresh, recommendation, actions],
+    [mode, classes, topics, selectedClass, chooseClass, sessionId, poll.data, poll.error, waitingRoom, poll.updatedAt, refresh, recommendation, actions],
   );
 
   return <TeacherDataContext value={value}>{children}</TeacherDataContext>;

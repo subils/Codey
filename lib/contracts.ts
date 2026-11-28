@@ -85,6 +85,7 @@ export const CLASS_HINT_MAX_LENGTH = 400;
 export const API = {
   teacherLogin: "/api/teacher/login",
   classes: "/api/classes",
+  classStudents: (classId: string) => `/api/classes/${classId}/students`,
   topics: "/api/topics",
   sessions: "/api/sessions",
   heatmap: (sessionId: string) => `/api/sessions/${sessionId}/heatmap`,
@@ -122,6 +123,11 @@ export type ClassSummary = {
   activeSession: { id: string; topicId: TopicId; createdAt: string } | null;
 };
 export type ClassesData = ClassSummary[];
+
+// GET /api/classes/[id]/students ------------------------------------------------
+// The class's students, newest first. The dashboard shows them as a waiting
+// room while no session is active (the heatmap only exists with a session).
+export type ClassStudentsData = StudentRef[];
 
 // POST /api/classes -----------------------------------------------------------
 export const CreateClassInput = z.object({

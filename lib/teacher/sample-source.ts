@@ -52,6 +52,10 @@ export function createSampleSource(): TeacherDataSource {
       await wait(150);
       return topicsFixture;
     },
+    async getClassStudents() {
+      await wait(150);
+      return heatmap.students.map(({ id, name, isSimulated }) => ({ id, name, isSimulated }));
+    },
     async getHeatmap(sessionId) {
       await wait(150);
       if (!open || sessionId !== heatmap.session.id) throw new TeacherApiError("This session is closed.", 404);

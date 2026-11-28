@@ -5,6 +5,7 @@ import {
   type ChangeTopicData,
   type ChooseTopicData,
   type ClassesData,
+  type ClassStudentsData,
   type ClassHintDraftData,
   type CloseSessionData,
   type CreateRecommendationData,
@@ -26,6 +27,7 @@ import { apiRequest } from "@/lib/teacher/api-client";
 export type TeacherDataSource = {
   getClasses(signal?: AbortSignal): Promise<ClassesData>;
   getTopics(signal?: AbortSignal): Promise<TopicsData>;
+  getClassStudents(classId: string, signal?: AbortSignal): Promise<ClassStudentsData>;
   getHeatmap(sessionId: string, signal?: AbortSignal): Promise<HeatmapData>;
   createSession(classId: string, topicId: TopicId): Promise<CreateSessionData>;
   changeTopic(sessionId: string, topicId: TopicId): Promise<ChangeTopicData>;
@@ -39,6 +41,7 @@ export type TeacherDataSource = {
 export const apiSource: TeacherDataSource = {
   getClasses: (signal) => apiRequest(API.classes, { signal }),
   getTopics: (signal) => apiRequest(API.topics, { signal }),
+  getClassStudents: (classId, signal) => apiRequest(API.classStudents(classId), { signal }),
   getHeatmap: (sessionId, signal) => apiRequest(API.heatmap(sessionId), { signal }),
   createSession: (classId, topicId) => apiRequest(API.sessions, { method: "POST", body: { classId, topicId } }),
   changeTopic: (sessionId, topicId) => apiRequest(API.sessionTopic(sessionId), { method: "POST", body: { topicId } }),
