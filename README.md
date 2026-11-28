@@ -328,9 +328,12 @@ derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
   pulsar "Send to all N students" o "Send to <nombre>". `actions.draftClassHint(problemId, studentId?)`
   y `actions.sendClassHint({ …, studentId? })` del provider pasan el
   `studentId` a la API (y la fuente de ejemplo lo imita).
-- **Topics** (`/teacher/topics`): las 3 tarjetas, con el tema de ahora y el de
-  antes. En cada tema, sus problemas en la sesión y **SELECT TOPIC**, que cambia
-  de tema sin cerrar la sesión (o la crea si no hay).
+- **Topics** (`/teacher/topics`): las 3 tarjetas con el arte de la landing
+  (textura pintada y glifo blanco de `components/brand/topic-art.tsx`); la del
+  tema de ahora se llena de su textura con el texto en blanco ("Now") y la de
+  antes lleva "Before". En cada tema, su arte en la cabecera, sus problemas en
+  la sesión y **SELECT TOPIC**, que cambia de tema sin cerrar la sesión (o la
+  crea si no hay).
 - **Overall performance** (`/teacher/overview`): cifras de la sesión (con las
   pistas enviadas, de clase y personales), la recomendación de la IA y todos
   los problemas con su tema; al final, **Hints you sent** con todo el

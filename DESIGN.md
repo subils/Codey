@@ -539,6 +539,15 @@ lleva en vez del punto una baldosa de 16px con el arte del tema
 - **Tarjeta de tema (`02`):** vertical, con un fondo pintado con textura en el
   color del tema, el personaje o glifo del tema en blanco en el centro, y el
   nombre y la descripción abajo a la izquierda en blanco.
+- **Tarjeta de tema del profe** (`components/teacher/topic-card.tsx`): tarjeta
+  de galería tipo Notion de 300px de alto. Arriba, una portada (56 %) con la
+  textura pintada del tema y su glifo blanco grueso de la landing
+  (`components/brand/topic-art.tsx`); abajo, el nombre (19px), los problemas
+  en la sesión y el porcentaje resuelto. La del tema actual se llena entera
+  de su textura (la portada crece en 500ms), con una sombra suave de negro
+  abajo y **todo el texto en blanco**, y lleva la píldora blanca "Now"; la
+  anterior, "Before". Al pasar el ratón la tarjeta (no el enlace) sube 3px y
+  la textura y el glifo crecen un poco.
 - **Arte de tema pequeño** (`TopicTile` en `components/teacher/ui.tsx`): la
   misma textura y glifo en una baldosa redondeada. 16px en los chips de tema,
   28-48px en la recomendación y 64px en la cabecera de un tema.

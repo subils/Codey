@@ -28,7 +28,7 @@ export function TopicsScreen() {
   const before = heatmap && now ? previousTopic(heatmap.session.problems, now) : null;
 
   return (
-    <>
+    <div className="t-fade">
       <PageHeader
         title="Topics"
         subtitle="Open a topic to see its problems in this session and move the class to it. Changing topic keeps the session open: new problems go after the ones they already have."
@@ -45,7 +45,7 @@ export function TopicsScreen() {
         </dl>
       </PageHeader>
 
-      <ul className="grid gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {order.map((topicId) => {
           const summary = heatmap ? topicAverage(heatmap, topicId) : null;
           const count = summary?.problems.length ?? 0;
@@ -61,6 +61,6 @@ export function TopicsScreen() {
           );
         })}
       </ul>
-    </>
+    </div>
   );
 }
