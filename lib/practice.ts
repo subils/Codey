@@ -145,6 +145,22 @@ export async function alreadyDiagnosed(
   return (count ?? 0) > 0;
 }
 
+/**
+ * True if newer results for this student and problem were stored after
+ * `receivedAt` (an overlapping request that started later finished first).
+ * A stale response must not overwrite the heatmap or progress with an older
+ * program: the AI takes ~3.5 s and the screen sends every ~1.2 s.
+ */
+export async function isStale(key: PracticeContext["key"], receivedAt: string): Promise<boolean> {
+  const { data, error } = await getSupabase()
+    .from("student_progress")
+    .select("updated_at")
+    .match(key)
+    .maybeSingle<{ updated_at: string }>();
+  if (error) throw error;
+  return data ? new Date(data.updated_at).getTime() > new Date(receivedAt).getTime() : false;
+}
+
 /** Misconception catalog of a topic (what the AI may diagnose). */
 export async function loadCatalog(topicId: string): Promise<CatalogEntry[]> {
   const { data, error } = await getSupabase()

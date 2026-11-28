@@ -270,10 +270,16 @@ Revisión de seguridad del backend hecha el 28/11/2026. Cambios aplicados:
   of your program"). Así nadie puede enviar texto libre dirigido a la IA. El
   bloque de texto de Blockly ya no deja escribir más de 40 caracteres.
 
+- **Peticiones solapadas:** el orden de las respuestas es el orden en que
+  llegan las peticiones, no el orden en que acaba la IA. Si una petición
+  antigua termina después que otra más nueva, no pisa el mapa de calor ni el
+  progreso (`isStale` en `lib/practice.ts`), aunque si resolvía el problema el
+  `solved` no se pierde. Probado con una carrera real: petición lenta con IA
+  frente a petición rápida exacta. Queda una ventana mínima entre leer y
+  escribir, y la racha puede contar un fallo de menos en ese caso.
+
 Pendiente, documentado:
 
-- las peticiones solapadas de un mismo alumno pueden pisar la racha y el mapa
-  de calor (haría falta un `seq` y upserts condicionales en SQL);
 - el repo es **privado**: el banco incluye las soluciones y no debe hacerse
   público.
 

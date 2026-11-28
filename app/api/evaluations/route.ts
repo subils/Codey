@@ -12,7 +12,7 @@ import { generateHint } from "@/lib/ai/generate-hint";
 import { fail, ok } from "@/lib/api-response";
 import { validateProgramLines } from "@/lib/blockly/validate";
 import { deriveVariables, EvaluationInput, HINT_STREAK_THRESHOLD, type EvaluationData } from "@/lib/contracts";
-import { alreadyDiagnosed, checkPracticeLimits, loadCatalog, resolvePractice, updateMemory } from "@/lib/practice";
+import { alreadyDiagnosed, checkPracticeLimits, isStale, loadCatalog, resolvePractice, updateMemory } from "@/lib/practice";
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
 import { getSupabase } from "@/lib/supabase/server";
 
@@ -37,6 +37,8 @@ type ProgressRow = { wrong_streak: number; hints_shown: number; solved: boolean 
  *    Never the solution, the reasoning or the misconception.
  */
 export async function POST(request: Request) {
+  // Order of answers is the order requests ARRIVE, not the order the AI finishes.
+  const receivedAt = new Date().toISOString();
   try {
     const body = await readJson(request);
     if (body === null) return fail("Send the program as JSON.", 400);
@@ -171,7 +173,7 @@ export async function POST(request: Request) {
     }
 
     // --- Persist -------------------------------------------------------------------
-    const now = new Date().toISOString();
+    const now = receivedAt;
     const { data: evaluationRow, error: evaluationError } = await db
       .from("evaluations")
       .insert({
@@ -187,16 +189,24 @@ export async function POST(request: Request) {
       .single<{ id: string }>();
     if (evaluationError) throw evaluationError;
 
-    const writes: PromiseLike<{ error: { message: string } | null }>[] = [
-      db.from("line_results").upsert(
-        result.solutionLines.map((status, lineIndex) => ({ ...progressKey, line_index: lineIndex, status, updated_at: now })),
-        { onConflict: "session_id,problem_id,student_id,line_index" },
-      ),
-      db.from("student_progress").upsert(
-        { ...progressKey, wrong_streak: wrongStreak, hints_shown: hintsShown, solved: progress.solved || result.solved, updated_at: now },
-        { onConflict: "session_id,student_id,problem_id" },
-      ),
-    ];
+    // An older request that finishes after a newer one must not overwrite the
+    // heatmap or progress with an older program (but a solve is never lost).
+    const stale = await isStale(progressKey, receivedAt);
+    const writes: PromiseLike<{ error: { message: string } | null }>[] = [];
+    if (!stale) {
+      writes.push(
+        db.from("line_results").upsert(
+          result.solutionLines.map((status, lineIndex) => ({ ...progressKey, line_index: lineIndex, status, updated_at: now })),
+          { onConflict: "session_id,problem_id,student_id,line_index" },
+        ),
+        db.from("student_progress").upsert(
+          { ...progressKey, wrong_streak: wrongStreak, hints_shown: hintsShown, solved: progress.solved || result.solved, updated_at: now },
+          { onConflict: "session_id,student_id,problem_id" },
+        ),
+      );
+    } else if (result.solved && !progress.solved) {
+      writes.push(db.from("student_progress").update({ solved: true }).match(progressKey));
+    }
     if (hint) {
       // Stored with the rest, after the evaluation: no orphan hint if the
       // function were cut short earlier.
