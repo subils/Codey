@@ -16,10 +16,9 @@ export function Hero() {
           src={heroLandscape}
           alt=""
           fill
-          priority
+          preload
           placeholder="blur"
           sizes="100vw"
-          quality={85}
           className="-z-10 object-cover object-[50%_58%]"
         />
 

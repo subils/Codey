@@ -147,15 +147,34 @@ sections*):
 
 1. **How it works** (`#how-it-works`, ref. `03`): tres tarjetas pastel con
    pantallas reales de Codey asomando por abajo.
-2. **Topics** (ref. `02`): tarjetas pintadas con SVG y un glifo por tema.
-3. **The teacher decides**: panel interactivo con el mapa de calor y la
-   recomendación de la IA, con datos de ejemplo etiquetados como "Sample class".
+2. **Topics** (ref. `02`): cabecera en dos columnas (titular a la izquierda,
+   descripción a la derecha) y un carril de tarjetas pintadas con un glifo por
+   tema.
+3. **The teacher decides**: escenario oscuro e interactivo. A la izquierda, la
+   clase de ejemplo como plano de 25 personajes; a la derecha, la ventana del
+   profe con el mapa de calor por línea y la recomendación de la IA. Al elegir
+   una línea, los alumnos que la fallaron se destacan; al decidir la próxima
+   clase, la clase reacciona. Datos etiquetados como "Sample class".
 4. **Footer** (`#contact`, ref. `05`): ilustración propia con los colores
    literales de la referencia.
 
 Los estilos de estas secciones están en `components/landing/landing-sections.css`
 con prefijo `ls-`. **Los CSS Modules no funcionan en este repo:** la regla de
 Turbopack para `*.css` de `next.config.ts` trata todo `.css` como global.
+
+**Texturas pre-renderizadas.** Las texturas con filtros SVG (las tarjetas de
+Topics, el racimo y el papel del footer, el fondo de "The teacher decides") se
+rasterizan una vez a `public/landing/` con:
+
+```bash
+npx tsx design/textures/render-landing-textures.tsx
+```
+
+Usa WebKit headless (`wk`) si está instalado y, si no, librsvg (sharp). En vivo,
+esos filtros hacían que el scroll fuera a tirones: una captura del viewport de
+Topics tardaba unos 6 s y la del footer unos 5 s; ahora, de 0,2 a 0,3 s, como el
+hero. Si se edita `painted-field.tsx`, `topics-palettes.ts`, `footer-cluster.tsx`
+o los fondos del propio script, hay que volver a ejecutarlo.
 
 `/` es el hero de
 `design/inspo/06` (de momento, solo el hero) en una tarjeta redondeada con margen

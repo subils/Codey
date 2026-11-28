@@ -51,3 +51,25 @@ export function heatFill(wrong: number, total = SAMPLE_CLASS_SIZE) {
 export function percent(wrong: number, total = SAMPLE_CLASS_SIZE) {
   return Math.round((wrong / total) * 100);
 }
+
+/**
+ * Which sample students (0 … SAMPLE_CLASS_SIZE - 1) got each line wrong, so
+ * the seat map can show them. Deterministic (seeded shuffle per line), sized
+ * to `wrong`; as synthetic as the counts.
+ */
+export const WRONG_STUDENTS: number[][] = SUM_TO_N.map((line, lineIndex) => {
+  let a = (lineIndex + 1) * 2654435761;
+  const rand = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const seats = Array.from({ length: SAMPLE_CLASS_SIZE }, (_, i) => i);
+  for (let i = seats.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [seats[i], seats[j]] = [seats[j]!, seats[i]!];
+  }
+  return seats.slice(0, line.wrong).sort((x, y) => x - y);
+});

@@ -1,14 +1,19 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 
 import "./landing-sections.css";
-import { PaintedField, type Palette } from "./painted-field";
 
 /**
- * Topics: composition of design/inspo/02. Left-aligned heading and two-line
- * subtitle, then a rail of tall painted cards that bleeds off the right edge
+ * Topics: composition of design/inspo/02. A two-column header (heading on the
+ * left edge of the first card, description flush with the right edge of the
+ * third), then a rail of tall painted cards that bleeds off the right edge
  * (the 4th card is partly visible and the rail scrolls sideways on small
  * screens). Each card: topic-coloured painted texture, a bold white glyph in
  * the centre, name and one-line description bottom-left in white.
+ *
+ * The painted textures are painted-field.tsx rasterised once to
+ * public/landing/topic-*.webp (design/textures/render-landing-textures.tsx):
+ * live SVG filters this size made scrolling stutter.
  */
 
 /* Glyphs on a 100×100 grid, solid white, conceptual (never </> or braces). */
@@ -57,148 +62,86 @@ function MoreGlyph() {
   );
 }
 
-type Topic = { name: string; body: string; glyph: ReactNode; palette: Palette; muted?: boolean };
+type Topic = { name: string; body: string; glyph: ReactNode; texture: string; muted?: boolean };
 
 const TOPICS: Topic[] = [
   {
     name: "Variables",
     body: "Store, update and swap values: sums, areas and perimeters.",
     glyph: <SlotGlyph />,
-    palette: {
-      id: "topic-variables",
-      seed: 3,
-      base: ["#5BC0FF", "#1679E6"],
-      wash: [
-        [70, 80, 150, 110, "#BDE6FF", 0.9],
-        [320, 60, 120, 120, "#E3F4FF", 0.75],
-        [300, 260, 170, 120, "#0B63F3", 0.75],
-        [60, 330, 160, 130, "#19A7FF", 0.9],
-        [200, 460, 220, 90, "#0A4FC2", 0.8],
-        [190, 170, 90, 70, "#7FD0FF", 0.7],
-      ],
-      dabs: [
-        [110, 140, 40, 26, "#E9F7FF", 0.55],
-        [270, 120, 34, 20, "#9ADAFF", 0.6],
-        [80, 250, 36, 22, "#0E78F0", 0.5],
-        [320, 380, 46, 28, "#5BC0FF", 0.5],
-        [160, 390, 40, 22, "#0B63F3", 0.45],
-        [230, 40, 30, 18, "#FFFFFF", 0.4],
-      ],
-    },
+    texture: "topic-variables",
   },
   {
     name: "Conditionals",
     body: "if and else: even or odd, the larger number, pass or fail.",
     glyph: <ForkGlyph />,
-    palette: {
-      id: "topic-conditionals",
-      seed: 21,
-      base: ["#C3A4EA", "#7A47B6"],
-      wash: [
-        [300, 90, 160, 130, "#F2E6FF", 0.85],
-        [70, 120, 130, 110, "#B48ADB", 0.9],
-        [260, 300, 160, 130, "#9A62C8", 0.9],
-        [60, 380, 170, 120, "#6A3BA6", 0.85],
-        [330, 450, 150, 90, "#F9CDE5", 0.55],
-        [180, 200, 110, 80, "#DCD0FA", 0.6],
-      ],
-      dabs: [
-        [120, 60, 40, 24, "#FFFFFF", 0.35],
-        [300, 200, 36, 22, "#C9A9F0", 0.55],
-        [90, 280, 40, 24, "#8150BD", 0.5],
-        [250, 410, 46, 26, "#5B2F96", 0.45],
-        [340, 320, 30, 20, "#F9CDE5", 0.45],
-      ],
-    },
+    texture: "topic-conditionals",
   },
   {
     name: "Loops",
     body: "for and while: sums, factorials, countdowns and times tables.",
     glyph: <CycleGlyph />,
-    palette: {
-      id: "topic-loops",
-      seed: 41,
-      base: ["#FFAE3D", "#F06A00"],
-      wash: [
-        [80, 70, 150, 110, "#FFD36B", 0.9],
-        [310, 120, 130, 120, "#FFE7B0", 0.7],
-        [280, 300, 170, 130, "#FF7A00", 0.9],
-        [70, 300, 150, 120, "#FF9E0C", 0.85],
-        [190, 470, 230, 100, "#D25400", 0.75],
-        [200, 190, 90, 70, "#FFC40D", 0.6],
-      ],
-      dabs: [
-        [130, 140, 40, 24, "#FFE29A", 0.55],
-        [290, 60, 34, 20, "#FFF3D6", 0.5],
-        [70, 210, 34, 22, "#E86F00", 0.5],
-        [320, 390, 46, 26, "#FFB347", 0.45],
-        [150, 380, 42, 24, "#C94F00", 0.45],
-      ],
-    },
+    texture: "topic-loops",
   },
   {
     name: "More soon",
     body: "Variables, conditionals and loops come first.",
     glyph: <MoreGlyph />,
     muted: true,
-    palette: {
-      id: "topic-more",
-      seed: 57,
-      base: ["#4A4A50", "#232327"],
-      wash: [
-        [90, 90, 150, 110, "#6A6A72", 0.8],
-        [300, 280, 160, 130, "#38383E", 0.9],
-        [80, 400, 150, 110, "#1A1A1D", 0.8],
-      ],
-      dabs: [
-        [200, 160, 40, 24, "#7C7C84", 0.4],
-        [260, 420, 40, 24, "#111113", 0.5],
-      ],
-    },
+    texture: "topic-more",
   },
 ];
 
 export function Topics() {
   return (
-    <section aria-labelledby="topics-title" className="overflow-x-clip pt-[72px] pb-[112px] lg:pt-[104px] lg:pb-[152px]">
-      <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-        <header className="lg:pl-[68px]">
-          <h2 id="topics-title" className="text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">
-            Three topics, one bank each
-          </h2>
-          <p className="mt-[18px] max-w-[30rem] text-[17px] leading-[1.55] tracking-[-0.01em] text-ink-soft">
-            The first steps of Python, each with its own colour,
-            <br className="hidden sm:block" /> its own blocks and a bank of prepared problems.
-          </p>
-        </header>
-      </div>
+    <section
+      aria-labelledby="topics-title"
+      className="@container overflow-x-clip pt-[72px] pb-[112px] lg:pt-[104px] lg:pb-[152px]"
+    >
+      <header className="mx-auto grid max-w-[1200px] gap-x-[48px] gap-y-[18px] px-5 sm:px-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-start">
+        <h2
+          id="topics-title"
+          className="text-[clamp(2.25rem,4.2vw,3.5rem)] leading-[1.04] font-[560] tracking-[-0.04em] text-balance text-ink"
+        >
+          Three topics,
+          <br className="hidden md:block" /> one bank each
+        </h2>
+        <p className="max-w-[31rem] text-[clamp(16px,1.25vw,18px)] leading-[1.55] tracking-[-0.01em] text-ink-soft text-pretty md:justify-self-end md:pt-[0.2em]">
+          The first steps of Python, each with its own colour, its own blocks and a bank of prepared problems.
+        </p>
+      </header>
 
-      <div
-        role="region"
-        aria-label="Topics"
-        tabIndex={0}
-        className={`ls-rail mt-[44px] flex gap-[16px] overflow-x-auto pb-[8px] sm:gap-[20px] lg:mt-[52px]`}
-      >
-        {TOPICS.map((t) => (
-          <article
-            key={t.name}
-            aria-label={t.name}
-            className="relative isolate aspect-[380/490] w-[min(78vw,380px)] shrink-0 overflow-hidden rounded-[24px] text-white shadow-[0_1px_2px_rgb(22_22_22/0.04),0_24px_48px_-28px_rgb(22_22_22/0.45)]"
-          >
-            <PaintedField palette={t.palette} />
-            <div
-              className={`absolute top-[44%] left-1/2 size-[96px] sm:size-[116px] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_6px_18px_rgb(0_0_0/0.16)] ${
-                t.muted ? "opacity-70" : ""
-              }`}
+      <div className="mt-[44px] lg:mt-[56px]">
+        <div role="region" aria-label="Topics" tabIndex={0} className="ls-rail flex overflow-x-auto">
+          {TOPICS.map((t) => (
+            <article
+              key={t.name}
+              aria-label={t.name}
+              className="ls-topic-card relative isolate aspect-[380/490] shrink-0 overflow-hidden rounded-[24px] bg-ink text-white shadow-[0_1px_2px_rgb(22_22_22/0.05),0_10px_20px_-12px_rgb(22_22_22/0.18),0_32px_56px_-32px_rgb(22_22_22/0.42)]"
             >
-              {t.glyph}
-            </div>
-            <div className="absolute inset-x-0 bottom-0 px-[24px] pb-[24px]">
-              <h3 className="text-[19px] leading-[1.2] font-semibold tracking-[-0.02em]">{t.name}</h3>
-              <p className="mt-[6px] max-w-[19rem] text-[14.5px] leading-[1.45] text-white/80">{t.body}</p>
-            </div>
-          </article>
-        ))}
+              <Image
+                src={`/landing/${t.texture}.webp`}
+                alt=""
+                fill
+                unoptimized
+                sizes="(max-width: 640px) 78vw, 380px"
+                className="pointer-events-none -z-10 object-cover"
+              />
+              <div className="absolute top-[44%] left-1/2 size-[96px] -translate-x-1/2 -translate-y-1/2 sm:size-[116px]">
+                {/* soft shadow as a static gradient: a CSS drop-shadow filter re-ran on every repaint */}
+                <span
+                  aria-hidden="true"
+                  className="absolute -inset-[18%] translate-y-[8%] rounded-full bg-[radial-gradient(closest-side,rgb(0_0_0/0.15),transparent)]"
+                />
+                <div className={`relative size-full ${t.muted ? "opacity-70" : ""}`}>{t.glyph}</div>
+              </div>
+              <div className="absolute inset-x-0 bottom-0 px-[24px] pb-[24px]">
+                <h3 className="text-[19px] leading-[1.2] font-semibold tracking-[-0.02em]">{t.name}</h3>
+                <p className="mt-[6px] max-w-[19rem] text-[14.5px] leading-[1.45] text-white/80">{t.body}</p>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
