@@ -1,0 +1,124 @@
+/*
+ * Landing sections below the hero (how it works, topics, the teacher decides,
+ * footer). Plain global CSS with an `ls-` prefix: the project's Turbopack rule
+ * processes every *.css as global, so CSS Modules are not scoped here. Kept
+ * out of app/globals.css so it never touches the navbar block.
+ */
+
+/* ---------------------------------------------------------------------------
+ * How it works: halftone cloud off the right edge (design/inspo/03)
+ * ------------------------------------------------------------------------- */
+.ls-halftone-cloud {
+  position: absolute;
+  top: 120px;
+  right: -90px;
+  width: 420px;
+  height: 260px;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgb(150 168 214 / 0.55) 1.1px, transparent 1.4px);
+  background-size: 6px 6px;
+  -webkit-mask-image:
+    radial-gradient(closest-side, #000 30%, transparent 100%),
+    radial-gradient(closest-side, #000 20%, transparent 100%),
+    radial-gradient(closest-side, #000 25%, transparent 100%);
+  mask-image:
+    radial-gradient(closest-side, #000 30%, transparent 100%),
+    radial-gradient(closest-side, #000 20%, transparent 100%),
+    radial-gradient(closest-side, #000 25%, transparent 100%);
+  -webkit-mask-size: 70% 80%, 55% 60%, 60% 70%;
+  mask-size: 70% 80%, 55% 60%, 60% 70%;
+  -webkit-mask-position: 60% 40%, 10% 70%, 95% 85%;
+  mask-position: 60% 40%, 10% 70%, 95% 85%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  opacity: 0.9;
+}
+
+@media (max-width: 1023px) {
+  .ls-halftone-cloud {
+    top: 40px;
+    right: -180px;
+    opacity: 0.6;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Topics: horizontal card rail
+ * ------------------------------------------------------------------------- */
+.ls-rail {
+  /* first card lines up with the 1200px column; the rail bleeds right */
+  --gutter: 20px;
+  padding-inline: max(var(--gutter), calc((100% - 1200px) / 2 + var(--gutter)));
+  padding-right: var(--gutter);
+  scroll-padding-inline: max(var(--gutter), calc((100% - 1200px) / 2 + var(--gutter)));
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+@media (min-width: 640px) {
+  .ls-rail {
+    --gutter: 32px;
+  }
+}
+.ls-rail::-webkit-scrollbar {
+  display: none;
+}
+.ls-rail > * {
+  scroll-snap-align: start;
+}
+
+/* ---------------------------------------------------------------------------
+ * The teacher decides: motion
+ * ------------------------------------------------------------------------- */
+@keyframes ls-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ls-rise {
+  animation: ls-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ls-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.ls-pulse {
+  animation: ls-pulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* ---------------------------------------------------------------------------
+ * Footer: light grey paper (design/inspo/05). Base #E8E8E6 with two tones
+ * sampled from the reference (#E4E4E2 and #ECECEA): one untiled layer of
+ * vertical fibres and soft mottling (no tile seams), plus a fine tiled grain.
+ * ------------------------------------------------------------------------- */
+.ls-paper {
+  background-color: #e8e8e6;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='1000' viewBox='0 0 1400 1000' preserveAspectRatio='none'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.09 0.006' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.32  0 0 0 0 0.32  0 0 0 0 0.31  0 0 0 -1.2 0.66'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.4 0.78'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)' opacity='0.26'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)' opacity='0.5'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 -0.9 0.52'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.35'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 220px 220px;
+  background-repeat: no-repeat, repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-rise {
+    animation: none;
+  }
+  .ls-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}
