@@ -7,7 +7,7 @@ import {
   type CatalogEntry,
   type EvaluatedLine,
 } from "@/lib/ai/blocks-evaluation";
-import { compactCode, findLeakedFragment, leaksSolution } from "@/lib/ai/guard";
+import { codeForms, findLeakedFragment, leaksSolution } from "@/lib/ai/guard";
 
 /**
  * Pure part of hint generation (docs/PLAN.md: a hint after 3 incorrect
@@ -123,6 +123,31 @@ export function buildHintPrompt(input: HintInput, retry: RetryReason | null = nu
   return { system: SYSTEM_PROMPT, user: parts.join("\n") };
 }
 
+/**
+ * The statement written like compacted code, but keeping one space between
+ * words: lowercase, no spaces around punctuation, single quotes. "Given
+ * n = 5, add…" → "given n=5,add…". Keeping word gaps lets
+ * `containsWholeToken` tell `n=5` apart from "fin = 5" or "n = 50".
+ */
+function statementAsCode(statement: string): string {
+  return statement
+    .toLowerCase()
+    .replace(/["“”„‘’´]/g, "'")
+    .replace(/\s*([()[\]{},:;=+\-*/%<>!&|^~.@])\s*/g, "$1")
+    .replace(/\s+/g, " ");
+}
+
+/** `needle` appears in `haystack` and is not glued to a longer name or number. */
+function containsWholeToken(haystack: string, needle: string): boolean {
+  if (needle.length === 0) return false;
+  for (let i = haystack.indexOf(needle); i !== -1; i = haystack.indexOf(needle, i + 1)) {
+    const before = haystack[i - 1] ?? "";
+    const after = haystack[i + needle.length] ?? "";
+    if (!/[a-z0-9_]/.test(before) && !/[a-z0-9_.]/.test(after)) return true;
+  }
+  return false;
+}
+
 export type HintCheck =
   | { ok: true; hint: Hint }
   | { ok: false; reason: "leak" | "invalid" };
@@ -130,9 +155,9 @@ export type HintCheck =
 /**
  * Checks a model hint before it can reach the student (deterministic):
  * - not empty and not too long;
- * - no line of the solution, except lines the student already has written
- *   (quoting the student's own code reveals nothing, e.g. a correct line
- *   with the wrong indentation);
+ * - no line of the solution, except lines the student already sees: in
+ *   their own code (e.g. a correct line with the wrong indentation, also in
+ *   an equivalent form) or in the statement (e.g. `n = 5`);
  * - no fragment of a solution line the student still has wrong or missing
  *   ("end your range at n+1"), unless the student already sees it in their
  *   code or in the statement.
@@ -142,8 +167,16 @@ export function checkHint(output: HintOutput, input: HintInput): HintCheck {
   const text = output.hint.trim();
   if (text.length === 0 || text.length > MAX_HINT_LENGTH) return { ok: false, reason: "invalid" };
 
-  const studentCode = new Set(lines.map((line) => compactCode(line.text)));
-  const unseenLines = solutionLines.filter((line) => !studentCode.has(compactCode(line)));
+  // Lines the student already sees (in their code, also in an equivalent
+  // form like `total += i`, or in the statement, like `n = 5`) reveal nothing.
+  const studentCode = new Set(lines.flatMap((line) => codeForms(line.text)));
+  const statement = statementAsCode(input.statement);
+  const unseenLines = solutionLines.filter(
+    (line) =>
+      !codeForms(line).some(
+        (form) => studentCode.has(form) || containsWholeToken(statement, form),
+      ),
+  );
   if (leaksSolution(text, unseenLines)) return { ok: false, reason: "leak" };
 
   const fixLines = solutionLines.filter((_, i) => evaluation.solutionLines[i] !== "correct");

@@ -3,8 +3,8 @@ import { z } from "zod";
 import { codeHash, normalizeProgram } from "@/lib/ai/normalize";
 
 /**
- * Pure part of the blocks evaluation (docs/PLAN.md, "Cómo se evalúa un
- * programa de bloques"): AI output schema, prompt and validation of the
+ * Pure part of the blocks evaluation (docs/PLAN.md, section on how a blocks
+ * program is evaluated): AI output schema, prompt and validation of the
  * result. No I/O here, so it can be tested without the API or the DB.
  * The AI call lives in `lib/ai/evaluate-blocks.ts`.
  *

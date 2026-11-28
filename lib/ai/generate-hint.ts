@@ -18,7 +18,7 @@ const MAX_ATTEMPTS = 2;
  * Every hint goes through the anti-solution guard. If it leaks (or is empty
  * or too long) it is regenerated once; if the second one fails too, there is
  * no hint (`null`): no hint is better than the solution, and nothing is
- * invented (docs/PLAN.md, "Riesgos").
+ * invented (docs/PLAN.md, risks table).
  *
  * The streak counter, storing the hint (`hints`) and `hints_shown` belong to
  * the route. Throws `AIServiceError` if the AI service fails.
