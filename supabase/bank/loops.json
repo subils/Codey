@@ -1,0 +1,112 @@
+{
+  "topic": "loops",
+  "misconceptions": [
+    {
+      "code": "range_end_inclusive",
+      "concept": "range",
+      "description": "Cree que range incluye el número final: que range(1, 5) llega hasta 5, cuando se para en 4."
+    },
+    {
+      "code": "accumulator_reset_in_loop",
+      "concept": "acumulador",
+      "description": "Pone la inicialización del acumulador («total = 0») dentro del bucle, así que se reinicia en cada vuelta y solo queda el último valor."
+    },
+    {
+      "code": "range_starts_at_one",
+      "concept": "range",
+      "description": "Cree que range(n) empieza en 1, cuando empieza en 0 y da los valores 0, 1, …, n - 1."
+    },
+    {
+      "code": "while_no_update",
+      "concept": "while",
+      "description": "No actualiza dentro del while la variable de la condición, así que la condición nunca deja de cumplirse y el bucle no termina."
+    },
+    {
+      "code": "print_inside_loop",
+      "concept": "sangría",
+      "description": "No distingue entre una línea con sangría (se repite en cada vuelta) y una sin sangría después del bucle (se ejecuta una vez al final)."
+    },
+    {
+      "code": "product_init_zero",
+      "concept": "acumulador",
+      "description": "Empieza un producto acumulado (como el factorial) en 0 en vez de en 1, así que el resultado siempre es 0."
+    }
+  ],
+  "problems": [
+    {
+      "id": "loops-sum-to-n",
+      "type": "blocks",
+      "title": "Suma de 1 a n",
+      "statement": "Dado n = 5, calcula la suma de todos los números de 1 a n (1 + 2 + 3 + 4 + 5) y muéstrala.",
+      "difficulty": 1,
+      "targetMisconceptions": ["range_end_inclusive", "accumulator_reset_in_loop"],
+      "source": { "name": "Learn with Yasir, Python Loops Exercises (adaptado)", "url": "https://yasirbhutta.github.io/python/exercises/python-exercises-loops.html" },
+      "solutionLines": ["n = 5", "total = 0", "for i in range(1, n + 1):", "    total = total + i", "print(total)"]
+    },
+    {
+      "id": "loops-factorial",
+      "type": "blocks",
+      "title": "Factorial",
+      "statement": "Dado n = 5, calcula el factorial de n (1 × 2 × 3 × 4 × 5) y muéstralo.",
+      "difficulty": 2,
+      "targetMisconceptions": ["product_init_zero", "range_end_inclusive"],
+      "source": { "name": "Jutge.org X28361 «Factorial» (adaptado)", "url": "https://jutge.org/problems/X28361_es" },
+      "solutionLines": ["n = 5", "fact = 1", "for i in range(1, n + 1):", "    fact = fact * i", "print(fact)"]
+    },
+    {
+      "id": "loops-countdown-while",
+      "type": "blocks",
+      "title": "Cuenta atrás",
+      "statement": "Dado n = 5, muestra una cuenta atrás desde n hasta 1 (5, 4, 3, 2, 1) usando un bucle while.",
+      "difficulty": 2,
+      "targetMisconceptions": ["while_no_update", "print_inside_loop"],
+      "source": { "name": "Learn with Yasir, Python Loops Exercises (adaptado)", "url": "https://yasirbhutta.github.io/python/exercises/python-exercises-loops.html" },
+      "solutionLines": ["n = 5", "while n > 0:", "    print(n)", "    n = n - 1"]
+    },
+    {
+      "id": "loops-multiplication-table",
+      "type": "blocks",
+      "title": "Tabla de multiplicar",
+      "statement": "Dado n = 7, muestra su tabla de multiplicar del 1 al 10 (7, 14, 21, …, 70), un resultado por línea.",
+      "difficulty": 1,
+      "targetMisconceptions": ["range_end_inclusive", "print_inside_loop"],
+      "source": { "name": "PYnative, Python if-else and for loop exercise (adaptado)", "url": "https://pynative.com/python-if-else-and-for-loop-exercise-with-solutions/" },
+      "solutionLines": ["n = 7", "for i in range(1, 11):", "    print(n * i)"]
+    },
+    {
+      "id": "loops-explain-accumulator",
+      "type": "explain",
+      "title": "Sumar con range(n)",
+      "statement": "Lee el código y explica con tus palabras qué hace cada línea.",
+      "difficulty": 2,
+      "targetMisconceptions": ["range_starts_at_one", "range_end_inclusive", "accumulator_reset_in_loop"],
+      "source": { "name": "Jutge.org P36668 «Suma de quadrats» (adaptado)", "url": "https://jutge.org/problems/P36668_ca" },
+      "codeLines": ["n = 4", "total = 0", "for i in range(n):", "    total = total + i", "print(total)"],
+      "referenceExplanations": [
+        "Crea la variable n y guarda en ella el valor 4.",
+        "Crea el acumulador total y lo empieza en 0, antes del bucle, para que no se reinicie en cada vuelta.",
+        "Repite el bloque con sangría 4 veces, con i valiendo 0, 1, 2 y 3: range(n) empieza en 0 y no incluye n.",
+        "En cada vuelta suma el valor actual de i a total y guarda el resultado en total (0, 1, 3 y 6).",
+        "Sin sangría, se ejecuta una vez al terminar el bucle: muestra total, que es 0 + 1 + 2 + 3 = 6."
+      ]
+    },
+    {
+      "id": "loops-explain-count-even",
+      "type": "explain",
+      "title": "Contar los pares",
+      "statement": "Lee el código y explica con tus palabras qué hace cada línea.",
+      "difficulty": 3,
+      "targetMisconceptions": ["accumulator_reset_in_loop", "print_inside_loop"],
+      "source": { "name": "w3resource, Python Conditional Statements and Loops exercises (adaptado)", "url": "https://www.w3resource.com/python-exercises/python-conditional-statements-and-loop-exercises.php" },
+      "codeLines": ["n = 9", "pares = 0", "for i in range(1, n + 1):", "    if i % 2 == 0:", "        pares = pares + 1", "print(pares)"],
+      "referenceExplanations": [
+        "Crea la variable n y guarda en ella el valor 9.",
+        "Crea el contador pares y lo empieza en 0, antes del bucle.",
+        "Repite el bloque con sangría con i valiendo 1, 2, …, 9: range(1, n + 1) llega hasta n porque el final no se incluye.",
+        "En cada vuelta comprueba si i es par, es decir, si el resto de dividir i entre 2 es 0.",
+        "Solo cuando i es par: suma 1 al contador pares.",
+        "Sin sangría, se ejecuta una vez al terminar el bucle: muestra cuántos pares hay de 1 a 9, que son 4 (2, 4, 6 y 8)."
+      ]
+    }
+  ]
+}
