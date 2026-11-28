@@ -66,7 +66,9 @@ export type TeacherActions = {
   startSession: (topicId: TopicId) => Promise<SessionSummary>;
   changeTopic: (topicId: TopicId) => Promise<SessionSummary>;
   closeSession: () => Promise<void>;
-  draftClassHint: (problemId: string) => Promise<ClassHintDraftData>;
+  /** AI draft for the class, or with `studentId` a personal draft for that student. Never sent by itself. */
+  draftClassHint: (problemId: string, studentId?: string) => Promise<ClassHintDraftData>;
+  /** Sends what the teacher approved: to the class, or with `input.studentId` to that student only. */
   sendClassHint: (input: SendClassHintInput) => Promise<SendClassHintData>;
   requestRecommendation: () => Promise<Recommendation>;
   /** Records the teacher's choice, then moves the session to that topic. */
@@ -93,7 +95,8 @@ function lazySampleSource(): TeacherDataSource {
     createSession: async (classId, topicId) => (await get()).createSession(classId, topicId),
     changeTopic: async (sessionId, topicId) => (await get()).changeTopic(sessionId, topicId),
     closeSession: async (sessionId) => (await get()).closeSession(sessionId),
-    draftClassHint: async (sessionId, problemId) => (await get()).draftClassHint(sessionId, problemId),
+    draftClassHint: async (sessionId, problemId, studentId) =>
+      (await get()).draftClassHint(sessionId, problemId, studentId),
     sendClassHint: async (sessionId, input) => (await get()).sendClassHint(sessionId, input),
     createRecommendation: async (sessionId) => (await get()).createRecommendation(sessionId),
     chooseTopic: async (recommendationId, topicId) => (await get()).chooseTopic(recommendationId, topicId),
@@ -232,7 +235,7 @@ export function TeacherDataProvider({ children }: { children: ReactNode }) {
         setRecommendationState(null);
         reloadClasses();
       },
-      draftClassHint: (problemId) => source.draftClassHint(requireSession(), problemId),
+      draftClassHint: (problemId, studentId) => source.draftClassHint(requireSession(), problemId, studentId),
       async sendClassHint(input) {
         const hint = await source.sendClassHint(requireSession(), input);
         refresh();

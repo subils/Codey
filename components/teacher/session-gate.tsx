@@ -66,7 +66,7 @@ export function SessionGate({ children }: { children: (heatmap: HeatmapData) => 
     }
     return <PageSkeleton />;
   }
-  return <>{children(heatmap)}</>;
+  return <div className="t-fade">{children(heatmap)}</div>;
 }
 
 /**
@@ -90,7 +90,7 @@ function WaitingRoom({ students, joinCode }: { students: StudentRef[] | null; jo
       {students.length > 0 && (
         <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
           {students.map((student) => (
-            <li key={student.id} className="flex items-center gap-3 rounded-[12px] bg-surface-sunk/60 px-3 py-2">
+            <li key={student.id} className="t-reveal flex items-center gap-3 rounded-[12px] bg-surface-sunk/60 px-3 py-2">
               <StatusCharacter state="not_started" size={28} />
               <span className="min-w-0 truncate text-[14px] font-medium text-ink">{student.name}</span>
               {student.isSimulated && <span className="ml-auto text-[12px] text-ink-faint">Sim</span>}

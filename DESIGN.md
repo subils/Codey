@@ -325,7 +325,11 @@ vive en personajes, stickers, temas y el mapa de calor.
   deriva Blockly.
 - **Mapa de calor:** fallos en tomate (`heat-wrong`) y aciertos en verde
   (`heat-right`). La intensidad es la frecuencia: el fondo de la línea mezcla
-  el color con la superficie del 8 % (pocos) al 70 % (casi todos).
+  el color con la superficie del 14 % (pocos) al 100 % (todos), con una curva
+  (potencia 0,8) que levanta los valores medios. Una línea que acierta toda
+  la clase es el verde pleno y vivo; el texto es siempre tinta (5,9:1 sobre
+  el verde pleno, 5,8:1 sobre el tomate pleno). En la vista de un alumno, una
+  línea bien o mal es el color pleno y "casi" es un tomate claro.
 - **Tintes de estado** (pantalla del alumno): cada estado es una pareja de
   fondo claro y texto oscuro, nunca el color saturado como texto.
   - Mal: fondo `status-wrong-soft` en líneas y avisos, `status-wrong-pill` en
@@ -540,7 +544,9 @@ no una sombra.
 ### Chips
 
 Etiquetas pequeñas con un punto de color y un borde fino (tags de `08`): tema,
-estado del alumno o malentendido.
+estado del alumno o malentendido. En el dashboard del profe, el chip de tema
+lleva en vez del punto una baldosa de 16px con el arte del tema
+(`TopicTile`).
 
 ### Cards / Containers
 
@@ -550,6 +556,18 @@ estado del alumno o malentendido.
 - **Tarjeta de tema (`02`):** vertical, con un fondo pintado con textura en el
   color del tema, el personaje o glifo del tema en blanco en el centro, y el
   nombre y la descripción abajo a la izquierda en blanco.
+- **Tarjeta de tema del profe** (`components/teacher/topic-card.tsx`): tarjeta
+  de galería tipo Notion de 300px de alto. Arriba, una portada (56 %) con la
+  textura pintada del tema y su glifo blanco grueso de la landing
+  (`components/brand/topic-art.tsx`); abajo, el nombre (19px), los problemas
+  en la sesión y el porcentaje resuelto. La del tema actual se llena entera
+  de su textura (la portada crece en 500ms), con una sombra suave de negro
+  abajo y **todo el texto en blanco**, y lleva la píldora blanca "Now"; la
+  anterior, "Before". Al pasar el ratón la tarjeta (no el enlace) sube 3px y
+  la textura y el glifo crecen un poco.
+- **Arte de tema pequeño** (`TopicTile` en `components/teacher/ui.tsx`): la
+  misma textura y glifo en una baldosa redondeada. 16px en los chips de tema,
+  28-48px en la recomendación y 64px en la cabecera de un tema.
 - **Tarjeta de app (`08`):** blanca, con borde fino y sombra suave.
 
 ### Inputs / Fields
@@ -639,8 +657,12 @@ contenido es del mundo de Codey: `VARIABLES`, `IF / ELSE`, `FOR I IN RANGE`,
 
 Cada línea de la solución, en JetBrains Mono, sobre un fondo cuya intensidad
 de tomate (fallos) o verde (aciertos) refleja cuántos alumnos la fallan o la
-aciertan. A la derecha, el porcentaje y una fila de mini personajes de los
-alumnos afectados.
+aciertan (del 14 % al color pleno; ver "Colors"). A la derecha, el porcentaje
+y una fila de mini personajes de los alumnos afectados (se ocultan en móvil
+para dejar sitio al código). La leyenda de la vista de clase es una escala
+(de claro a pleno) de cada color; la de un alumno, los dos colores plenos. Al
+cambiar un dato con el polling, el fondo pasa al nuevo tono en 700ms, sin
+parpadeo.
 
 ### Iconos
 
@@ -864,6 +886,86 @@ Pocas animaciones, todas con propósito y todas desactivadas con
   para que lo de debajo se deslice en vez de saltar.
 - **rise:** pista, resuelto y comentarios suben 8px desde un desenfoque de
   2px en 0,45s.
+
+### Pistas del profe (dashboard)
+
+Mandar una pista a un alumno o a toda la clase tiene que ser evidente. Un
+solo componente, `HintComposer` (`components/teacher/hint-composer.tsx`), con
+dos botones de inicio: **"Draft with AI"** (la IA redacta desde las líneas que
+falla la clase o, si es personal, ese alumno) y **"Write my own"**. Al elegir
+uno se abre en altura el editor: etiqueta, "Discard", el campo que crece con
+el texto, una línea fija para errores, progreso y contador, y el botón
+primario **"Send to all N students"** o **"Send to Carla"**. Mientras la IA
+redacta, tres barras con brillo (`t-shimmer`) ocupan el campo y el texto
+aparece con un fundido de color; nada sale sin pulsar enviar. Tras enviar, el
+editor se cierra y queda la línea "Sent to … at 16:52" con un check verde.
+
+- **A un alumno:** botón "Hint" (píldora de 32px con bombilla) en cada fila
+  de Students (relleno de tinta si el alumno está atascado) y de "Students
+  who tried it" en un problema, que abre el editor debajo de la fila; en la
+  página del alumno, un aviso "Carla is stuck on …" con el botón primario
+  "Send Carla a hint", "Send Carla a hint" en la cabecera si no está
+  atascado, y "Hint for Carla" al pie de cada problema.
+- **A la clase:** tarjeta "Hint to the whole class" con un disco de tinta y
+  el icono de tres cabezas, botón "Hint to the class" en la cabecera del
+  problema y "Send a hint" al pie de cada tarjeta de problema.
+- **Historial** (`HintHistory`): filas en `surface-sunk` al 60 %, radio 14px.
+  Delante, el disco de tinta con tres cabezas ("Whole class") o el personaje
+  del alumno ("To Carla B."); luego problema, hora y "AI draft, sent by you"
+  o "Your words", y el texto. Una pista nueva sube con `t-reveal`; las que ya
+  estaban no se mueven.
+
+### Recomendación de la IA (dashboard)
+
+`components/teacher/recommendation-panel.tsx`, en Overall performance. Se lee
+en segundos, sin muros de texto:
+
+- **Cabecera:** disco de tinta con la chispa ("respira" mientras la IA lee),
+  "AI recommendation" y "Read at 16:01 · it proposes, you decide"; a la
+  derecha "Read again".
+- **Izquierda (7/12):** la lectura en una frase grande (19px, 560); **"Where
+  they slip"**: por malentendido, su nombre, "12 of 25", una barra tomate que
+  se llena desde la izquierda (`t-grow`), las caras de los alumnos y una sola
+  línea de descripción; **"Exercises it suggests"**: filas con el icono del
+  tipo, el título del problema (nunca su id), tipo y tema, y una razón de dos
+  líneas como máximo.
+- **Derecha (5/12):** panel `surface-sunk` con "Next step it proposes" (arte
+  del tema de 48px y "Stay on Loops") y, separado por un filete, **"You
+  decide"**: botón primario con la propuesta, las alternativas como botones
+  con su arte y su razón, e "Ignore for now".
+- Códigos de malentendido e ids de problema que la IA escriba en el texto se
+  muestran como palabras (`readableText` de `lib/teacher/aggregate.ts`).
+- **Carga:** "Reading the class…" y un esqueleto con la forma final; al
+  llegar, cada bloque sube escalonado 60ms. Al pedirla otra vez, la anterior
+  queda al 45 % hasta que llega la nueva.
+
+### Movimiento (dashboard del profe)
+
+Una curva para todo, `--ease-calm` (`cubic-bezier(0.22, 1, 0.36, 1)`, en
+`app/globals.css`), y tres duraciones: 160ms para respuesta de controles,
+320ms para cambios de estado y de altura, 420ms para contenido que llega.
+Clases globales con prefijo `t-` (no hay CSS Modules):
+
+- `t-reveal` (sube 6px y aparece, escalonado con `--i`), `t-fade`, `t-grow`
+  (barra que se llena), `t-shimmer` (esqueletos), `t-breathe` (chispa).
+- `t-collapse` (componente `Collapse`): abre y cierra en altura con
+  `grid-template-rows` 0fr ↔ 1fr, sin saltos ni cortes; el contenido sigue
+  montado, deja 4px para los anillos de foco y, cerrado, es `inert`. Lo usan
+  el editor de pistas, la lista de alumnos de una línea del mapa de calor, la
+  confirmación de "Close session" y el error del PIN.
+- `t-pop`: el menú de clases se abre desde el disparador (escala 0,97 y 4px)
+  y se cierra con el mismo movimiento.
+- `t-sheet`: por debajo de 1280px el panel de sesión entra desde la derecha
+  en 380ms y sale en 220ms antes de cerrar el `<dialog>` (también con
+  Escape y el fondo).
+- Los campos crecen con su texto (`AutoTextarea`, medido en un gemelo
+  oculto), sin asa de redimensionar; un borrador entero se desliza a su
+  altura y al escribir crecen línea a línea. El foco es un borde de tinta y
+  un anillo suave de 3px que no mueve nada.
+- Los botones cuyo texto cambia ("Sending…") tienen ancho mínimo; los
+  mensajes van en líneas de altura fija o dentro de un `Collapse`.
+- Con `prefers-reduced-motion` todo esto queda sin animación (el panel se
+  cierra en 1ms).
 
 ## Do's and Don'ts
 

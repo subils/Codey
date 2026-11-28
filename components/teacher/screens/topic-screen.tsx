@@ -14,8 +14,7 @@ import { HeatLegend } from "../heatmap-lines";
 import { Check } from "../icons";
 import { ProblemCard } from "../problem-card";
 import { PageSkeleton } from "../session-gate";
-import { TopicGlyph } from "../topic-card";
-import { InlineError, Notice, PageHeader, buttonPrimary } from "../ui";
+import { InlineError, Notice, PageHeader, TopicTile, buttonPrimary } from "../ui";
 
 /**
  * One topic: its problems inside the active session with the class average
@@ -38,18 +37,13 @@ export function TopicScreen({ topicId }: { topicId: TopicId }) {
   const isCurrent = heatmap?.session.topic.id === topicId;
 
   return (
-    <div className="pb-28">
+    <div className="t-fade pb-28">
       <PageHeader
         crumbs={[{ label: "Topics", href: "/teacher/topics" }, { label: look.label }]}
         backHref="/teacher/topics"
         title={
           <span className="flex items-center gap-4">
-            <span
-              className="grid size-[56px] shrink-0 place-items-center rounded-[18px]"
-              style={{ background: `color-mix(in oklab, ${look.color} 16%, white)`, color: look.color }}
-            >
-              <TopicGlyph topicId={topicId} className="size-[34px]" />
-            </span>
+            <TopicTile topicId={topicId} className="size-[64px] rounded-[20px] shadow-soft" glyphClass="w-[54%]" />
             <span>
               {look.label}
               {isCurrent && (
@@ -138,7 +132,7 @@ function SelectTopicBar({ topicId }: { topicId: TopicId }) {
       <div className="mx-auto flex max-w-[1040px] flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 sm:px-8 lg:px-10">
         <div className="min-w-0 flex-1 text-[13.5px] leading-[1.45]">
           {done ? (
-            <p role="status" className="flex items-center gap-2 font-semibold text-ink">
+            <p role="status" className="t-fade flex items-center gap-2 font-semibold text-ink">
               <Check className="size-4" /> {done}
             </p>
           ) : (

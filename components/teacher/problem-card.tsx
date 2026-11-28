@@ -1,6 +1,7 @@
 /* Teacher view (owner: Alex). Spec: docs/PLAN.md (phases 3 and 4) and lib/contracts.ts. */
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import {
   HINT_STREAK_THRESHOLD,
@@ -10,12 +11,17 @@ import {
 } from "@/lib/contracts";
 
 import { HeatmapLines } from "./heatmap-lines";
-import { ArrowRight } from "./icons";
-import { Card, TopicChip, TypeChip } from "./ui";
+import { ArrowRight, Bulb } from "./icons";
+import { Card, TopicChip, TypeChip, buttonQuiet } from "./ui";
 
-type ProblemCardProps =
+type ProblemCardProps = (
   | { mode: "class"; problem: HeatmapProblem; students: readonly ClassStudent[]; compact?: boolean }
-  | { mode: "student"; problem: HeatmapProblem; progress: StudentProblemProgress };
+  | { mode: "student"; problem: HeatmapProblem; progress: StudentProblemProgress }
+) & {
+  /** Under the heatmap: the hint actions of the card. */
+  footer?: ReactNode;
+  id?: string;
+};
 
 /**
  * A session problem with its heatmap: the class average (Topics, Overall
@@ -23,9 +29,9 @@ type ProblemCardProps =
  * problem page, where Students and Topics meet.
  */
 export function ProblemCard(props: ProblemCardProps) {
-  const { problem } = props;
+  const { problem, footer, id } = props;
   return (
-    <Card className="px-5 pt-5 pb-5">
+    <Card id={id} className="flex scroll-mt-6 flex-col px-5 pt-5 pb-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-[16.5px] leading-[1.25] font-semibold tracking-[-0.01em]">
@@ -34,7 +40,7 @@ export function ProblemCard(props: ProblemCardProps) {
               className="group inline-flex items-center gap-[6px] text-ink decoration-line underline-offset-4 hover:underline"
             >
               {problem.title}
-              <ArrowRight className="size-[14px] text-ink-faint transition-transform group-hover:translate-x-[2px] group-hover:text-ink" />
+              <ArrowRight className="size-[14px] text-ink-faint transition-[color,translate] duration-160 ease-calm group-hover:translate-x-[2px] group-hover:text-ink" />
             </Link>
           </h3>
           <div className="mt-2 flex flex-wrap gap-[6px]">
@@ -45,10 +51,21 @@ export function ProblemCard(props: ProblemCardProps) {
         {props.mode === "class" ? <ClassStats problem={problem} /> : <StudentStatus progress={props.progress} />}
       </div>
       {props.mode === "class" ? (
-        <HeatmapLines mode="class" problem={problem} students={props.students} compact={props.compact} />
+        <div className="mb-4">
+          <HeatmapLines mode="class" problem={problem} students={props.students} compact={props.compact} />
+        </div>
       ) : (
         <HeatmapLines mode="student" problem={problem} progress={props.progress} />
       )}
+      {footer ??
+        (props.mode === "class" && (
+          <div className="mt-auto flex items-center justify-end border-t border-line pt-3">
+            <Link href={`/teacher/problems/${problem.id}#class-hint`} className={`${buttonQuiet} -mr-2 -mb-1`}>
+              <Bulb className="size-[14px]" />
+              Send a hint
+            </Link>
+          </div>
+        ))}
     </Card>
   );
 }

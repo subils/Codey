@@ -15,7 +15,7 @@ import {
 } from "@/lib/contracts";
 import { STATE_ORDER, sortByPosition, sortStudents, stateCounts } from "@/lib/teacher/aggregate";
 
-import { ChevronRight } from "./icons";
+import { Bulb, ChevronRight } from "./icons";
 import { STATE_LABEL, StatusCharacter } from "./status-character";
 import { Card, SimulatedTag } from "./ui";
 
@@ -49,7 +49,7 @@ export function StudentList({ heatmap }: { heatmap: HeatmapData }) {
               aria-pressed={active}
               onClick={() => setFilter(value)}
               disabled={count === 0 && value !== "all"}
-              className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+              className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-[13px] font-semibold transition-[background-color,border-color,color] duration-160 ease-calm disabled:cursor-not-allowed disabled:opacity-45 ${
                 active
                   ? "border-ink bg-ink text-surface"
                   : "border-line bg-surface text-ink-soft hover:border-ink-faint hover:text-ink"
@@ -91,17 +91,33 @@ function describe(student: ClassStudent, problems: HeatmapProblem[]): string {
   return `${solved} of ${problems.length} solved`;
 }
 
+/** The problem a personal hint helps most: the one they are stuck on, else the first unsolved one they tried. */
+function hintTarget(student: ClassStudent): string | null {
+  const unsolved = student.problems.filter((p) => p.attempted && !p.solved);
+  if (unsolved.length === 0) return null;
+  return [...unsolved].sort((a, b) => b.wrongStreak - a.wrongStreak)[0].problemId;
+}
+
 function StudentRow({ student, problems }: { student: ClassStudent; problems: HeatmapProblem[] }) {
   const progressById = new Map(student.problems.map((p) => [p.problemId, p]));
+  const target = hintTarget(student);
+  const stuck = student.state === "stuck";
   return (
-    <Link
-      href={`/teacher/students/${student.id}`}
-      className="group flex items-center gap-4 px-5 py-[14px] transition-colors hover:bg-surface-sunk/45 focus-visible:-outline-offset-2"
-    >
-      <StatusCharacter state={student.state} size={38} className="shrink-0 transition-transform duration-200 group-hover:-rotate-6" />
+    // The whole row opens the student (stretched link); "Hint" sits above it.
+    <div className="group relative flex items-center gap-4 px-5 py-[14px] transition-[background-color] duration-160 ease-calm hover:bg-surface-sunk/45">
+      <StatusCharacter
+        state={student.state}
+        size={38}
+        className="shrink-0 transition-[rotate] duration-320 ease-calm group-hover:-rotate-6"
+      />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="truncate text-[15px] font-semibold text-ink">{student.name}</span>
+          <Link
+            href={`/teacher/students/${student.id}`}
+            className="truncate text-[15px] font-semibold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+          >
+            {student.name}
+          </Link>
           {student.isSimulated && <SimulatedTag />}
         </span>
         <span className="mt-[2px] block truncate text-[13px] text-ink-soft">
@@ -109,15 +125,29 @@ function StudentRow({ student, problems }: { student: ClassStudent; problems: He
         </span>
       </span>
       <ProgressStrip problems={problems} progressById={progressById} />
-      <ChevronRight className="size-4 shrink-0 text-ink-faint transition-transform group-hover:translate-x-[2px] group-hover:text-ink" />
-    </Link>
+      {target && (
+        <Link
+          href={`/teacher/students/${student.id}#hint-${encodeURIComponent(target)}`}
+          aria-label={`Send ${student.name} a hint`}
+          className={`relative z-10 inline-flex h-8 shrink-0 items-center gap-[6px] rounded-full border px-3 text-[12.5px] font-semibold transition-[background-color,border-color,color] duration-160 ease-calm ${
+            stuck
+              ? "border-ink bg-ink text-surface hover:bg-[#2a2a2a]"
+              : "border-line bg-surface text-ink hover:border-ink-faint"
+          }`}
+        >
+          <Bulb className="size-[14px]" />
+          Hint
+        </Link>
+      )}
+      <ChevronRight className="size-4 shrink-0 text-ink-faint transition-[color,translate] duration-160 ease-calm group-hover:translate-x-[2px] group-hover:text-ink" />
+    </div>
   );
 }
 
 function squareClass(progress: StudentProblemProgress | undefined): string {
   if (!progress?.attempted) return "border border-dashed border-line bg-transparent";
   if (progress.solved) return "bg-heat-right";
-  if (progress.lines.some((l) => l === "wrong" || l === "partial")) return "bg-heat-wrong/70";
+  if (progress.lines.some((l) => l === "wrong" || l === "partial")) return "bg-heat-wrong";
   return "border border-ink-faint bg-surface";
 }
 

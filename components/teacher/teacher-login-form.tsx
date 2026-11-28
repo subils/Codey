@@ -9,7 +9,7 @@ import { API, TeacherLoginInput, type TeacherLoginData } from "@/lib/contracts";
 import { apiRequest, errorMessage } from "@/lib/teacher/api-client";
 
 import { ArrowRight } from "./icons";
-import { InlineError, buttonPrimary } from "./ui";
+import { Collapse, InlineError, buttonPrimary } from "./ui";
 
 export function TeacherLoginForm() {
   const router = useRouter();
@@ -53,17 +53,16 @@ export function TeacherLoginForm() {
           onChange={(event) => setPin(event.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "teacher-pin-error" : undefined}
-          className="mt-2 h-12 w-full rounded-button border border-line bg-surface px-4 font-mono text-[18px] tracking-[0.3em] text-ink outline-none transition-shadow focus:border-ink focus:ring-2 focus:ring-ink/15"
+          className="mt-2 h-12 w-full rounded-button border border-line bg-surface px-4 font-mono text-[18px] tracking-[0.3em] text-ink outline-none transition-[border-color,box-shadow] duration-160 ease-calm focus:border-ink focus:shadow-[0_0_0_3px_rgb(22_22_22/0.08)] aria-invalid:border-heat-wrong"
         />
+        {/* The error opens in height (never a jump of the button below). */}
+        <Collapse open={Boolean(error)} id="teacher-pin-error">
+          <div className="pt-2">{error && <InlineError>{error}</InlineError>}</div>
+        </Collapse>
       </div>
-      {error && (
-        <div id="teacher-pin-error">
-          <InlineError>{error}</InlineError>
-        </div>
-      )}
       <button type="submit" disabled={pending || pin.trim().length === 0} className={`${buttonPrimary} w-full`}>
         {pending ? "Checking…" : "Enter"}
-        {!pending && <ArrowRight className="size-4" />}
+        {!pending && <ArrowRight className="size-4 transition-[translate] duration-160 ease-calm" />}
       </button>
     </form>
   );

@@ -1,6 +1,7 @@
 /* Teacher view (owner: Alex). Spec: docs/PLAN.md (phases 3 and 4) and lib/contracts.ts. */
 
 import type {
+  ClassHint,
   ClassStudent,
   HeatmapData,
   HeatmapLine,
@@ -24,9 +25,16 @@ import type {
 // Heat of one line
 // ---------------------------------------------------------------------------
 
-/** Lightest and strongest heat tint (DESIGN.md: 8 % to 70 %). */
-export const HEAT_MIN_MIX = 8;
-export const HEAT_MAX_MIX = 70;
+/**
+ * Lightest and strongest heat tint (DESIGN.md "Mapa de calor": 14 % to the
+ * full colour). A line everybody gets right is the full, vivid green; ink
+ * text keeps 4.5:1 or more on every step (5.9:1 on full green, 5.8:1 on full
+ * tomato).
+ */
+export const HEAT_MIN_MIX = 14;
+export const HEAT_MAX_MIX = 100;
+/** Below 1 it lifts the low and middle shares, so a third of the class already reads clearly. */
+const HEAT_CURVE = 0.8;
 
 export type HeatTone = "wrong" | "right" | "none";
 
@@ -43,10 +51,10 @@ export type ClassLineHeat = {
   tried: number;
 };
 
-/** Percentage (8–70) of heat colour mixed into the surface for a share. */
+/** Percentage (14–100) of heat colour mixed into the surface for a share. */
 export function heatMix(share: number): number {
   const clamped = Math.min(1, Math.max(0, share));
-  return Math.round(HEAT_MIN_MIX + clamped * (HEAT_MAX_MIX - HEAT_MIN_MIX));
+  return Math.round(HEAT_MIN_MIX + Math.pow(clamped, HEAT_CURVE) * (HEAT_MAX_MIX - HEAT_MIN_MIX));
 }
 
 /**
@@ -80,11 +88,11 @@ export function hardestLine(problem: HeatmapProblem): ClassLineHeat | null {
 export function studentLineHeat(status: HeatStatus | null): { tone: HeatTone; share: number } {
   switch (status) {
     case "wrong":
-      return { tone: "wrong", share: 0.75 };
+      return { tone: "wrong", share: 1 };
     case "partial":
-      return { tone: "wrong", share: 0.3 };
+      return { tone: "wrong", share: 0.35 };
     case "correct":
-      return { tone: "right", share: 0.45 };
+      return { tone: "right", share: 1 };
     default:
       return { tone: "none", share: 0 };
   }
@@ -224,4 +232,81 @@ export function topicVerdict(
   if (!current || !recommended) return null;
   if (recommended.position === current.position) return "stay";
   return recommended.position > current.position ? "advance" : "review";
+}
+
+// ---------------------------------------------------------------------------
+// Hints the teacher sent
+// ---------------------------------------------------------------------------
+
+/**
+ * Hints of the session filtered by problem and/or audience, newest first (as
+ * the API sends them). `studentId: null` keeps only class-wide hints; a
+ * student id keeps that student's personal hints.
+ */
+export function hintsFor(
+  hints: readonly ClassHint[],
+  filter: { problemId?: string; studentId?: string | null } = {},
+): ClassHint[] {
+  return hints.filter(
+    (h) =>
+      (filter.problemId === undefined || h.problemId === filter.problemId) &&
+      (filter.studentId === undefined || h.studentId === filter.studentId),
+  );
+}
+
+export function hintCounts(hints: readonly ClassHint[]): { classWide: number; personal: number } {
+  const personal = hints.filter((h) => h.studentId !== null).length;
+  return { classWide: hints.length - personal, personal };
+}
+
+// ---------------------------------------------------------------------------
+// Readable names for what the AI returns
+// ---------------------------------------------------------------------------
+
+/** "if_body_indentation" → "If body indentation"; "range" → "Range". */
+export function humanizeCode(code: string): string {
+  const words = code.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+const TOPIC_PREFIX = /^(variables|conditionals|loops)-/;
+const PROBLEM_ID = /`?\b(?:variables|conditionals|loops)-[a-z0-9]+(?:-[a-z0-9]+)*\b`?/g;
+
+type Titled = Pick<SessionProblem, "id" | "title">;
+
+/**
+ * A problem title for an id. Uses the session's title when the problem is in
+ * it; otherwise turns the bank id into words ("variables-explain-distance" →
+ * "Distance"), never the raw id.
+ */
+export function problemTitleFor(problemId: string, problems: readonly Titled[]): string {
+  const known = problems.find((p) => p.id === problemId);
+  if (known) return known.title;
+  return humanizeCode(problemId.replace(TOPIC_PREFIX, "").replace(/^explain-/, "")) || "A problem from the bank";
+}
+
+/** Bank ids of explain problems carry "explain" (the type is only known for session problems). */
+export function looksLikeExplain(problemId: string): boolean {
+  return /(^|-)explain(-|$)/.test(problemId);
+}
+
+/**
+ * Replaces the identifiers the AI may leak into its prose (misconception
+ * codes such as range_end_inclusive, problem ids such as loops-sum-to-n)
+ * with words the teacher reads. Only known codes and the bank's id pattern
+ * are replaced, so Python in the text (total = 0) stays as it is.
+ */
+export function readableText(
+  text: string,
+  names: { codes: ReadonlyMap<string, string>; problems: readonly Titled[] },
+): string {
+  let out = text;
+  for (const [code, label] of names.codes) {
+    out = out.split(`\`${code}\``).join(label).replace(new RegExp(`\\b${escapeRegExp(code)}\\b`, "g"), label);
+  }
+  return out.replace(PROBLEM_ID, (id) => `“${problemTitleFor(id.replace(/`/g, ""), names.problems)}”`);
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { deriveStudentState, type HeatmapLine, type SessionProblem, type Topic } from "@/lib/contracts";
+import { deriveStudentState, type ClassHint, type HeatmapLine, type SessionProblem, type Topic } from "@/lib/contracts";
 import { heatmapFixture } from "@/lib/contracts.fixtures";
 import {
   HEAT_MAX_MIX,
@@ -9,7 +9,13 @@ import {
   classLineHeat,
   hardestLine,
   heatMix,
+  hintCounts,
+  hintsFor,
+  humanizeCode,
+  looksLikeExplain,
   previousTopic,
+  problemTitleFor,
+  readableText,
   sortStudents,
   stateCounts,
   studentLineHeat,
@@ -233,5 +239,73 @@ describe("topics", () => {
 
   test("topicVerdict is null when the topics are not loaded", () => {
     assert.equal(topicVerdict("loops", "variables", []), null);
+  });
+});
+
+describe("heat scale", () => {
+  test("a line everybody gets right is the full colour", () => {
+    assert.equal(heatMix(1), 100);
+  });
+
+  test("grows with the share and lifts the middle", () => {
+    assert.ok(heatMix(0.25) < heatMix(0.5) && heatMix(0.5) < heatMix(0.75));
+    assert.ok(heatMix(0.5) > (HEAT_MIN_MIX + HEAT_MAX_MIX) / 2);
+  });
+
+  test("one student's right or wrong line is the full colour", () => {
+    assert.equal(heatMix(studentLineHeat("correct").share), 100);
+    assert.equal(heatMix(studentLineHeat("wrong").share), 100);
+  });
+});
+
+describe("hints", () => {
+  const hint = (id: string, problemId: string, studentId: string | null): ClassHint => ({
+    id,
+    problemId,
+    studentId,
+    text: "Say every value out loud.",
+    source: "teacher",
+    createdAt: "2026-11-28T16:00:00.000Z",
+  });
+  const hints = [hint("1", "p1", null), hint("2", "p1", "s1"), hint("3", "p2", "s1"), hint("4", "p2", "s2")];
+
+  test("hintsFor filters by problem and audience", () => {
+    assert.deepEqual(hintsFor(hints, { problemId: "p1" }).map((h) => h.id), ["1", "2"]);
+    assert.deepEqual(hintsFor(hints, { studentId: null }).map((h) => h.id), ["1"]);
+    assert.deepEqual(hintsFor(hints, { studentId: "s1" }).map((h) => h.id), ["2", "3"]);
+    assert.deepEqual(hintsFor(hints, { problemId: "p2", studentId: "s2" }).map((h) => h.id), ["4"]);
+  });
+
+  test("hintCounts splits class-wide and personal", () => {
+    assert.deepEqual(hintCounts(hints), { classWide: 1, personal: 3 });
+  });
+});
+
+describe("readable AI text", () => {
+  const problems = [{ id: "loops-sum-to-n", title: "Sum from 1 to n" }];
+
+  test("humanizeCode turns codes into words", () => {
+    assert.equal(humanizeCode("if_body_indentation"), "If body indentation");
+    assert.equal(humanizeCode("range"), "Range");
+  });
+
+  test("problemTitleFor uses the session title, else words from the id", () => {
+    assert.equal(problemTitleFor("loops-sum-to-n", problems), "Sum from 1 to n");
+    assert.equal(problemTitleFor("variables-explain-distance", problems), "Distance");
+    assert.equal(problemTitleFor("conditionals-pass-or-fail", problems), "Pass or fail");
+  });
+
+  test("looksLikeExplain reads the bank id", () => {
+    assert.ok(looksLikeExplain("variables-explain-distance"));
+    assert.ok(!looksLikeExplain("loops-sum-to-n"));
+  });
+
+  test("readableText replaces known codes and problem ids, not Python", () => {
+    const codes = new Map([["if_body_indentation", "if body indentation"]]);
+    assert.equal(
+      readableText("Most fail if_body_indentation in loops-sum-to-n; keep total = 0 and max_value.", { codes, problems }),
+      "Most fail if body indentation in “Sum from 1 to n”; keep total = 0 and max_value.",
+    );
+    assert.equal(readableText("Try `variables-explain-distance`.", { codes, problems }), "Try “Distance”.");
   });
 });

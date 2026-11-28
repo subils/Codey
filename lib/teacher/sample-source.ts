@@ -21,6 +21,10 @@ import type { TeacherDataSource } from "@/lib/teacher/data-source";
 const SAMPLE_DELAY_MS = 350;
 const NEEDS_API = "Sample data: this needs the real API (the AI picks new problems there).";
 
+/** Personal draft of the sample class (labelled as sample, never shown in production). */
+const SAMPLE_PERSONAL_DRAFT = (name: string) =>
+  `(sample) ${name}, look at your third line. Write down every value i takes when n = 5: which one never shows up?`;
+
 const wait = (ms = SAMPLE_DELAY_MS) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -80,8 +84,12 @@ export function createSampleSource(): TeacherDataSource {
       open = false;
       return { id: sessionId, status: "closed" };
     },
-    async draftClassHint(_sessionId, problemId) {
+    async draftClassHint(_sessionId, problemId, studentId) {
       await wait(900);
+      if (studentId) {
+        const name = heatmap.students.find((s) => s.id === studentId)?.name.split(" ")[0] ?? "you";
+        return { problemId, text: SAMPLE_PERSONAL_DRAFT(name) };
+      }
       return { ...classHintDraftFixture, problemId };
     },
     async sendClassHint(_sessionId, input) {

@@ -15,7 +15,8 @@ import { TeacherSidebar } from "./teacher-sidebar";
  * 260px, the canvas in the middle and the 300px session panel on the right.
  * Below 1280px the panel folds away and opens as a modal sheet (native
  * <dialog>: focus moves in, the page behind is inert, Escape closes it and
- * focus returns to the "Session" button).
+ * focus returns to the "Session" button). The sheet slides in from the
+ * right and slides out before the dialog closes (globals.css .t-sheet).
  */
 export function TeacherShell({ children }: { children: ReactNode }) {
   const [panelOpen, setPanelOpen] = useState(false);
@@ -25,13 +26,26 @@ export function TeacherShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sheet = sheetRef.current;
     if (!sheet) return;
-    if (panelOpen && !sheet.open) sheet.showModal();
-    if (!panelOpen && sheet.open) sheet.close();
+    if (panelOpen && !sheet.open) {
+      delete sheet.dataset.closing;
+      sheet.showModal();
+    }
   }, [panelOpen]);
 
+  /** Plays the slide-out, then closes the dialog for real. */
   const closeSheet = () => {
-    setPanelOpen(false);
-    triggerRef.current?.focus();
+    const sheet = sheetRef.current;
+    if (!sheet?.open || sheet.dataset.closing) return;
+    sheet.dataset.closing = "true";
+    const finish = () => {
+      delete sheet.dataset.closing;
+      sheet.close();
+      setPanelOpen(false);
+      triggerRef.current?.focus();
+    };
+    const animations = sheet.getAnimations();
+    if (animations.length === 0) finish();
+    else void Promise.all(animations.map((a) => a.finished)).then(finish, finish);
   };
 
   return (
@@ -46,7 +60,8 @@ export function TeacherShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setPanelOpen(true)}
               aria-haspopup="dialog"
-              className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[13px] font-semibold text-ink transition-colors hover:border-ink-faint"
+              aria-expanded={panelOpen}
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[13px] font-semibold text-ink transition-[background-color,border-color,color] duration-160 ease-calm hover:border-ink-faint"
             >
               Session <PanelIcon className="size-4 rotate-180" />
             </button>
@@ -66,12 +81,17 @@ export function TeacherShell({ children }: { children: ReactNode }) {
         <dialog
           ref={sheetRef}
           aria-label="Session"
-          onClose={closeSheet}
+          onCancel={(event) => {
+            // Escape: slide out instead of vanishing.
+            event.preventDefault();
+            closeSheet();
+          }}
+          onClose={() => setPanelOpen(false)}
           onClick={(event) => {
             // A click on the backdrop (the dialog box itself, outside the panel) closes it.
             if (event.target === event.currentTarget) closeSheet();
           }}
-          className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[min(320px,92vw)] max-w-none border-l border-line bg-surface p-0 shadow-lift backdrop:bg-ink/20 xl:hidden"
+          className="t-sheet fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[min(320px,92vw)] max-w-none border-l border-line bg-surface p-0 shadow-lift backdrop:bg-ink/20 xl:hidden"
         >
           {panelOpen && <SessionPanel onCollapse={closeSheet} />}
         </dialog>

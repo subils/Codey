@@ -37,7 +37,10 @@ export function TeacherSidebar() {
       <aside className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col border-r border-line bg-surface px-3 py-5 md:flex lg:w-[260px] lg:px-4">
         <div className="flex items-center gap-2 px-2 pb-6">
           <Link href="/teacher/students" aria-label="Codey teacher home" className="text-ink">
-            <CodeyLogo className="hidden lg:inline-flex" />
+            {/* CodeyLogo sets its own inline-flex, so the breakpoint lives on a wrapper. */}
+            <span className="hidden lg:block">
+              <CodeyLogo />
+            </span>
             <CodeyMark className="h-[24px] w-auto lg:hidden" />
           </Link>
           <span className="ml-auto hidden rounded-full bg-surface-sunk px-[9px] py-[3px] text-[11.5px] font-semibold text-ink-soft lg:inline">
@@ -59,7 +62,7 @@ export function TeacherSidebar() {
                     href={href}
                     aria-current={active ? "page" : undefined}
                     title={label}
-                    className={`flex items-center gap-3 rounded-[12px] px-3 py-[10px] text-[14.5px] transition-[background-color,color,box-shadow] duration-150 max-lg:justify-center ${
+                    className={`flex items-center gap-3 rounded-[12px] px-3 py-[10px] text-[14.5px] transition-[background-color,color,box-shadow] duration-160 ease-calm max-lg:justify-center ${
                       active
                         ? "bg-gradient-to-b from-surface to-surface-sunk font-semibold text-ink shadow-[0_0_0_1px_var(--color-line),0_6px_14px_-8px_rgb(22_22_22/0.18)]"
                         : "font-medium text-ink-soft hover:bg-surface-sunk/70 hover:text-ink"

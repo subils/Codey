@@ -9,11 +9,13 @@ import type { ClassStudent, HeatmapProblem, HeatStatus, StudentProblemProgress, 
 import { classLineHeat, heatMix, studentLineHeat, type HeatTone } from "@/lib/teacher/aggregate";
 
 import { StatusCharacter } from "./status-character";
+import { Collapse } from "./ui";
 
 /**
  * The heatmap of one problem (DESIGN.md "Mapa de calor"): each line in
- * JetBrains Mono over a tint of tomato (wrong) or green (right) whose
- * strength is the share of students, with the number always written next to
+ * JetBrains Mono over tomato (wrong) or green (right) from a light tint to
+ * the full colour by the share of students (a line all right is vivid
+ * green), with ink text (4.5:1 or more) and the number always next to
  * it, never colour alone.
  *   - class mode: share of the class per line, and who struggles (click a
  *     line to list them);
@@ -62,7 +64,7 @@ function LineNumber({ index }: { index: number }) {
 function Code({ text, background, compact }: { text: string; background?: string; compact?: boolean }) {
   return (
     <code
-      className={`block min-w-0 flex-1 overflow-x-auto rounded-[8px] px-3 font-mono whitespace-pre text-ink ${
+      className={`block min-w-0 flex-1 overflow-x-auto rounded-[8px] px-3 font-mono whitespace-pre text-ink transition-[background-color] duration-700 ease-calm ${
         compact ? "py-[3px] text-[12.5px]" : "py-[5px] text-[13.5px]"
       } ${background ? "" : "bg-surface-sunk/60"}`}
       style={background ? { background } : undefined}
@@ -121,9 +123,9 @@ function ClassLines({ problem, students, compact = false }: ClassModeProps) {
           <>
             <LineNumber index={line.index} />
             <Code text={line.text} background={background} compact={compact} />
-            <span className={`flex shrink-0 items-center justify-end gap-2 text-right ${compact ? "w-[84px]" : "w-[188px]"}`}>
+            <span className={`flex shrink-0 items-center justify-end gap-2 text-right ${compact ? "w-[84px]" : "w-[96px] sm:w-[188px]"}`}>
               {!compact && heat.struggling.length > 0 && (
-                <span className="flex -space-x-[7px]" aria-hidden="true">
+                <span className="hidden -space-x-[7px] sm:flex" aria-hidden="true">
                   {heat.struggling.slice(0, MAX_FACES).map((s) => (
                     <span key={s.id} className="rounded-full bg-surface p-[1.5px]">
                       <StatusCharacter state={stateById.get(s.id) ?? "working"} size={18} />
@@ -154,18 +156,19 @@ function ClassLines({ problem, students, compact = false }: ClassModeProps) {
                 aria-expanded={isOpen}
                 aria-controls={`${listId}-${line.index}`}
                 onClick={() => setOpen(isOpen ? null : line.index)}
-                className="group flex w-full items-center gap-3 rounded-[10px] text-left transition-colors hover:bg-surface-sunk/50"
+                className="group flex w-full items-center gap-3 rounded-[10px] text-left transition-[background-color] duration-160 ease-calm hover:bg-surface-sunk/50"
               >
                 {row}
               </button>
             ) : (
               <div className="flex items-center gap-3">{row}</div>
             )}
-            {canOpen && isOpen && (
-              <StrugglingList
-                id={`${listId}-${line.index}`}
-                students={heat.struggling.map((s) => ({ ...s, state: stateById.get(s.id) ?? "working" }))}
-              />
+            {canOpen && (
+              <Collapse open={isOpen} id={`${listId}-${line.index}`}>
+                <StrugglingList
+                  students={heat.struggling.map((s) => ({ ...s, state: stateById.get(s.id) ?? "working" }))}
+                />
+              </Collapse>
             )}
           </li>
         );
@@ -175,21 +178,19 @@ function ClassLines({ problem, students, compact = false }: ClassModeProps) {
 }
 
 function StrugglingList({
-  id,
   students,
 }: {
-  id: string;
   students: { id: string; name: string; isSimulated: boolean; state: StudentState }[];
 }) {
   return (
-    <div id={id} className="mt-[6px] mb-[10px] ml-9 rounded-[12px] border border-line bg-surface px-3 py-[10px]">
+    <div className="mt-[6px] mb-[10px] ml-9 rounded-[12px] border border-line bg-surface px-3 py-[10px]">
       <p className="text-[12px] font-medium text-ink-soft">Wrong or partly right on this line</p>
       <ul className="mt-2 flex flex-wrap gap-[6px]">
         {students.map((s) => (
           <li key={s.id}>
             <Link
               href={`/teacher/students/${s.id}`}
-              className="flex items-center gap-[6px] rounded-full border border-line bg-surface py-[3px] pr-[10px] pl-[4px] text-[12.5px] font-medium text-ink transition-colors hover:border-ink-faint"
+              className="flex items-center gap-[6px] rounded-full border border-line bg-surface py-[3px] pr-[10px] pl-[4px] text-[12.5px] font-medium text-ink transition-[border-color] duration-160 ease-calm hover:border-ink-faint"
             >
               <StatusCharacter state={s.state} size={18} />
               {s.name}
@@ -238,22 +239,19 @@ function StudentLines({ problem, progress }: StudentModeProps) {
 
 /** Legend of the colours, to sit under a heatmap. */
 export function HeatLegend({ mode }: { mode: "class" | "student" }) {
+  // Class mode shows the scale (few → all students); student mode the two full colours.
+  const swatch = (tone: "wrong" | "right") =>
+    mode === "class"
+      ? `linear-gradient(90deg, ${heatBackground(tone, 0.05)}, ${heatBackground(tone, 1)})`
+      : heatBackground(tone, 1);
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-soft">
       <span className="flex items-center gap-[6px]">
-        <span
-          aria-hidden="true"
-          className="h-[10px] w-[22px] rounded-full"
-          style={{ background: heatBackground("wrong", 0.8) }}
-        />
+        <span aria-hidden="true" className="h-[10px] w-[34px] rounded-full" style={{ background: swatch("wrong") }} />
         Wrong
       </span>
       <span className="flex items-center gap-[6px]">
-        <span
-          aria-hidden="true"
-          className="h-[10px] w-[22px] rounded-full"
-          style={{ background: heatBackground("right", 0.8) }}
-        />
+        <span aria-hidden="true" className="h-[10px] w-[34px] rounded-full" style={{ background: swatch("right") }} />
         Right
       </span>
       <span>{mode === "class" ? "Stronger colour = more students." : "Latest answer on each line."}</span>
