@@ -7,7 +7,7 @@ import {
   type BlocksLineResult,
   type CatalogEntry,
 } from "@/lib/ai/blocks-evaluation";
-import { evaluateBlocks } from "@/lib/ai/evaluate-blocks";
+import { deterministicEvaluation, evaluateBlocks } from "@/lib/ai/evaluate-blocks";
 import { generateHint } from "@/lib/ai/generate-hint";
 import { fail, ok } from "@/lib/api-response";
 import { validateProgramLines } from "@/lib/blockly/validate";
@@ -25,9 +25,9 @@ type ProgressRow = { wrong_streak: number; hints_shown: number; solved: boolean 
  * evalúa un programa de bloques").
  *
  * 1. Student cookie + problem must belong to the active session of their class.
- * 2. Result: evaluation cache (same normalized program ⇒ same result, no AI),
- *    otherwise evaluateBlocks() (empty program and exact match skip the AI);
- *    AI results go into the cache.
+ * 2. Result: deterministic first (empty, exact match, or the same output as
+ *    the solution on every input tried: "if it works, it's right"), then the
+ *    evaluation cache, then the AI (evaluateBlocks); AI results are cached.
  * 3. Wrong-block streak: the added block `incorrect` ⇒ +1, `ok` ⇒ 0. At 3 the
  *    AI writes a hint (anti-solution guard inside generateHint) and the streak
  *    restarts.
@@ -80,7 +80,15 @@ export async function POST(request: Request) {
 
     const catalog = await loadCatalog(problem.topic_id);
 
-    // --- Evaluate: cache first, then exact/AI ------------------------------------
+    // --- Evaluate: deterministic first (a working program is solved, whatever
+    // an older cached AI verdict says), then cache, then AI ----------------------
+    const evaluationInput = {
+      statement: problem.statement,
+      solutionLines,
+      studentLines: input.lines,
+      misconceptions: catalog,
+    };
+    const quick = deterministicEvaluation(evaluationInput);
     const codeHash = evaluationCacheKey(lines);
     const { data: cached, error: cacheError } = await db
       .from("evaluation_cache")
@@ -94,16 +102,15 @@ export async function POST(request: Request) {
     let source: "ai" | "exact" | "cache";
     // A cached result is reused only if it fits these lines AND the current
     // solution (the bank may have changed since it was stored).
-    if (cached && fitsLines(cached.result, lines) && cached.result.solutionLines.length === solutionLines.length) {
+    if (quick) {
+      const { source: quickSource, ...lineResult } = quick;
+      result = lineResult;
+      source = quickSource;
+    } else if (cached && fitsLines(cached.result, lines) && cached.result.solutionLines.length === solutionLines.length) {
       result = cached.result;
       source = "cache";
     } else {
-      const evaluation = await evaluateBlocks({
-        statement: problem.statement,
-        solutionLines,
-        studentLines: input.lines,
-        misconceptions: catalog,
-      });
+      const evaluation = await evaluateBlocks(evaluationInput);
       const { source: evaluationSource, ...lineResult } = evaluation;
       result = lineResult;
       source = evaluationSource;

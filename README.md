@@ -78,8 +78,14 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
   volver a la pestaña: los navegadores frenan los temporizadores de las
   pestañas en segundo plano.
 - **Smooth scroll** (Lenis) en todas las páginas: `components/smooth-scroll.tsx`.
-- **El código del alumno nunca se ejecuta:** lo evalúa la IA frente a la
-  solución del banco, con atajo determinista y caché por hash.
+- **"Si funciona, está bien":** el programa de bloques se interpreta con
+  `lib/blockly/interpret.ts` (un intérprete propio del lenguaje cerrado de los
+  bloques, sin Python, sin E/S y con límite de pasos) y se compara con la
+  solución usando los valores del enunciado y variantes de ellos
+  (`lib/ai/equivalence.ts`). Si imprime lo mismo, está resuelto aunque esté
+  escrito de otra forma, sin llamar a la IA. Si no, lo evalúa la IA, que
+  recibe lo que imprime cada programa y juzga el comportamiento, no la
+  forma.
 - **Región:** las funciones corren en Dublín (`dub1`, `vercel.json`), junto a
   Supabase (`eu-west-1`). Con la región por defecto (Washington) cada consulta
   cruzaba el Atlántico.
@@ -117,6 +123,8 @@ lib/
   student/blockly-shared.ts  tipos y constantes del motor que necesitan las pantallas sin cargar Blockly
   student/preview.ts    vista previa de desarrollo con fixtures (/student?preview=…)
   ai/normalize.ts       normalizes Python programs: exact shortcut and cache hash
+  ai/equivalence.ts     "if it works, it's right": same output as the solution on the given values and variants
+  blockly/interpret.ts  interpreter of the closed blocks language (no Python, no I/O, step limit)
   ai/guard.ts           anti-solution guard: rejects hints that reveal the solution
   ai/blocks-evaluation.ts  blocks evaluation without I/O: schema, prompt, validation, student view
   ai/evaluate-blocks.ts evaluateBlocks(): exact shortcut or AI (one retry)
@@ -547,10 +555,15 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 
 1. **Comprobaciones:** cookie de alumno; el problema debe ser de la sesión
    activa de su clase (si no, 404) y de tipo bloques (si no, 400).
-2. **Evaluación:** primero busca en `evaluation_cache` por el hash del
-   programa normalizado. Si no está, llama a `evaluateBlocks()`, que resuelve
-   sin IA el programa vacío y la coincidencia exacta. Los resultados de IA se
-   guardan en la caché.
+2. **Evaluación:** primero lo determinista, sin IA (`deterministicEvaluation`):
+   programa vacío, coincidencia exacta o **misma salida que la solución** con
+   los valores del enunciado y sus variantes (cambiados, iguales, mayores y
+   menores), así que una forma distinta pero correcta queda resuelta y un
+   `print` con la respuesta a mano no. Va antes de la caché: un veredicto
+   antiguo de la IA nunca gana a un programa que funciona. Después,
+   `evaluation_cache` por el hash del programa normalizado y, si no está, la
+   IA (`evaluateBlocks()`), que recibe lo que imprime cada programa. Los
+   resultados de IA se guardan en la caché.
 3. **Racha:** si el bloque añadido (`addedBlockId`) sale `incorrect`, suma 1;
    si sale `ok`, vuelve a 0; si resuelve, 0. Al llegar a 3 pide la pista con
    `generateHint()` (memoria del alumno y pistas anteriores, con la guarda

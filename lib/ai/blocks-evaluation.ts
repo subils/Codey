@@ -37,6 +37,8 @@ export type BlocksEvaluationInput = {
   studentLines: readonly StudentLine[];
   /** Misconception catalog of the problem's topic. */
   misconceptions: readonly CatalogEntry[];
+  /** What each program prints (lib/ai/equivalence.ts describeRun), for the prompt. */
+  runs?: { expected: string; actual: string };
 };
 
 export type EvaluatedLine = { text: string; blockId: string };
@@ -96,7 +98,7 @@ export function buildBlocksSchema(misconceptionCodes: readonly string[]) {
 
 export type BlocksAiOutput = z.infer<ReturnType<typeof buildBlocksSchema>>;
 
-const SYSTEM_PROMPT = `You evaluate a beginner's Python program, built with Scratch-like blocks, against a reference solution. You never execute code.
+const SYSTEM_PROMPT = `You evaluate a beginner's Python program, built with Scratch-like blocks, against a reference solution. You do not run code yourself: when both programs can run, you are told what each one prints for the statement's values.
 
 Rules:
 - Variable names are fixed by the problem: the student uses the same names as the solution.
@@ -110,7 +112,9 @@ Rules:
   - "incorrect": you are SURE it makes the program wrong. If in doubt, use "ok".
   - "unnecessary": it has no effect on the program's output or final values (e.g. "x = x"). An extra print changes the output, so it is not unnecessary.
   - If a solution line is "correct", the student line that matches it must be "ok".
-- Equivalent forms count as correct: "x = x + 1" and "x += 1", "range(0, n)" and "range(n)".
+- Judge BEHAVIOUR, not wording. A different but valid way to do the same job is correct: "x = x + 1" and "x += 1", "range(0, n)" and "range(n)", "if a < b: print(b) else: print(a)" for "if a > b: print(a) else: print(b)", a while loop instead of a for loop. Map each solution line to the student line that does its job, even if it looks different, and mark it "correct".
+- Use the printed outputs: if the student's program prints something different from the reference, find the line(s) that cause the difference and mark only those "incorrect"; lines that are fine stay "ok". Never mark a line "incorrect" just because it is written differently from the reference.
+- A line that prints or stores a fixed answer instead of computing it (e.g. "print(15)" when the program should add the numbers up) is "incorrect": the result must come from the problem's values.
 - "solved" is true only if the whole program is equivalent to the solution: the same behaviour for every valid input.
 - "misconceptionCode": the catalog entry that best explains the student's errors. Use "none" if the program is solved, if the student has made no error yet (only lines are missing) or if no entry fits. "confidence" is between 0 and 1.
 - "reasoning": one to three sentences in English for the TEACHER, describing what the student got wrong and why.
@@ -147,6 +151,7 @@ export function buildBlocksPrompt(
     "",
     "## Misconception catalog",
     catalog,
+    ...(input.runs ? ["", "## What each program prints with the statement's values (computed)", "Reference:", input.runs.expected, "Student:", input.runs.actual] : []),
   ].join("\n");
 
   return { system: SYSTEM_PROMPT, user };
@@ -229,14 +234,18 @@ export function isSolvedContradiction(result: BlocksLineResult): boolean {
   );
 }
 
-/** Deterministic result when the program matches the solution. */
-export function exactMatchResult(solutionLineCount: number, studentLineCount: number): BlocksLineResult {
+/** Deterministic result when the program matches the solution (or behaves exactly like it). */
+export function exactMatchResult(
+  solutionLineCount: number,
+  studentLineCount: number,
+  reasoning = "Matches the reference solution.",
+): BlocksLineResult {
   return {
     solutionLines: new Array<SolutionLineStatus>(solutionLineCount).fill("correct"),
     studentLines: new Array<BlockStatus>(studentLineCount).fill("ok"),
     solved: true,
     misconception: null,
-    reasoning: "Matches the reference solution.",
+    reasoning,
   };
 }
 

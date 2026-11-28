@@ -50,8 +50,13 @@ es la fuente de verdad del alcance.**
    httpOnly con su id. Profesor: `TEACHER_PIN` → cookie httpOnly. Ambas firmadas
    con `SESSION_SECRET`. Usa siempre `lib/session.ts` (`requireTeacher`,
    `getStudentId`); nunca leas ni escribas esas cookies a mano.
-5. **Nunca se ejecuta código del alumno.** Lo evalúa la IA frente a la solución
-   del banco (atajo determinista y caché por hash cuando se puede).
+5. **Nunca se ejecuta Python del alumno.** El programa de bloques (lenguaje
+   cerrado, validado por `lib/blockly/validate.ts`) solo se interpreta con
+   `lib/blockly/interpret.ts`: un intérprete propio, puro, sin E/S y con
+   límite de pasos, para comparar su salida con la de la solución ("si
+   funciona, está bien": `lib/ai/equivalence.ts`, decisión del 28/11/2026).
+   Si no coincide, lo evalúa la IA frente a la solución del banco (con caché
+   por hash). No se añaden llamadas, imports ni E/S a ese intérprete.
 6. **`solution_lines` y `reference_explanations` nunca salen hacia el
    cliente** en endpoints de alumno. Las pistas no revelan la solución y solo
    aparecen tras 3 bloques incorrectos seguidos.

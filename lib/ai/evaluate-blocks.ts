@@ -12,6 +12,7 @@ import {
   type BlocksEvaluationInput,
   type BlocksLineResult,
 } from "@/lib/ai/blocks-evaluation";
+import { checkEquivalence, describeRun } from "@/lib/ai/equivalence";
 import { isExactMatch } from "@/lib/ai/normalize";
 import { AIServiceError, generateStructured } from "@/lib/openai";
 
@@ -23,8 +24,8 @@ export type BlocksEvaluation = BlocksLineResult & {
 /**
  * Evaluates a blocks program against the bank solution.
  *
- * 1. Empty program or exact match (after normalization) → deterministic
- *    result, no AI call.
+ * 1. Empty program, exact match (after normalization) or same output as the
+ *    solution on every input tried → deterministic result, no AI call.
  * 2. Otherwise the model judges it with Structured Outputs, and the output is
  *    validated (every line covered, misconception from the catalog).
  *
@@ -37,20 +38,39 @@ export type BlocksEvaluation = BlocksLineResult & {
  *
  * Throws `AIServiceError` with a user-safe message on any AI failure.
  */
-export async function evaluateBlocks(input: BlocksEvaluationInput): Promise<BlocksEvaluation> {
+/**
+ * Results that need no AI: an empty program, an exact match, or a program
+ * that prints exactly what the solution prints for the statement's values
+ * and their variants ("if it works, it's right": lib/ai/equivalence.ts).
+ * The route calls this BEFORE the evaluation cache, so an older AI verdict
+ * cached for a working program can never win.
+ */
+export function deterministicEvaluation(input: BlocksEvaluationInput): BlocksEvaluation | null {
   const lines = evaluatedLines(input.studentLines);
   const solutionCount = input.solutionLines.length;
-
-  if (lines.length === 0) {
-    return { ...emptyProgramResult(solutionCount), source: "exact" };
-  }
-
+  if (lines.length === 0) return { ...emptyProgramResult(solutionCount), source: "exact" };
   if (isExactMatch(lines.map((line) => line.text), input.solutionLines)) {
     return { ...exactMatchResult(solutionCount, lines.length), source: "exact" };
   }
+  if (checkEquivalence(input.statement, input.solutionLines, input.studentLines.map((l) => l.text)).equivalent) {
+    const reasoning = "Different from the reference but prints the same for every input tried, so it is solved.";
+    return { ...exactMatchResult(solutionCount, lines.length, reasoning), source: "exact" };
+  }
+  return null;
+}
 
+export async function evaluateBlocks(input: BlocksEvaluationInput): Promise<BlocksEvaluation> {
+  const quick = deterministicEvaluation(input);
+  if (quick) return quick;
+
+  const lines = evaluatedLines(input.studentLines);
+  const solutionCount = input.solutionLines.length;
+  const check = checkEquivalence(input.statement, input.solutionLines, input.studentLines.map((l) => l.text));
   const schema = buildBlocksSchema(input.misconceptions.map((m) => m.code));
-  const { system, user } = buildBlocksPrompt(input, lines);
+  const { system, user } = buildBlocksPrompt(
+    { ...input, runs: { expected: describeRun(check.expected), actual: describeRun(check.actual) } },
+    lines,
+  );
 
   // One retry when the output is incomplete or contradictory (all green but
   // not solved). API errors are not retried here: the SDK already does.
