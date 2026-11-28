@@ -18,6 +18,9 @@ import { getSupabase } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
 
+/** Minimum time between two hints on the same problem (overlapping requests). */
+const HINT_COOLDOWN_MS = 20_000;
+
 type ProgressRow = { wrong_streak: number; hints_shown: number; solved: boolean };
 
 /**
@@ -149,17 +152,22 @@ export async function POST(request: Request) {
           .returns<{ misconception_code: string; evidence_count: number; misconceptions: CatalogEntry | null }[]>(),
         db
           .from("hints")
-          .select("text")
+          .select("text, created_at")
           .eq("session_id", session.id)
           .eq("student_id", student.id)
           .eq("problem_id", problem.id)
           .order("created_at")
-          .returns<{ text: string }[]>(),
+          .returns<{ text: string; created_at: string }[]>(),
       ]);
       if (memoryError) throw memoryError;
       if (hintsError) throw hintsError;
 
-      const generated = await generateHint({
+      // Overlapping requests can both see the streak at 3 before the first one
+      // resets it: one hint per problem every HINT_COOLDOWN_MS at most.
+      const lastHint = hintRows.at(-1);
+      const tooSoon = lastHint && Date.now() - new Date(lastHint.created_at).getTime() < HINT_COOLDOWN_MS;
+
+      const generated = tooSoon ? null : await generateHint({
         statement: problem.statement,
         solutionLines,
         lines,
