@@ -12,6 +12,7 @@ import {
   type ClassSummary,
   type HeatmapData,
   type Recommendation,
+  type SendAnnouncementData,
   type SendClassHintData,
   type SendClassHintInput,
   type SessionSummary,
@@ -70,6 +71,8 @@ export type TeacherActions = {
   draftClassHint: (problemId: string, studentId?: string) => Promise<ClassHintDraftData>;
   /** Sends what the teacher approved: to the class, or with `input.studentId` to that student only. */
   sendClassHint: (input: SendClassHintInput) => Promise<SendClassHintData>;
+  /** A message to everyone in the session ("Class ends in 5 minutes"). */
+  sendAnnouncement: (text: string) => Promise<SendAnnouncementData>;
   requestRecommendation: () => Promise<Recommendation>;
   /** Records the teacher's choice, then moves the session to that topic. */
   applyRecommendation: (topicId: TopicId) => Promise<void>;
@@ -98,6 +101,7 @@ function lazySampleSource(): TeacherDataSource {
     draftClassHint: async (sessionId, problemId, studentId) =>
       (await get()).draftClassHint(sessionId, problemId, studentId),
     sendClassHint: async (sessionId, input) => (await get()).sendClassHint(sessionId, input),
+    sendAnnouncement: async (sessionId, text) => (await get()).sendAnnouncement(sessionId, text),
     createRecommendation: async (sessionId) => (await get()).createRecommendation(sessionId),
     chooseTopic: async (recommendationId, topicId) => (await get()).chooseTopic(recommendationId, topicId),
   };
@@ -240,6 +244,11 @@ export function TeacherDataProvider({ children }: { children: ReactNode }) {
         const hint = await source.sendClassHint(requireSession(), input);
         refresh();
         return hint;
+      },
+      async sendAnnouncement(text) {
+        const announcement = await source.sendAnnouncement(requireSession(), text);
+        refresh();
+        return announcement;
       },
       async requestRecommendation() {
         const id = requireSession();

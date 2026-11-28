@@ -222,6 +222,16 @@ export async function buildHeatmapData(sessionId: string): Promise<HeatmapData |
 
   const activeStudents = new Set([...lineRows.map((r) => r.student_id), ...progress.map((r) => r.student_id)]).size;
 
+  // The teacher's announcements to the class (migration 0005), newest first.
+  const { data: announcementRows, error: announcementsError } = await db
+    .from("announcements")
+    .select("id, text, created_at")
+    .eq("session_id", sessionId)
+    .order("created_at", { ascending: false })
+    .returns<{ id: string; text: string; created_at: string }[]>();
+  if (announcementsError) throw announcementsError;
+  const announcements = announcementRows.map((a) => ({ id: a.id, text: a.text, createdAt: a.created_at }));
+
   // Hints the teacher sent (class-wide and personal; migrations 0003-0004), newest first.
   const { data: hintRows, error: hintsError } = await db
     .from("class_hints")
@@ -255,6 +265,7 @@ export async function buildHeatmapData(sessionId: string): Promise<HeatmapData |
     ahead,
     students: classStudents,
     classHints,
+    announcements,
     generatedAt: new Date().toISOString(),
   };
 }

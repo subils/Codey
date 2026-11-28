@@ -915,6 +915,37 @@ editor se cierra y queda la línea "Sent to … at 16:52" con un check verde.
   o "Your words", y el texto. Una pista nueva sube con `t-reveal`; las que ya
   estaban no se mueven.
 
+### Anuncio a la clase (dashboard y alumno)
+
+- **Profe:** tarjeta "Message to the class" en el panel de sesión, siempre
+  visible con una sesión abierta: megáfono en una baldosa de tinta, una línea
+  de ayuda, frases rápidas en píldoras (la elegida pasa a tinta; rellenan el
+  campo, nunca envían), campo que crece de 2 a 4 líneas, contador "N left"
+  (naranja por debajo de 20) y botón primario de ancho fijo "Send to all" →
+  "Sending…" → "Sent" con un check que se desvanece. Debajo, "Sent in this
+  session" con la hora de los tres últimos. ⌘/Ctrl+Enter envía.
+- **Alumno:** tarjeta de tinta fija arriba y centrada (máx. 560px, radio
+  20px, sombra profunda) con el megáfono en un círculo `sun`, "FROM YOUR
+  TEACHER · hora" en versalitas al 65 %, el texto a 17px seminegrita y "Got
+  it" en una píldora translúcida. Entra cayendo desde arriba con un rebote
+  (`EASE_SPRING`) y el megáfono gira al llegar; con reduced motion, solo
+  aparece. `role="status"` asertivo para el lector de pantalla, Escape cierra.
+
+### Tarjetas de tema (dashboard)
+
+Las tres llevan la textura pintada completa del tema (la de la landing) con
+el glifo blanco y el texto en blanco sobre una sombra suave abajo. El tema
+actual no cambia de aspecto: se marca con un anillo verde (`green`, 3px, con
+3px de separación) y la etiqueta "Live" con un punto verde que late; el
+anterior, con "Before".
+
+### Problemas bloqueados (alumno)
+
+Pestaña del raíl con borde discontinuo, fondo `surface-sunk`, número en
+`ink-faint` y un candado en lugar del tipo; fila de la portada igual, con
+"Solve the one before first"; la hoja muestra candado, título y enunciado en
+gris y el botón de tinta "Go to problem N".
+
 ### Recomendación de la IA (dashboard)
 
 `components/teacher/recommendation-panel.tsx`, en Overall performance. Se lee

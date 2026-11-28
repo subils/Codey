@@ -38,6 +38,7 @@ import {
   type ExplanationData,
   type HeatmapData,
   type JoinData,
+  type SendAnnouncementData,
   type SendClassHintData,
   type StudentSessionData,
   type TopicsData,
@@ -537,6 +538,14 @@ async function teacherChecks() {
     const session = expectOk(await call<StudentSessionData>("GET", API.studentSession)).session;
     const sum = session?.problems.find((p) => p.id === SUM);
     expect(sum?.classHints.at(-1)?.text === hintText, "the student does not see the class hint");
+  });
+
+  const announcement = `(smoke ${runStamp}) Class ends in 5 minutes.`;
+  await check("POST announcements → 201, the student sees it on top", async () => {
+    const r = await call<SendAnnouncementData>("POST", API.announcements(sessionId), { text: announcement });
+    expect(r.status === 201 && r.body?.success, `expected 201, got ${short(r)}`);
+    const session = expectOk(await call<StudentSessionData>("GET", API.studentSession)).session;
+    expect(session?.announcements[0]?.text === announcement, "the student does not see the announcement");
   });
 
   await check("POST topic conditionals → the class moves, the student follows", async () => {

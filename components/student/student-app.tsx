@@ -8,6 +8,7 @@ import { JoinCode, StudentName, type StudentSessionData } from "@/lib/contracts"
 import { getStudentSession, joinClass, type CallResult } from "@/lib/student/api";
 import type { PreviewState } from "@/lib/student/preview";
 
+import { AnnouncementBanner } from "./announcement";
 import { ArrowRight, Character, Offline, Retry, Spinner, avatarFor } from "./visuals";
 import { Worksheet } from "./worksheet";
 
@@ -165,6 +166,9 @@ export function StudentApp() {
           preview={Boolean(preview)}
           offline={offline}
         />
+      )}
+      {view.kind === "ready" && view.data.session !== null && (
+        <AnnouncementBanner studentId={view.data.student.id} announcements={view.data.session.announcements} />
       )}
       {offline && view.kind !== "error" && <OfflineBanner />}
     </>

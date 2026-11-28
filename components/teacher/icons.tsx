@@ -167,3 +167,12 @@ export const Redo = ({ className }: P) => (
     <path d="M12.6 2.4v2.9H9.7" />
   </Icon>
 );
+
+/** Announcement to the whole class: a megaphone. */
+export const Megaphone = ({ className }: P) => (
+  <Icon className={className}>
+    <path d="M2.5 6.5v3a1 1 0 0 0 1 1h1.2L11 13V3L4.7 5.5H3.5a1 1 0 0 0-1 1Z" />
+    <path d="M5.2 10.6 6 13.5h1.6" />
+    <path d="M13 6.2a2.4 2.4 0 0 1 0 3.6" />
+  </Icon>
+);

@@ -11,6 +11,7 @@ import {
   type CreateRecommendationData,
   type CreateSessionData,
   type HeatmapData,
+  type SendAnnouncementData,
   type SendClassHintData,
   type SendClassHintInput,
   type TopicId,
@@ -35,6 +36,7 @@ export type TeacherDataSource = {
   /** AI draft for the whole class, or with `studentId` a personal draft from that student's own lines. */
   draftClassHint(sessionId: string, problemId: string, studentId?: string): Promise<ClassHintDraftData>;
   sendClassHint(sessionId: string, input: SendClassHintInput): Promise<SendClassHintData>;
+  sendAnnouncement(sessionId: string, text: string): Promise<SendAnnouncementData>;
   createRecommendation(sessionId: string): Promise<CreateRecommendationData>;
   chooseTopic(recommendationId: string, chosenTopicId: TopicId): Promise<ChooseTopicData>;
 };
@@ -53,6 +55,7 @@ export const apiSource: TeacherDataSource = {
       body: studentId ? { problemId, studentId } : { problemId },
     }),
   sendClassHint: (sessionId, input) => apiRequest(API.classHints(sessionId), { method: "POST", body: input }),
+  sendAnnouncement: (sessionId, text) => apiRequest(API.announcements(sessionId), { method: "POST", body: { text } }),
   createRecommendation: (sessionId) => apiRequest(API.recommendations(sessionId), { method: "POST" }),
   chooseTopic: (recommendationId, chosenTopicId) =>
     apiRequest(API.recommendation(recommendationId), { method: "PATCH", body: { chosenTopicId } }),

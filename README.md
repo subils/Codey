@@ -32,7 +32,7 @@ El plan completo, con las decisiones y las fases, está en
    Settings → API* copia la URL y la clave `service_role` (o la nueva clave
    secreta `sb_secret_…`). Ejecuta en orden las migraciones de
    `supabase/migrations/` (`0001_init.sql`, `0002_hardening.sql`,
-   `0003_class_hints.sql`, `0004_personal_hints.sql`) en el SQL Editor y después `supabase/seed.sql`.
+   `0003_class_hints.sql`, `0004_personal_hints.sql`, `0005_announcements.sql`) en el SQL Editor y después `supabase/seed.sql`.
 3. **Variables:** `cp .env.example .env.local` y rellena los valores (ver tabla).
    `.env.local` está en `.gitignore`: nunca se sube.
 4. **Arrancar:** `npm run dev` y abre <http://localhost:3000/api/health>. Debe
@@ -162,6 +162,7 @@ supabase/
   migrations/0002_hardening.sql  revoca permisos de anon/authenticated (aplicada)
   migrations/0003_class_hints.sql  pistas del profe a toda la clase (aplicada)
   migrations/0004_personal_hints.sql  class_hints.student_id: pista del profe a un alumno (aplicada)
+  migrations/0005_announcements.sql  anuncios generales del profe a la clase (aplicada)
   seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
@@ -312,6 +313,13 @@ sin la cookie del profe, vuelve al login. La composición sigue la referencia
 `08`: barra lateral de 260px, lienzo central y panel de sesión de 300px a la
 derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
 
+- **Mensaje a la clase** (panel de sesión, siempre visible con una sesión
+  abierta): un anuncio general para todos ("Class ends in 5 minutes"), con
+  frases rápidas que rellenan el texto (nunca se envía sin pulsar "Send to
+  all"), contador de caracteres e historial de lo enviado en la sesión.
+- **Topics:** las tres tarjetas llevan la textura pintada del tema con texto
+  blanco; la del tema actual se distingue solo por un borde verde y la
+  etiqueta "Live".
 - **Students** (`/teacher/students`): todos los alumnos con su personaje de
   estado (*stuck* arriba y *not started* al final) y un botón **Hint** en cada
   fila (en tinta si el alumno está atascado) que abre su página con la pista
@@ -391,6 +399,15 @@ Mono solo para el Python. La dirección elegida (la ficha por páginas) está en
   por hoja (tipo, resuelto y una bombilla si llegó una pista que aún no ha
   visto); arriba, tema, clase y cuántos van resueltos. Si el alumno ya había
   empezado, se abre en el primer problema pendiente.
+- **En orden:** un problema se abre cuando todos los anteriores están
+  resueltos. Los bloqueados salen en gris con un candado (pestaña
+  deshabilitada, fila de la portada deshabilitada y una hoja "Solve problem N
+  first" sin espacio de trabajo); cualquier navegación a uno bloqueado lleva
+  al primero pendiente.
+- **Anuncios del profe:** el mensaje general del profe aparece arriba de la
+  pantalla, encima de cualquier ejercicio (llega con el refresco de 10 s), se
+  anuncia una vez al lector de pantalla y se queda hasta "Got it" o Escape. El
+  último cerrado se recuerda en ese navegador (`localStorage`).
 - **Moverse entre problemas:** pestañas, "Start/Continue with problem N",
   las filas de la portada, "Next problem" y Av Pág / Re Pág (fuera de campos
   de texto y de Blockly). Scroll suave de la columna (instantáneo con reduced
@@ -725,6 +742,7 @@ validan con los esquemas de `lib/contracts.ts` y devuelven su tipo exacto.
 | `GET /api/sessions/[id]/heatmap` | `HeatmapData` de la sesión con `buildHeatmapData()` de `lib/heatmap.ts`, el mismo que usan las recomendaciones. Sin IA; lo consulta el panel cada 3 s. |
 | `POST /api/sessions/[id]/topic` `{ topicId }` | Cambia de tema **sin cerrar la sesión**, con las reglas puras de `lib/teacher/topic-switch.ts` (`npm run test:topic-switch`): mismo tema → nada; tema que ya tiene problemas en la sesión → solo `topic_id`, sin IA; tema nuevo → `selectProblems()` elige y los problemas van detrás de los que ya hay. La IA va antes de cualquier escritura: si falla, no cambia nada. 409 con la sesión cerrada. |
 | `POST /api/sessions/[id]/class-hints/draft` `{ problemId, studentId? }` | La IA redacta **una** pista para toda la clase a partir de las líneas que más falla y de sus malentendidos (con `studentId`, una pista personal con las líneas de ese alumno) (`lib/ai/class-hint.ts`). No se guarda ni se envía: es el punto de partida que el profe edita. Pasa la guarda anti-solución (líneas y fragmentos de lo que la clase falla; en explicar, que no copie la explicación de referencia) con un reintento; si vuelve a fallar, 502 y el profe la escribe. |
+| `POST /api/sessions/[id]/announcements` `{ text }` | **Anuncio general** del profe a todos los alumnos de la sesión activa, sin problema concreto ("Class ends in 5 minutes"; hasta 160 caracteres, tabla `announcements`, migración `0005`). 409 con la sesión cerrada. |
 | `POST /api/sessions/[id]/class-hints` `{ problemId, studentId?, text, source }` | El profe envía la pista a todos los alumnos de la sesión o, con `studentId`, solo a ese alumno (mensaje personal; tabla `class_hints`, migración `0004`). 400 si contiene una línea de la solución que no esté ya en el enunciado. Responde 201 con `ClassHint`. |
 
 Las consultas comunes (entrada de `selectProblems`, guardar los problemas,

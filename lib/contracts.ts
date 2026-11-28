@@ -78,6 +78,9 @@ export type ClassHintSource = (typeof CLASS_HINT_SOURCES)[number];
 /** Longest class-wide hint, in characters. */
 export const CLASS_HINT_MAX_LENGTH = 400;
 
+/** Max length of a teacher announcement (same as the check in migration 0005). */
+export const ANNOUNCEMENT_MAX_LENGTH = 160;
+
 // ---------------------------------------------------------------------------
 // Routes (paths in one place, so links and fetches never drift)
 // ---------------------------------------------------------------------------
@@ -94,6 +97,7 @@ export const API = {
   sessionTopic: (sessionId: string) => `/api/sessions/${sessionId}/topic`,
   classHints: (sessionId: string) => `/api/sessions/${sessionId}/class-hints`,
   classHintDraft: (sessionId: string) => `/api/sessions/${sessionId}/class-hints/draft`,
+  announcements: (sessionId: string) => `/api/sessions/${sessionId}/announcements`,
   recommendation: (recommendationId: string) => `/api/recommendations/${recommendationId}`,
   join: "/api/join",
   studentSession: "/api/student/session",
@@ -250,6 +254,9 @@ export type ClassHint = {
   createdAt: string;
 };
 
+/** A message from the teacher to everyone in the session, about no problem in particular. */
+export type Announcement = { id: string; text: string; createdAt: string };
+
 export type HeatmapData = {
   session: SessionSummary;
   /** Students of the class who have answered something in this session. */
@@ -266,6 +273,8 @@ export type HeatmapData = {
   students: ClassStudent[];
   /** Hints the teacher sent in this session (class-wide and personal), newest first. */
   classHints: ClassHint[];
+  /** Announcements the teacher made to the whole class in this session, newest first. */
+  announcements: Announcement[];
   /** Server time of the snapshot (ISO). */
   generatedAt: string;
 };
@@ -306,6 +315,19 @@ export const SendClassHintInput = z.object({
 });
 export type SendClassHintInput = z.infer<typeof SendClassHintInput>;
 export type SendClassHintData = ClassHint;
+
+// POST /api/sessions/[id]/announcements ---------------------------------------------
+// A message to every student of the ACTIVE session, wherever they are in the
+// worksheet ("Class ends in 5 minutes"). Not tied to a problem; no AI.
+export const SendAnnouncementInput = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Write the message before sending it.")
+    .max(ANNOUNCEMENT_MAX_LENGTH, `Keep it under ${ANNOUNCEMENT_MAX_LENGTH} characters.`),
+});
+export type SendAnnouncementInput = z.infer<typeof SendAnnouncementInput>;
+export type SendAnnouncementData = Announcement;
 
 // POST /api/sessions/[id]/recommendations ------------------------------------------
 // The AI proposes; the teacher decides. Also the Structured Outputs schema of
@@ -421,8 +443,11 @@ export type StudentProblem = StudentBlocksProblem | StudentExplainProblem;
 export type StudentSessionData = {
   student: { id: string; name: string };
   class: { name: string };
-  /** null while the teacher has not started a session. */
-  session: { id: string; topic: Topic; problems: StudentProblem[] } | null;
+  /**
+   * null while the teacher has not started a session. `announcements`: the
+   * teacher's messages to the whole class in this session, newest first.
+   */
+  session: { id: string; topic: Topic; problems: StudentProblem[]; announcements: Announcement[] } | null;
 };
 
 // POST /api/evaluations ----------------------------------------------------------------

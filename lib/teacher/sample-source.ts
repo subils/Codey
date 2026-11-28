@@ -105,6 +105,16 @@ export function createSampleSource(): TeacherDataSource {
       heatmap = { ...heatmap, classHints: [hint, ...heatmap.classHints] };
       return hint;
     },
+    async sendAnnouncement(_sessionId, text) {
+      await wait();
+      const announcement = {
+        id: `sample-announcement-${heatmap.announcements.length + 1}`,
+        text: text.trim(),
+        createdAt: new Date().toISOString(),
+      };
+      heatmap = { ...heatmap, announcements: [announcement, ...heatmap.announcements] };
+      return announcement;
+    },
     async createRecommendation() {
       await wait(1200);
       recommendation = { ...recommendationFixture, createdAt: new Date().toISOString() };

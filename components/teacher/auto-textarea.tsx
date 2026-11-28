@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type Ref, type TextareaHTMLAttributes } from "react";
 
 import { fieldClass } from "./ui";
 
@@ -10,6 +10,8 @@ type AutoTextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "rows
   value: string;
   minRows?: number;
   maxRows?: number;
+  /** The visible field (React 19: a plain prop), e.g. to focus it. */
+  ref?: Ref<HTMLTextAreaElement>;
 };
 
 /**
@@ -19,8 +21,16 @@ type AutoTextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "rows
  * glides to its height, and typing grows one line at a time. Past
  * `maxRows` it scrolls.
  */
-export function AutoTextarea({ value, minRows = 3, maxRows = 8, className = "", ...props }: AutoTextareaProps) {
+export function AutoTextarea({ value, minRows = 3, maxRows = 8, className = "", ref, ...props }: AutoTextareaProps) {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const setField = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      fieldRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
   const twinRef = useRef<HTMLTextAreaElement>(null);
   const [box, setBox] = useState<{ height: number; glide: boolean; scroll: boolean } | null>(null);
 
@@ -63,7 +73,7 @@ export function AutoTextarea({ value, minRows = 3, maxRows = 8, className = "", 
   return (
     <div className="relative">
       <textarea
-        ref={fieldRef}
+        ref={setField}
         value={value}
         rows={minRows}
         {...props}

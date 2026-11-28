@@ -238,6 +238,7 @@ export const heatmapFixture: HeatmapData = {
   ahead: AHEAD.map((i) => ({ ...STUDENTS[i], solvedCount: PROBLEMS.length })),
   students: classStudents,
   classHints: classHintsFixture,
+  announcements: [],
   generatedAt: "2026-11-28T16:00:00.000Z",
 };
 
@@ -311,6 +312,9 @@ export const studentSessionFixture: StudentSessionData = {
         classHints: [],
         hints: [],
       },
+    ],
+    announcements: [
+      { id: "sample-announcement-1", text: "(sample) Class ends in 5 minutes. Save what you have!", createdAt: "2026-11-28T16:05:00.000Z" },
     ],
   },
 };

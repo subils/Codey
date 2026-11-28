@@ -76,6 +76,7 @@ export async function GET() {
       { data: progressRows, error: progressError },
       { data: classHintRows, error: classHintsError },
       { data: hintRows, error: hintsError },
+      { data: announcementRows, error: announcementsError },
     ] = await Promise.all([
       db
         .from("session_problems")
@@ -103,11 +104,19 @@ export async function GET() {
         .eq("student_id", student.id)
         .order("created_at")
         .returns<HintRow[]>(),
+      db
+        .from("announcements")
+        .select("id, text, created_at")
+        .eq("session_id", session.id)
+        .order("created_at", { ascending: false })
+        .limit(10)
+        .returns<{ id: string; text: string; created_at: string }[]>(),
     ]);
     if (problemsError) throw problemsError;
     if (progressError) throw progressError;
     if (classHintsError) throw classHintsError;
     if (hintsError) throw hintsError;
+    if (announcementsError) throw announcementsError;
 
     const group = <T,>(rows: { problem_id: string }[], pick: (row: never) => T) => {
       const map = new Map<string, T[]>();
@@ -146,7 +155,8 @@ export async function GET() {
     });
 
     const topic: Topic = session.topics;
-    return ok<StudentSessionData>({ ...base, session: { id: session.id, topic, problems } });
+    const announcements = announcementRows.map((a) => ({ id: a.id, text: a.text, createdAt: a.created_at }));
+    return ok<StudentSessionData>({ ...base, session: { id: session.id, topic, problems, announcements } });
   } catch (error) {
     return routeError(error, "student/session");
   }

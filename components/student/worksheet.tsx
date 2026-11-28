@@ -57,6 +57,9 @@ export function Worksheet({
   // Solved state: the server's progress plus what the student solved here.
   const [solvedHere, setSolvedHere] = useState<Set<string>>(() => new Set());
   const isSolved = useCallback((p: StudentProblem) => p.progress.solved || solvedHere.has(p.id), [solvedHere]);
+  // Problems are done in order: one opens when every problem before it is solved.
+  const firstOpen = problems.findIndex((p) => !isSolved(p));
+  const isLocked = useCallback((i: number) => firstOpen >= 0 && i > firstOpen, [firstOpen]);
   const solvedCount = problems.filter(isSolved).length;
   const allSolved = problems.length > 0 && solvedCount === problems.length;
 
@@ -119,7 +122,9 @@ export function Worksheet({
 
   // Scroll the worksheet column only (scrollIntoView would also move the page).
   const goTo = useCallback(
-    (index: number, options: { focus?: boolean; instant?: boolean } = {}) => {
+    (requested: number, options: { focus?: boolean; instant?: boolean } = {}) => {
+      // A locked problem sends the student to the first one left to solve.
+      const index = requested >= 1 && isLocked(requested - 1) ? firstOpen + 1 : requested;
       const root = scroller.current;
       const sheet = sheets.current[index];
       if (!root || !sheet || sheet.offsetParent === null) return;
@@ -135,7 +140,7 @@ export function Worksheet({
       window.clearTimeout(settleTimer.current);
       settleTimer.current = window.setTimeout(settle, SETTLE_MS);
     },
-    [activate, settle],
+    [activate, settle, isLocked, firstOpen],
   );
 
   // At rest: scrollend where supported, a short quiet time otherwise.
@@ -279,11 +284,12 @@ export function Worksheet({
                 active={active === i + 1}
                 solved={isSolved(p)}
                 fresh={unseen(p)}
+                locked={isLocked(i)}
                 onClick={() => goTo(i + 1)}
-                label={`Problem ${i + 1}: ${p.title}${isSolved(p) ? ", solved" : ""}${unseen(p) ? ", new hint" : ""}`}
+                label={`Problem ${i + 1}: ${p.title}${isSolved(p) ? ", solved" : ""}${isLocked(i) ? `, locked until you solve problem ${firstOpen + 1}` : ""}${unseen(p) ? ", new hint" : ""}`}
               >
                 <span className="text-[20px] leading-none font-semibold tabular-nums">{i + 1}</span>
-                <small>{p.type === "blocks" ? "blocks" : "explain"}</small>
+                {isLocked(i) ? <LockIcon className="size-[13px]" /> : <small>{p.type === "blocks" ? "blocks" : "explain"}</small>}
               </RailTab>
             </li>
           ))}
@@ -329,6 +335,7 @@ export function Worksheet({
             session={session}
             problems={problems}
             isSolved={isSolved}
+            isLocked={isLocked}
             returning={returning}
             onOpen={(i) => goTo(i + 1, { focus: true })}
           />
@@ -356,7 +363,9 @@ export function Worksheet({
                 }}
                 className="hidden md:flex"
               >
-                {p.type === "blocks" ? (
+                {isLocked(i) ? (
+                  <LockedSheet number={i + 1} title={p.title} statement={p.statement} unlockAt={firstOpen + 1} onGo={() => goTo(firstOpen + 1, { focus: true })} />
+                ) : p.type === "blocks" ? (
                   <BlocksSheet {...common} problem={p} mounted={visited.has(i + 1)} />
                 ) : (
                   <ExplainSheet {...common} problem={p} />
@@ -385,6 +394,7 @@ function RailTab({
   active,
   solved,
   fresh,
+  locked = false,
   onClick,
   label,
 }: {
@@ -392,6 +402,8 @@ function RailTab({
   children: React.ReactNode;
   active: boolean;
   solved?: boolean;
+  /** An earlier problem is still unsolved: greyed out, not clickable. */
+  locked?: boolean;
   /** A hint arrived on this problem while it was out of view. */
   fresh?: boolean;
   onClick: () => void;
@@ -402,12 +414,15 @@ function RailTab({
       ref={ref}
       type="button"
       onClick={onClick}
+      disabled={locked}
       aria-label={label}
       aria-current={active ? "step" : undefined}
-      className={`relative flex h-16 w-14 flex-col items-center justify-center gap-[5px] rounded-[16px] border text-ink-soft transition-[background-color,border-color,color,box-shadow] duration-300 ease-out [&_small]:text-[11px] [&_small]:leading-none [&_small]:font-medium [&_small]:transition-colors [&_small]:duration-300 ${
-        active
-          ? "border-[var(--topic)] bg-[var(--topic)] text-[var(--topic-on)] shadow-[0_12px_24px_-12px_rgb(22_22_22/0.35)] [&_small]:text-[var(--topic-on)]"
-          : "border-line bg-surface hover:border-[#D9D2CD] hover:text-ink [&_small]:text-ink-faint"
+      className={`relative flex h-16 w-14 flex-col items-center justify-center gap-[5px] rounded-[16px] border text-ink-soft transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out [&_small]:text-[11px] [&_small]:leading-none [&_small]:font-medium [&_small]:transition-colors [&_small]:duration-300 ${
+        locked
+          ? "cursor-not-allowed border-dashed border-line bg-surface-sunk text-ink-faint [&_small]:text-ink-faint"
+          : active
+            ? "border-[var(--topic)] bg-[var(--topic)] text-[var(--topic-on)] shadow-[0_12px_24px_-12px_rgb(22_22_22/0.35)] [&_small]:text-[var(--topic-on)]"
+            : "border-line bg-surface hover:border-[#D9D2CD] hover:text-ink [&_small]:text-ink-faint"
       }`}
     >
       {children}
@@ -434,6 +449,7 @@ type CoverProps = {
   session: Session;
   problems: StudentProblem[];
   isSolved: (p: StudentProblem) => boolean;
+  isLocked: (index: number) => boolean;
   returning: boolean;
   onOpen: (index: number) => void;
 };
@@ -443,7 +459,7 @@ type CoverProps = {
  * painted texture, the topic tile overlapping it, the title and one line,
  * then straight to the problem list.
  */
-function CoverSheet({ ref, student, className, session, problems, isSolved, returning, onOpen }: CoverProps) {
+function CoverSheet({ ref, student, className, session, problems, isSolved, isLocked, returning, onOpen }: CoverProps) {
   const topic = TOPIC_META[session.topic.id];
   const firstOpen = problems.findIndex((p) => !isSolved(p));
   const allDone = firstOpen === -1;
@@ -496,20 +512,31 @@ function CoverSheet({ ref, student, className, session, problems, isSolved, retu
         <ol aria-label="Problems of the session" className="mt-6 flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain p-[2px]">
           {problems.map((p, i) => {
             const solved = isSolved(p);
+            const locked = isLocked(i);
             const hints = p.hints.length + p.classHints.length;
             return (
               <li key={p.id}>
                 <button
                   type="button"
                   onClick={() => onOpen(i)}
-                  className="group flex w-full items-center gap-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-left transition-[border-color,box-shadow] duration-200 max-md:pointer-events-none md:cursor-pointer md:hover:border-[#D9D2CD] md:hover:shadow-soft"
+                  disabled={locked}
+                  aria-label={locked ? `${p.title}: locked until you solve the problem before it` : undefined}
+                  className={`group flex w-full items-center gap-4 rounded-[16px] border px-4 py-3 text-left transition-[border-color,box-shadow,opacity,background-color] duration-200 max-md:pointer-events-none ${
+                    locked
+                      ? "cursor-not-allowed border-dashed border-line bg-surface-sunk/60 text-ink-faint"
+                      : "border-line bg-surface md:cursor-pointer md:hover:border-[#D9D2CD] md:hover:shadow-soft"
+                  }`}
                 >
                   <span
                     className={`flex size-10 flex-none items-center justify-center rounded-[12px] text-[17px] font-semibold tabular-nums ${
-                      solved ? "bg-heat-right text-white" : "bg-[var(--topic-soft)] text-[var(--topic-ink)]"
+                      solved
+                        ? "bg-heat-right text-white"
+                        : locked
+                          ? "bg-surface text-ink-faint"
+                          : "bg-[var(--topic-soft)] text-[var(--topic-ink)]"
                     }`}
                   >
-                    {solved ? <Check className="size-[18px]" /> : i + 1}
+                    {solved ? <Check className="size-[18px]" /> : locked ? <LockIcon className="size-[16px]" /> : i + 1}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16px] font-semibold tracking-[-0.01em]">{p.title}</span>
@@ -524,9 +551,12 @@ function CoverSheet({ ref, student, className, session, problems, isSolved, retu
                         </span>
                       )}
                       {solved && <span className="text-ink-faint">· Solved</span>}
+                      {locked && <span className="text-ink-faint">· Solve the one before first</span>}
                     </span>
                   </span>
-                  <ArrowRight className="hidden size-4 text-ink-faint transition-[translate,color] duration-200 group-hover:translate-x-[2px] group-hover:text-ink md:block" />
+                  {!locked && (
+                    <ArrowRight className="hidden size-4 text-ink-faint transition-[translate,color] duration-200 group-hover:translate-x-[2px] group-hover:text-ink md:block" />
+                  )}
                 </button>
               </li>
             );
@@ -537,5 +567,55 @@ function CoverSheet({ ref, student, className, session, problems, isSolved, retu
         </p>
       </div>
     </SheetFrame>
+  );
+}
+
+// -------------------------------------------------------------- locked problems
+
+function LockIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <rect x="3" y="7" width="10" height="7" rx="2" />
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  );
+}
+
+/**
+ * A problem whose turn has not come: its title and statement, greyed, and a
+ * way back to the problem to solve first. No workspace is mounted.
+ */
+function LockedSheet({
+  number,
+  title,
+  statement,
+  unlockAt,
+  onGo,
+}: {
+  number: number;
+  title: string;
+  statement: string;
+  unlockAt: number;
+  onGo: () => void;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-6 py-10 text-center">
+      <span className="flex size-14 items-center justify-center rounded-[18px] border border-dashed border-line bg-surface-sunk text-ink-faint">
+        <LockIcon className="size-6" />
+      </span>
+      <div className="max-w-[46ch]">
+        <p className="text-[13px] font-semibold tracking-[0.02em] text-ink-faint uppercase">Problem {number} · locked</p>
+        <h2 className="mt-2 text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-ink-soft">{title}</h2>
+        <p className="mt-2 text-[15px] leading-[1.5] text-ink-faint">{statement}</p>
+      </div>
+      <p className="text-[15px] text-ink-soft">Solve problem {unlockAt} first and this one opens.</p>
+      <button
+        type="button"
+        onClick={onGo}
+        className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-semibold text-white transition-[background-color,transform] duration-200 hover:bg-[#2a2a2a] active:scale-[0.98]"
+      >
+        Go to problem {unlockAt}
+      </button>
+    </div>
   );
 }
