@@ -56,15 +56,19 @@ export function Hero() {
           </div>
         </div>
 
-        <div
-          aria-hidden="true"
-          className="absolute bottom-[28px] left-1/2 flex h-[38px] -translate-x-1/2 items-center gap-[9px] rounded-full border border-white/25 bg-[#16161d]/25 pl-[17px] pr-[14px] text-[11.5px] font-medium tracking-[0.32em] text-white/85 backdrop-blur-md"
+        <a
+          href="#how-it-works"
+          aria-label="Scroll to How it works"
+          className="group absolute bottom-[26px] left-1/2 -translate-x-1/2 rounded-full p-2 text-white/90 transition-colors duration-300 hover:text-white"
         >
-          SCROLL
-          <svg viewBox="0 0 16 16" className="size-[12px]">
-            <path d="M8 2.5v10M4 8.5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="hero-scroll-arrow size-[26px] drop-shadow-[0_1px_6px_rgb(0_0_0/0.35)]"
+          >
+            <path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-        </div>
+        </a>
       </section>
     </div>
   );

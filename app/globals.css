@@ -146,7 +146,17 @@ kbd {
 .burger[data-open="true"] .burger__line--second { scale: 0 1; }
 .burger[data-open="true"] .burger__line--third { translate: 0 0; rotate: 45deg; }
 
+/* Hero scroll cue: the arrow alone, bobbing gently. */
+@keyframes hero-scroll-bob {
+  0%, 100% { translate: 0 0; opacity: 0.85; }
+  50% { translate: 0 6px; opacity: 1; }
+}
+.hero-scroll-arrow {
+  animation: hero-scroll-bob 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hero-scroll-arrow { animation: none; }
   .nav-pop { animation: none; }
   .burger__line { transition-duration: 0ms; transition-delay: 0ms; }
 }
