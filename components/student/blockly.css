@@ -1,0 +1,145 @@
+/*
+ * Blockly dressed in Codey's tokens: the category toolbox as a quiet list,
+ * the flyout on the sunk neutral, and the evaluation marks. Block colours
+ * come from the theme in lib/student/blockly.ts.
+ */
+
+.student-workbench .injectionDiv {
+  font-family: var(--font-sans);
+}
+
+.student-workbench .blocklyToolbox,
+.student-workbench .blocklyToolboxDiv {
+  background: var(--color-canvas-app);
+  border-right: 1px solid var(--color-line);
+  padding: 12px 10px;
+  width: 132px;
+  box-sizing: border-box;
+}
+
+.student-workbench .blocklyToolboxCategory,
+.student-workbench .blocklyTreeRow {
+  height: 36px;
+  margin: 0 0 4px;
+  padding: 0 10px !important;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  border-left: 0 !important;
+  transition: background-color 0.2s ease;
+}
+
+.student-workbench .blocklyToolboxCategory:hover,
+.student-workbench .blocklyTreeRow:hover {
+  background: #fff;
+}
+
+.student-workbench .blocklyToolboxSelected,
+.student-workbench .blocklyTreeSelected {
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgb(22 22 22 / 0.06), 0 6px 14px -10px rgb(22 22 22 / 0.25);
+}
+
+.student-workbench .blocklyToolboxCategoryLabel,
+.student-workbench .blocklyTreeLabel {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+}
+
+.student-workbench .blocklyToolboxSelected .blocklyToolboxCategoryLabel,
+.student-workbench .blocklyTreeSelected .blocklyTreeLabel {
+  color: var(--color-ink) !important;
+}
+
+.student-workbench .blocklyToolboxCategoryIcon,
+.student-workbench .blocklyTreeIcon {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 3px;
+  margin-right: 9px;
+  visibility: visible !important;
+}
+
+.student-workbench .codey-swatch--variables { background: #19a7ff; }
+.student-workbench .codey-swatch--loops { background: #ff7a00; }
+.student-workbench .codey-swatch--logic { background: #9a62c8; }
+.student-workbench .codey-swatch--math { background: #0b63f3; }
+.student-workbench .codey-swatch--output { background: #6e6a80; }
+
+.student-workbench .blocklyFlyoutBackground {
+  fill: var(--color-surface-sunk);
+  fill-opacity: 1;
+}
+
+.student-workbench .blocklyMainBackground {
+  stroke: none;
+}
+
+.student-workbench .blocklyScrollbarHandle {
+  fill: #d9d2cd;
+}
+
+/* Evaluation marks (classes set from blocks-workbench.tsx). */
+.student-workbench .codey-incorrect > .blocklyPath {
+  stroke: #fff;
+  stroke-width: 3px;
+}
+
+.student-workbench .codey-halo {
+  fill: none;
+  stroke: var(--color-heat-wrong);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.student-workbench .codey-unnecessary > .blocklyPath {
+  fill-opacity: 0.45;
+  stroke: var(--color-ink-faint);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5px;
+}
+
+.student-workbench .codey-unnecessary > .blocklyText,
+.student-workbench .codey-unnecessary > g > .blocklyText {
+  opacity: 0.7;
+}
+
+.student-workbench .codey-mark {
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.student-workbench .codey-mark--ok circle {
+  fill: var(--color-heat-right);
+}
+
+.student-workbench .codey-mark--ok path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.student-workbench .codey-mark--incorrect rect {
+  fill: #ffe6dc;
+}
+
+.student-workbench .codey-mark--incorrect text {
+  fill: #a3330b;
+}
+
+.student-workbench .codey-mark--unnecessary rect {
+  fill: #fff;
+  stroke: var(--color-line);
+}
+
+.student-workbench .codey-mark--unnecessary text {
+  fill: var(--color-ink-soft);
+}
+

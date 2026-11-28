@@ -1,6 +1,7 @@
 import type {
   ClassesData,
   EvaluationData,
+  ExplanationData,
   HeatmapData,
   Recommendation,
   StudentRef,
@@ -156,4 +157,16 @@ export const evaluationFixture: EvaluationData = {
   solved: false,
   wrongStreak: 3,
   hint: "(sample) Count which numbers the loop visits when n = 5. Does it ever reach 5?",
+};
+
+/** Feedback for the "Adding with range(n)" explain problem (5 lines). Never the reference explanation. */
+export const explanationFixture: ExplanationData = {
+  lines: [
+    { index: 0, rating: "correct", feedback: "(sample) Yes: n starts with the value 4." },
+    { index: 1, rating: "correct", feedback: "(sample) Right, the total starts empty, at 0." },
+    { index: 2, rating: "partial", feedback: "(sample) Close. Which values does i take when n = 4? Write them out." },
+    { index: 3, rating: "wrong", feedback: "(sample) Look at what is added to total on each pass: is it 1 every time?" },
+    { index: 4, rating: "correct", feedback: "(sample) Yes, it shows the final total once the loop ends." },
+  ],
+  solved: false,
 };

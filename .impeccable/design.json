@@ -1,0 +1,1013 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T16:59:49+00:00",
+  "title": "Design System: Codey",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Suelo rosado",
+        "canonical": "#F8F4F2",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#232120",
+          "#3F3C3B",
+          "#5D5A58",
+          "#7D7978",
+          "#A19D9C",
+          "#CAC6C5",
+          "#F1EEEC"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Superficie",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#222222",
+          "#3D3D3D",
+          "#5B5B5B",
+          "#7A7A7A",
+          "#9E9E9E",
+          "#C7C7C7",
+          "#EEEEEE"
+        ]
+      },
+      "surface-sunk": {
+        "role": "neutral",
+        "displayName": "Superficie hundida",
+        "canonical": "#F1ECE9",
+        "tonalRamp": [
+          "#0D0B0A",
+          "#24211F",
+          "#403C3A",
+          "#5E5A57",
+          "#7E7977",
+          "#A29D9B",
+          "#CBC6C4",
+          "#F1EEEB"
+        ]
+      },
+      "canvas-app": {
+        "role": "neutral",
+        "displayName": "Lienzo de la app",
+        "canonical": "#FAFAFA",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#222222",
+          "#3D3D3D",
+          "#5B5B5B",
+          "#7A7A7A",
+          "#9E9E9E",
+          "#C7C7C7",
+          "#EEEEEE"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Línea",
+        "canonical": "#E7E1DD",
+        "tonalRamp": [
+          "#0D0B09",
+          "#24211F",
+          "#403C39",
+          "#5F5A56",
+          "#7E7976",
+          "#A39D99",
+          "#CBC6C3",
+          "#F2EDEA"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Tinta",
+        "canonical": "#161616",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#222222",
+          "#3D3D3D",
+          "#5B5B5B",
+          "#7A7A7A",
+          "#9E9E9E",
+          "#C7C7C7",
+          "#EEEEEE"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Tinta suave",
+        "canonical": "#5E5853",
+        "tonalRamp": [
+          "#0D0B08",
+          "#25211E",
+          "#413C38",
+          "#5F5A55",
+          "#7F7974",
+          "#A49D98",
+          "#CCC6C1",
+          "#F3EDE9"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Tinta tenue",
+        "canonical": "#8F8883",
+        "tonalRamp": [
+          "#0D0B09",
+          "#25211E",
+          "#413C38",
+          "#605955",
+          "#807974",
+          "#A49D98",
+          "#CCC6C1",
+          "#F3EDE9"
+        ]
+      },
+      "pink": {
+        "role": "secondary",
+        "displayName": "Pink",
+        "canonical": "#FFA6D5",
+        "tonalRamp": [
+          "#1D0011",
+          "#3D092A",
+          "#622148",
+          "#873C67",
+          "#AC5B88",
+          "#D37FAC",
+          "#FBABD5",
+          "#FFD7FA"
+        ]
+      },
+      "rose": {
+        "role": "secondary",
+        "displayName": "Rose",
+        "canonical": "#FF6FB5",
+        "tonalRamp": [
+          "#26000F",
+          "#4C0028",
+          "#760045",
+          "#A01465",
+          "#C83B85",
+          "#F165A9",
+          "#FF96D2",
+          "#FFC6F8"
+        ]
+      },
+      "plum": {
+        "role": "secondary",
+        "displayName": "Plum",
+        "canonical": "#9A62C8",
+        "tonalRamp": [
+          "#160028",
+          "#31054C",
+          "#512074",
+          "#723C9B",
+          "#945CC1",
+          "#B982E8",
+          "#E0AEFF",
+          "#FFDAFF"
+        ]
+      },
+      "lilac": {
+        "role": "secondary",
+        "displayName": "Lilac",
+        "canonical": "#B48ADB",
+        "tonalRamp": [
+          "#130122",
+          "#2D1143",
+          "#4C2A68",
+          "#6D468E",
+          "#8E65B3",
+          "#B289D9",
+          "#DAB4FF",
+          "#FFDFFF"
+        ]
+      },
+      "sky": {
+        "role": "secondary",
+        "displayName": "Sky",
+        "canonical": "#19A7FF",
+        "tonalRamp": [
+          "#000830",
+          "#002058",
+          "#003E83",
+          "#005EAE",
+          "#0080D5",
+          "#20A6FC",
+          "#68D1FF",
+          "#A3F8FF"
+        ]
+      },
+      "blue": {
+        "role": "secondary",
+        "displayName": "Blue",
+        "canonical": "#0B63F3",
+        "tonalRamp": [
+          "#000041",
+          "#000671",
+          "#0028A4",
+          "#004AD3",
+          "#1A6EFE",
+          "#4696FF",
+          "#78C3FF",
+          "#ACEEFF"
+        ]
+      },
+      "forest": {
+        "role": "secondary",
+        "displayName": "Forest",
+        "canonical": "#0A8A43",
+        "tonalRamp": [
+          "#001300",
+          "#002E00",
+          "#004E12",
+          "#00702D",
+          "#1C924A",
+          "#4FB76F",
+          "#84DF9B",
+          "#B8FFC9"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Green",
+        "canonical": "#12A957",
+        "tonalRamp": [
+          "#001400",
+          "#003000",
+          "#005009",
+          "#007226",
+          "#009444",
+          "#37BA69",
+          "#75E396",
+          "#AEFFC5"
+        ]
+      },
+      "tomato": {
+        "role": "secondary",
+        "displayName": "Tomato",
+        "canonical": "#FF5A1E",
+        "tonalRamp": [
+          "#2D0000",
+          "#560000",
+          "#830000",
+          "#B00000",
+          "#DA3400",
+          "#FF622B",
+          "#FF9567",
+          "#FFC7A0"
+        ]
+      },
+      "orange": {
+        "role": "secondary",
+        "displayName": "Orange",
+        "canonical": "#FF7A00",
+        "tonalRamp": [
+          "#290000",
+          "#4F0000",
+          "#7A0100",
+          "#A42800",
+          "#CC4B00",
+          "#F57400",
+          "#FFA357",
+          "#FFD295"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Amber",
+        "canonical": "#FF9E0C",
+        "tonalRamp": [
+          "#230000",
+          "#460600",
+          "#6D2100",
+          "#953F00",
+          "#BB5F00",
+          "#E28500",
+          "#FFB24C",
+          "#FFDD8F"
+        ]
+      },
+      "sun": {
+        "role": "secondary",
+        "displayName": "Sun",
+        "canonical": "#FFC40D",
+        "tonalRamp": [
+          "#1C0300",
+          "#3B1600",
+          "#5F3100",
+          "#834F00",
+          "#A66F00",
+          "#CC9400",
+          "#F3BF39",
+          "#FFE984"
+        ]
+      },
+      "pastel-lavender": {
+        "role": "secondary",
+        "displayName": "Pastel Lavender",
+        "canonical": "#C3CBF6",
+        "tonalRamp": [
+          "#08091A",
+          "#1C1F37",
+          "#363A59",
+          "#52587C",
+          "#71779E",
+          "#949CC4",
+          "#BEC5EB",
+          "#E6EDFF"
+        ]
+      },
+      "pastel-sky": {
+        "role": "secondary",
+        "displayName": "Pastel Sky",
+        "canonical": "#B2DDF6",
+        "tonalRamp": [
+          "#000D17",
+          "#092533",
+          "#204153",
+          "#3A6075",
+          "#588097",
+          "#7CA5BC",
+          "#A8CEE3",
+          "#D4F4FF"
+        ]
+      },
+      "pastel-mint": {
+        "role": "secondary",
+        "displayName": "Pastel Mint",
+        "canonical": "#C6EBCF",
+        "tonalRamp": [
+          "#020F05",
+          "#112718",
+          "#294431",
+          "#44644D",
+          "#62846B",
+          "#86A88F",
+          "#B1D1B9",
+          "#DBF7E2"
+        ]
+      },
+      "pastel-lime": {
+        "role": "secondary",
+        "displayName": "Pastel Lime",
+        "canonical": "#DDF6AE",
+        "tonalRamp": [
+          "#070E00",
+          "#1B2700",
+          "#344405",
+          "#506322",
+          "#6F8440",
+          "#92A965",
+          "#BCD193",
+          "#E4F7C2"
+        ]
+      },
+      "pastel-pink": {
+        "role": "secondary",
+        "displayName": "Pastel Pink",
+        "canonical": "#F9CDE5",
+        "tonalRamp": [
+          "#15050E",
+          "#301927",
+          "#503244",
+          "#724E62",
+          "#946D83",
+          "#B991A7",
+          "#E1BACF",
+          "#FFE4F5"
+        ]
+      },
+      "pastel-lilac": {
+        "role": "secondary",
+        "displayName": "Pastel Lilac",
+        "canonical": "#DCD0FA",
+        "tonalRamp": [
+          "#0D0817",
+          "#241D34",
+          "#403755",
+          "#5F5477",
+          "#7E7399",
+          "#A297BE",
+          "#CBC1E5",
+          "#F2E9FF"
+        ]
+      },
+      "topic-variables": {
+        "role": "tertiary",
+        "displayName": "Topic Variables",
+        "canonical": "#19A7FF",
+        "tonalRamp": [
+          "#000830",
+          "#002058",
+          "#003E83",
+          "#005EAE",
+          "#0080D5",
+          "#20A6FC",
+          "#68D1FF",
+          "#A3F8FF"
+        ]
+      },
+      "topic-conditionals": {
+        "role": "tertiary",
+        "displayName": "Topic Conditionals",
+        "canonical": "#9A62C8",
+        "tonalRamp": [
+          "#160028",
+          "#31054C",
+          "#512074",
+          "#723C9B",
+          "#945CC1",
+          "#B982E8",
+          "#E0AEFF",
+          "#FFDAFF"
+        ]
+      },
+      "topic-loops": {
+        "role": "tertiary",
+        "displayName": "Topic Loops",
+        "canonical": "#FF7A00",
+        "tonalRamp": [
+          "#290000",
+          "#4F0000",
+          "#7A0100",
+          "#A42800",
+          "#CC4B00",
+          "#F57400",
+          "#FFA357",
+          "#FFD295"
+        ]
+      },
+      "heat-wrong": {
+        "role": "tertiary",
+        "displayName": "Heat Wrong",
+        "canonical": "#FF5A1E",
+        "tonalRamp": [
+          "#2D0000",
+          "#560000",
+          "#830000",
+          "#B00000",
+          "#DA3400",
+          "#FF622B",
+          "#FF9567",
+          "#FFC7A0"
+        ]
+      },
+      "heat-right": {
+        "role": "tertiary",
+        "displayName": "Heat Right",
+        "canonical": "#12A957",
+        "tonalRamp": [
+          "#001400",
+          "#003000",
+          "#005009",
+          "#007226",
+          "#009444",
+          "#37BA69",
+          "#75E396",
+          "#AEFFC5"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Línea marcada",
+        "canonical": "#D9D2CD",
+        "tonalRamp": [
+          "#0D0B09",
+          "#25211E",
+          "#413C38",
+          "#5F5A55",
+          "#7F7974",
+          "#A39D98",
+          "#CCC6C2",
+          "#F3EDE9"
+        ]
+      },
+      "topic-variables-soft": {
+        "role": "tertiary",
+        "displayName": "Topic Variables Soft",
+        "canonical": "#E3F4FF",
+        "tonalRamp": [
+          "#060C10",
+          "#1A2329",
+          "#333F47",
+          "#4F5D66",
+          "#6E7D87",
+          "#92A1AB",
+          "#BBCAD3",
+          "#E4F1F9"
+        ]
+      },
+      "topic-variables-ink": {
+        "role": "tertiary",
+        "displayName": "Topic Variables Ink",
+        "canonical": "#0A5E99",
+        "tonalRamp": [
+          "#000A26",
+          "#002249",
+          "#003F70",
+          "#125E97",
+          "#367FBD",
+          "#5EA4E3",
+          "#8ECEFF",
+          "#BFF5FF"
+        ]
+      },
+      "topic-conditionals-soft": {
+        "role": "tertiary",
+        "displayName": "Topic Conditionals Soft",
+        "canonical": "#F1E8FA",
+        "tonalRamp": [
+          "#0D0910",
+          "#241F29",
+          "#403A46",
+          "#5F5766",
+          "#7E7686",
+          "#A39AAB",
+          "#CBC4D3",
+          "#F2EBF9"
+        ]
+      },
+      "topic-conditionals-ink": {
+        "role": "tertiary",
+        "displayName": "Topic Conditionals Ink",
+        "canonical": "#6A3BA6",
+        "tonalRamp": [
+          "#13002C",
+          "#2D0652",
+          "#4B217C",
+          "#6B3EA5",
+          "#8B5ECC",
+          "#AF84F3",
+          "#D7B0FF",
+          "#FBDCFF"
+        ]
+      },
+      "topic-loops-soft": {
+        "role": "tertiary",
+        "displayName": "Topic Loops Soft",
+        "canonical": "#FFF1E3",
+        "tonalRamp": [
+          "#0F0A06",
+          "#282019",
+          "#453B31",
+          "#64594D",
+          "#84786C",
+          "#A99C8F",
+          "#D1C5B9",
+          "#F7EDE2"
+        ]
+      },
+      "topic-loops-ink": {
+        "role": "tertiary",
+        "displayName": "Topic Loops Ink",
+        "canonical": "#A64F00",
+        "tonalRamp": [
+          "#220000",
+          "#440900",
+          "#6B2300",
+          "#913F00",
+          "#B75F1E",
+          "#DF844A",
+          "#FFB07C",
+          "#FFDCB0"
+        ]
+      },
+      "block-output": {
+        "role": "neutral",
+        "displayName": "Gris de salida",
+        "canonical": "#6E6A80",
+        "tonalRamp": [
+          "#0B0A13",
+          "#221F2D",
+          "#3E3A4C",
+          "#5B586C",
+          "#7B778D",
+          "#9F9BB2",
+          "#C8C4DA",
+          "#EFECFF"
+        ]
+      },
+      "status-wrong-soft": {
+        "role": "tertiary",
+        "displayName": "Status Wrong Soft",
+        "canonical": "#FFF0EA",
+        "tonalRamp": [
+          "#0F0A08",
+          "#27201C",
+          "#453B36",
+          "#645853",
+          "#847772",
+          "#A99B96",
+          "#D1C4BF",
+          "#F7ECE7"
+        ]
+      },
+      "status-wrong-pill": {
+        "role": "tertiary",
+        "displayName": "Status Wrong Pill",
+        "canonical": "#FFE6DC",
+        "tonalRamp": [
+          "#120906",
+          "#2B1E19",
+          "#4A3932",
+          "#6A564E",
+          "#8B756C",
+          "#AF9990",
+          "#D8C2B9",
+          "#FDEAE3"
+        ]
+      },
+      "status-wrong-ink": {
+        "role": "tertiary",
+        "displayName": "Status Wrong Ink",
+        "canonical": "#A3330B",
+        "tonalRamp": [
+          "#260000",
+          "#4A0000",
+          "#731200",
+          "#9C310C",
+          "#C4522F",
+          "#EC7856",
+          "#FFA686",
+          "#FFD3B7"
+        ]
+      },
+      "status-right-soft": {
+        "role": "tertiary",
+        "displayName": "Status Right Soft",
+        "canonical": "#E3F6EA",
+        "tonalRamp": [
+          "#060D09",
+          "#1A241E",
+          "#334139",
+          "#505F56",
+          "#6E7F75",
+          "#92A399",
+          "#BCCCC2",
+          "#E5F3EA"
+        ]
+      },
+      "status-right-ink": {
+        "role": "tertiary",
+        "displayName": "Status Right Ink",
+        "canonical": "#0A6B36",
+        "tonalRamp": [
+          "#001200",
+          "#002C09",
+          "#004C1F",
+          "#156C39",
+          "#3A8E57",
+          "#62B37A",
+          "#92DBA6",
+          "#C3FFD2"
+        ]
+      },
+      "status-partial-soft": {
+        "role": "tertiary",
+        "displayName": "Status Partial Soft",
+        "canonical": "#FFF1D6",
+        "tonalRamp": [
+          "#100A02",
+          "#282011",
+          "#463C28",
+          "#655943",
+          "#857961",
+          "#AA9D84",
+          "#D2C6AF",
+          "#F8EDD9"
+        ]
+      },
+      "status-partial-ink": {
+        "role": "tertiary",
+        "displayName": "Status Partial Ink",
+        "canonical": "#8A5300",
+        "tonalRamp": [
+          "#1B0400",
+          "#3A1600",
+          "#5D3000",
+          "#814D00",
+          "#A56C28",
+          "#CB9151",
+          "#F2BB82",
+          "#FFE5B4"
+        ]
+      },
+      "solved-field": {
+        "role": "tertiary",
+        "displayName": "Solved Field",
+        "canonical": "#FDE8F3",
+        "tonalRamp": [
+          "#10090D",
+          "#291E24",
+          "#473840",
+          "#66555E",
+          "#87747E",
+          "#AB98A2",
+          "#D3C1CB",
+          "#F9E9F2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display-sans": {
+        "displayName": "Display",
+        "purpose": "Titular del hero."
+      },
+      "display-serif": {
+        "displayName": "Display serif (en desuso)",
+        "purpose": "Clave conservada por compatibilidad; también Figtree."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Títulos de tarjeta y de pantalla."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido, 65 caracteres como máximo."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Etiquetas, chips y metadatos."
+      },
+      "sheet-number": {
+        "displayName": "Número de hoja",
+        "purpose": "Número de problema en el color del tema."
+      },
+      "sheet-title": {
+        "displayName": "Título de hoja",
+        "purpose": "Título de cada problema."
+      },
+      "statement": {
+        "displayName": "Enunciado",
+        "purpose": "Enunciado del problema, 66 caracteres como máximo."
+      },
+      "class-code": {
+        "displayName": "Código de clase",
+        "purpose": "Campo del código en la tarjeta de entrada."
+      },
+      "sticker": {
+        "displayName": "Sticker",
+        "purpose": "Mayúsculas de las píldoras inclinadas."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Todo el Python: panel, bloques (12,5px) y explicar."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-soft",
+        "value": "0 1px 2px rgb(22 22 22 / 0.04), 0 12px 32px -12px rgb(22 22 22 / 0.1)",
+        "purpose": "Tarjetas de la app, hojas del alumno, tarjeta de entrada, filas de la portada al pasar el ratón."
+      },
+      {
+        "name": "shadow-lift",
+        "value": "0 2px 4px rgb(22 22 22 / 0.05), 0 24px 48px -16px rgb(22 22 22 / 0.16)",
+        "purpose": "Aviso flotante de desconexión."
+      },
+      {
+        "name": "toolbox-selected",
+        "value": "0 1px 2px rgb(22 22 22 / 0.06), 0 6px 14px -10px rgb(22 22 22 / 0.25)",
+        "purpose": "Categoría seleccionada del toolbox de Blockly."
+      }
+    ],
+    "motion": [
+      {
+        "name": "nav-pop",
+        "value": "0.5s cubic-bezier(0.61, 1, 0.88, 1)",
+        "purpose": "Entrada escalonada de la navbar de la landing."
+      },
+      {
+        "name": "student-breathe",
+        "value": "3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; scale 1 → 1.045",
+        "purpose": "Personaje de la pantalla de espera."
+      },
+      {
+        "name": "student-pop",
+        "value": "0.6s cubic-bezier(0.16, 1, 0.3, 1); scale 0.6 → 1, opacity; stagger 70ms",
+        "purpose": "Personajes de la tarjeta de entrada."
+      },
+      {
+        "name": "student-ping",
+        "value": "1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite; ring 0 → 8px ink 28%",
+        "purpose": "Punto de la píldora de espera."
+      },
+      {
+        "name": "student-rise",
+        "value": "0.45s cubic-bezier(0.16, 1, 0.3, 1); translateY 8px, blur 2px → 0",
+        "purpose": "Pista, resuelto y comentarios de explicación."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation: none; scroll-behavior: auto",
+        "purpose": "Todas las animaciones del alumno y el scroll suave se apagan con prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px",
+        "purpose": "Desde aquí: raíl índice, scroll-snap y hojas de problema."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Portada en dos columnas (5/12 + 7/12)."
+      },
+      {
+        "name": "nav-collapse",
+        "value": "992px",
+        "purpose": "Hamburguesa de la navbar de la landing."
+      }
+    ],
+    "blocklyStyles": {
+      "variables": [
+        "#19A7FF",
+        "#8CD3FF",
+        "#0E86D4"
+      ],
+      "logic": [
+        "#9A62C8",
+        "#C9A9E6",
+        "#7A47B6"
+      ],
+      "loops": [
+        "#FF7A00",
+        "#FFB061",
+        "#D86600"
+      ],
+      "math": [
+        "#0B63F3",
+        "#6FA2F8",
+        "#0A4FC2"
+      ],
+      "output": [
+        "#6E6A80",
+        "#A9A6B6",
+        "#55526A"
+      ],
+      "_order": "primary, secondary, tertiary",
+      "workspace": "#FFFFFF",
+      "toolbox": "#FAFAFA",
+      "flyout": "#F1ECE9",
+      "grid": "24px dots #E2DAD4",
+      "font": "JetBrains Mono 12.5px / 500"
+    },
+    "topicVariables": {
+      "variables": {
+        "--topic": "#19A7FF",
+        "--topic-soft": "#E3F4FF",
+        "--topic-ink": "#0A5E99",
+        "--topic-on": "#161616"
+      },
+      "conditionals": {
+        "--topic": "#9A62C8",
+        "--topic-soft": "#F1E8FA",
+        "--topic-ink": "#6A3BA6",
+        "--topic-on": "#FFFFFF"
+      },
+      "loops": {
+        "--topic": "#FF7A00",
+        "--topic-soft": "#FFF1E3",
+        "--topic-ink": "#A64F00",
+        "--topic-on": "#161616"
+      }
+    },
+    "iconography": {
+      "source": "components/student/visuals.tsx",
+      "grid": "16px",
+      "stroke": 1.6,
+      "caps": "round",
+      "fill": "none, currentColor stroke"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Botón de tinta, uno por vista: CTA de entrada, siguiente problema, empezar.",
+      "html": "<button class=\"ds-btn-primary\">Join class <svg viewBox=\"0 0 16 16\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 8h10M8.5 4l4 4-4 4\"/></svg></button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 24px;border:0;border-radius:14px;background:var(--color-ink,#161616);color:#fff;font:500 16px/1 var(--font-sans,Figtree,system-ui,sans-serif);cursor:pointer;transition:background-color .2s,transform .2s}.ds-btn-primary:hover{background:#000}.ds-btn-primary:active{transform:scale(.99)}.ds-btn-primary:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+    },
+    {
+      "name": "Class Code Field",
+      "kind": "input",
+      "refersTo": "class-code-field",
+      "description": "Campo del código de clase en la tarjeta de entrada.",
+      "html": "<input class=\"ds-code-field\" value=\"DEMO01\" aria-label=\"Class code\">",
+      "css": ".ds-code-field{width:280px;height:64px;border:1px solid #E7E1DD;border-radius:14px;background:#fff;color:#161616;text-align:center;font:600 30px/1 var(--font-sans,Figtree,system-ui,sans-serif);letter-spacing:.28em;text-transform:uppercase;font-variant-numeric:tabular-nums;outline:none;transition:border-color .2s,box-shadow .2s}.ds-code-field:focus{border-color:#161616;box-shadow:0 0 0 1px #161616}"
+    },
+    {
+      "name": "Index Rail Tab",
+      "kind": "nav",
+      "refersTo": "rail-tab",
+      "description": "Pestaña del raíl índice: reposo, activa en el color del tema y resuelta con insignia verde.",
+      "html": "<div class=\"ds-rail\"><button class=\"ds-tab\"><b>1</b><small>blocks</small><span class=\"ds-done\"><svg viewBox=\"0 0 16 16\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 8.5l3.2 3L13 4.5\"/></svg></span></button><button class=\"ds-tab ds-tab--active\"><b>2</b><small>blocks</small></button><button class=\"ds-tab\"><b>3</b><small>explain</small></button></div>",
+      "css": ".ds-rail{display:flex;flex-direction:column;gap:10px;width:96px;align-items:center;padding:20px 0;background:#fff;border-right:1px solid #E7E1DD}.ds-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:56px;height:64px;border:1px solid #E7E1DD;border-radius:16px;background:#fff;color:#5E5853;font-family:Figtree,system-ui,sans-serif;cursor:pointer;transition:background-color .3s,border-color .3s,color .3s}.ds-tab b{font-size:20px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}.ds-tab small{font-size:11px;line-height:1;font-weight:500;color:#8F8883}.ds-tab:hover{border-color:#D9D2CD;color:#161616}.ds-tab--active{background:#19A7FF;border-color:#19A7FF;color:#161616}.ds-tab--active small{color:#161616}.ds-tab:focus-visible{outline:2px solid #161616;outline-offset:2px}.ds-done{position:absolute;top:-6px;right:-6px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:#12A957;color:#fff;box-shadow:0 0 0 2px #fff}"
+    },
+    {
+      "name": "Topic Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Chip de tema de la barra superior, con el punto del color del tema.",
+      "html": "<span class=\"ds-topic-chip\"><i></i>Loops</span>",
+      "css": ".ds-topic-chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border:1px solid #E7E1DD;border-radius:10px;background:#fff;color:#5E5853;font:500 14px/1 Figtree,system-ui,sans-serif}.ds-topic-chip i{width:8px;height:8px;border-radius:999px;background:#FF7A00}"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "status-pill-right",
+      "description": "Píldoras de estado: tinte claro y texto oscuro (Right, Almost, Not yet).",
+      "html": "<span class=\"ds-pill ds-pill--right\">Right</span> <span class=\"ds-pill ds-pill--partial\">Almost</span> <span class=\"ds-pill ds-pill--wrong\">Not yet</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font:600 12px/1 Figtree,system-ui,sans-serif}.ds-pill--right{background:#E3F6EA;color:#0A6B36}.ds-pill--partial{background:#FFF1D6;color:#8A5300}.ds-pill--wrong{background:#FFE6DC;color:#A3330B}"
+    },
+    {
+      "name": "Sheet Header",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "Hoja del alumno: número grande en el color del tema, título, enunciado y chips de variables.",
+      "html": "<section class=\"ds-sheet\"><div class=\"ds-num\">2</div><div><h2>Add up to five</h2><p>Use a loop to add the numbers from 1 to 5 into total.</p><div class=\"ds-vars\">Your variables <code>total</code><code>i</code></div></div></section>",
+      "css": ".ds-sheet{display:flex;gap:24px;padding:28px 32px 24px;border:1px solid #E7E1DD;border-radius:24px;background:#fff;box-shadow:0 1px 2px rgb(22 22 22/.04),0 12px 32px -12px rgb(22 22 22/.1);font-family:Figtree,system-ui,sans-serif;color:#161616}.ds-num{width:52px;flex:none;font-size:64px;line-height:.9;font-weight:600;letter-spacing:-.05em;color:#FF7A00;font-variant-numeric:tabular-nums}.ds-sheet h2{margin:0;font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.025em}.ds-sheet p{margin:6px 0 0;max-width:66ch;font-size:17px;line-height:1.5;color:#5E5853}.ds-vars{margin-top:12px;display:flex;gap:8px;align-items:center;font-size:13px;color:#8F8883}.ds-vars code{border-radius:8px;background:#E3F4FF;padding:3px 9px;font:13px JetBrains Mono,ui-monospace,monospace;color:#161616}"
+    },
+    {
+      "name": "Python Line Feedback",
+      "kind": "custom",
+      "refersTo": "python-panel",
+      "description": "Líneas del panel de Python con el estado de su bloque.",
+      "html": "<ol class=\"ds-py\"><li><span>1</span><i class=\"ok\"></i><code>total = 0</code><em></em></li><li class=\"bad\"><span>2</span><i class=\"wrong\"></i><code>for i in range(1, 5):</code><em>Not right yet</em></li><li class=\"extra\"><span>3</span><i class=\"un\"></i><code>    print(i)</code><em>Not needed</em></li></ol>",
+      "css": ".ds-py{margin:0;padding:12px 0;list-style:none;width:400px;border:1px solid #E7E1DD;border-radius:18px;background:#fff;font:15px/1.75 JetBrains Mono,ui-monospace,monospace;color:#161616}.ds-py li{display:grid;grid-template-columns:28px 18px 1fr auto;align-items:center;padding:0 16px 0 8px}.ds-py span{padding-right:8px;text-align:right;font-size:13px;color:#8F8883}.ds-py i{justify-self:center;border-radius:999px}.ds-py .ok{width:7px;height:7px;background:#12A957}.ds-py .wrong{width:9px;height:9px;background:#FF5A1E;box-shadow:0 0 0 3px #FFD9CB}.ds-py .un{width:9px;height:9px;border:1.5px dashed #8F8883;box-sizing:border-box}.ds-py em{padding-left:12px;font:normal 600 12px Figtree,system-ui,sans-serif}.ds-py .bad{background:#FFF0EA}.ds-py .bad em{color:#A3330B}.ds-py .extra{color:#8F8883}"
+    },
+    {
+      "name": "Hint Card",
+      "kind": "card",
+      "refersTo": "hint-card",
+      "description": "Pista tras 3 bloques incorrectos seguidos: tarjeta de tinta.",
+      "html": "<div class=\"ds-hint\"><p class=\"ds-hint-t\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 12.5h4M6.6 14.5h2.8M5.6 10.4A4.5 4.5 0 1 1 10.4 10.4c-.5.4-.8 1-.8 1.6H6.4c0-.6-.3-1.2-.8-1.6Z\"/></svg> Hint</p><p>Look at where the range stops: does it include the last number?</p></div>",
+      "css": ".ds-hint{width:360px;padding:16px;border-radius:16px;background:#161616;color:#fff;font-family:Figtree,system-ui,sans-serif;animation:ds-rise .45s cubic-bezier(.16,1,.3,1) both}.ds-hint p{margin:8px 0 0;font-size:15px;line-height:1.5;color:rgb(255 255 255/.9)}.ds-hint .ds-hint-t{margin:0;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#fff}@keyframes ds-rise{from{translate:0 8px;opacity:0;filter:blur(2px)}to{translate:0 0;opacity:1;filter:blur(0)}}@media (prefers-reduced-motion:reduce){.ds-hint{animation:none}}"
+    },
+    {
+      "name": "Solved Card",
+      "kind": "card",
+      "refersTo": "solved-card",
+      "description": "Resuelto: flor rosa con cara de resuelto sobre el campo rosa claro.",
+      "html": "<div class=\"ds-solved\"><svg viewBox=\"0 0 64 64\" width=\"56\" height=\"56\"><g fill=\"#FF6FB5\"><circle cx=\"20\" cy=\"20\" r=\"15\"/><circle cx=\"44\" cy=\"20\" r=\"15\"/><circle cx=\"20\" cy=\"44\" r=\"15\"/><circle cx=\"44\" cy=\"44\" r=\"15\"/><circle cx=\"32\" cy=\"32\" r=\"16\"/></g><g fill=\"none\" stroke=\"#161616\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20.5 29.5q3.5-4 7 0M36.5 29.5q3.5-4 7 0\"/><path d=\"M23 36.5q9 9 18 0Z\" fill=\"#161616\"/></g></svg><div><b>Solved!</b><p>Your program does what the problem asks.</p></div><button>Next problem</button></div>",
+      "css": ".ds-solved{display:flex;align-items:center;gap:16px;width:400px;padding:16px;border-radius:16px;background:#FDE8F3;font-family:Figtree,system-ui,sans-serif;color:#161616}.ds-solved b{font-size:16px}.ds-solved p{margin:2px 0 0;font-size:14px;line-height:1.45;color:#5E5853}.ds-solved button{flex:none;height:40px;padding:0 16px;border:0;border-radius:12px;background:#161616;color:#fff;font:500 14px Figtree,system-ui,sans-serif;cursor:pointer}.ds-solved button:hover{background:#000}.ds-solved button:focus-visible{outline:2px solid #161616;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Calma de producto en la estructura, juguete en los personajes",
+    "overview": "Codey vive entre dos mundos de las referencias (`design/inspo/`) y los une con\nuna sola regla: **calma de producto en la estructura, juguete en los\npersonajes.**\n\n- **Juguete:** personajes geométricos planos con caras de trazo negro\n  (`01-personajes-emociones`), stickers en forma de píldora inclinados\n  (`07-landing-hero-serif-stickers`) y un racimo de formas de colores en la\n  cabecera (`05-landing-hero-ilustracion`). Color saturado, alegre, de\n  Bachillerato sin ser infantil.\n- **Producto:** fondo claro casi blanco, tipografía grande y limpia, mucho\n  aire, navegación en píldora flotante (`06`, `07`), tarjetas pastel con un\n  trozo de interfaz real asomando (`03`) y un dashboard blanco y ordenado\n  (`08`).\n\nTema claro único: Codey se usa en aulas iluminadas y se proyecta; el claro\nse lee mejor desde la última fila.\n\nFidelidad: la composición de la landing se copia casi al 100 % de `05`, `06`\ny `07`, y el dashboard del profe sigue `08`. **Se copia la composición, el\nritmo y el lenguaje; nunca el arte ni las marcas ajenas.** Los personajes, la\nilustración de cabecera y los avatares son dibujos propios de Codey en este\nestilo.",
+    "keyCharacteristics": [],
+    "rules": [
+      {
+        "name": "The Semantic Colors Rule",
+        "body": "Tomate y verde están reservados al mapa de calor y al estado de los bloques, líneas y problemas (mal / bien). Ningún adorno los usa.",
+        "section": "colors"
+      },
+      {
+        "name": "The Topic Variable Rule",
+        "body": "En la app, el color del tema llega siempre por `--topic`, `--topic-soft`, `--topic-ink` y `--topic-on`; el texto sobre el color pleno usa `--topic-on` y nunca blanco por defecto.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Shape One Color Rule",
+        "body": "Cada personaje es una forma con un único color plano y una cara negra. Sin sombras, sin degradados, sin contorno.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "La interfaz solo usa Figtree. Una segunda familia solo entra para el código (JetBrains Mono).",
+        "section": "typography"
+      },
+      {
+        "name": "The Even Rhythm Rule",
+        "body": "margen interior de 8px a la izquierda del logo y a la derecha del botón; 28px del logo al primer enlace, entre enlaces y del último enlace al botón; logo y botón con la misma altura (44px). - Enlaces de 15px en #4c4c4c al 80 %; pasan a opacidad 1 en 0,3s y el actual va en #131313 seminegrita. - CTA **\"Enter code\"** (en Codey se empieza introduciendo el código de clase): píldora #1d1d1d con flecha ↗. Al pasar el ratón, el texto rueda hacia arriba y la píldora crece a 1,05 (500ms `outQuad`). Está hecha con utilidades de Tailwind, sin CSS global. - Al cargar, cada elemento pasa de escala 0 a 1, escalonado desde el centro en 0,5s (`sine.out`). - Por debajo de 992px aparece una hamburguesa (rayas de 2px) que se convierte en X y abre un panel redondeado con sombra suave; el panel incluye el CTA. Por debajo de 768px se ocultan las esquinas, la muesca ocupa el 75 % del ancho y el CTA solo está en el panel. - Logo: el isotipo en un disco oscuro (`CodeyBadge`), de 44px.",
+        "section": "layout"
+      },
+      {
+        "name": "The Soft Shadow Rule",
+        "body": "Toda sombra tiene desplazamiento y desenfoque amplio. Nada de sombras duras desplazadas ni halos de color. La única excepción es el halo tomate de un bloque incorrecto: es una marca de estado, no una sombra.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** copiar la composición de `05`, `06`, `07` (landing) y `08` (dashboard): proporciones, centrado, aire y jerarquía.",
+      "**Do** dibujar personajes propios en SVG, planos, con una cara de trazo negro.",
+      "**Do** usar el color de tema de forma consistente: tarjeta, personaje y bloques.",
+      "**Do** etiquetar como sintéticos los datos de demo.",
+      "**Do** dar estilo a la selección de texto, al foco y a las barras de desplazamiento con la paleta.",
+      "**Do** etiquetar cada bloque de Blockly con el Python que genera.",
+      "**Do** mostrar cada estado con su tinte claro y su texto oscuro (`status-*-soft` / `status-*-ink`), y la pista siempre en la tarjeta de tinta."
+    ],
+    "donts": [
+      "**Don't** usar las imágenes, los personajes ni los logos de las referencias (Headspace, Journal.io, Haven, Kintsugi y los avatares 3D): son de otros.",
+      "**Don't** usar tomate ni verde como decoración: significan mal y bien.",
+      "**Don't** poner etiquetas pequeñas en mayúsculas con espaciado encima de los titulares (el \"ORGANIZE\" de `03`): el titular se sostiene solo.",
+      "**Don't** usar degradados en el texto ni cristal o desenfoque como adorno.",
+      "**Don't** usar emoji como iconos: una sola familia de iconos de trazo, la dibujada en `components/student/visuals.tsx`."
+    ]
+  }
+}

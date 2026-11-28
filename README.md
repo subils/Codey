@@ -21,7 +21,7 @@ El plan completo, con las decisiones y las fases, está en
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Supabase `codey` (eu-west-1) con la migración aplicada · `/api/health` en verde en local y producción |
 | 2 | Base de datos + banco de problemas (seed) | ✅ hecho · migración y seed aplicados en Supabase (`DEMO01`, 25 alumnos simulados) |
 | 3 | API | pendiente |
-| 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | pendiente |
+| 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | en curso · `/student` hecha (entrar, esperar, sesión, bloques y explicar); evaluación y explicaciones con fixtures hasta que lleguen sus rutas · `/teacher` pendiente |
 | 5 | Diseño, demo y presentación | pendiente |
 
 ## Setup en 5 pasos
@@ -67,7 +67,9 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
   `generateStructured()` en `lib/openai.ts`. La IA elige problemas del banco,
   evalúa bloques y explicaciones línea a línea, da pistas y recomienda. Sin RAG
   ni embeddings.
-- **Bloques:** Blockly con generador de Python (fase 4).
+- **Bloques:** Blockly 12 (`blockly`) con bloques propios y generador de
+  Python con el estilo del banco (`lib/student/blockly.ts`). Se carga solo en
+  la hoja de bloques, con `next/dynamic` y `ssr: false`.
 - **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime).
 - **El código del alumno nunca se ejecuta:** lo evalúa la IA frente a la
   solución del banco, con atajo determinista y caché por hash.
@@ -81,8 +83,15 @@ app/
   api/join              POST /api/join (alumno)
   api/student/session   GET /api/student/session (alumno)
   api/teacher/login     POST /api/teacher/login (profe)
+  student/page.tsx      /student: entrar, esperar y la ficha de la sesión (alumno)
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
+components/student/     pantalla del alumno: ficha, hoja de bloques, panel de Python, hoja de explicar, personajes e iconos
+lib/student/
+  api.ts                llamadas del alumno a la API (fetch no-store, errores tipados, fixtures solo en desarrollo)
+  blockly.ts            bloques de Codey, tema de colores, caja de herramientas y generador de Python (solo navegador)
+  preview.ts            vista previa de desarrollo con fixtures (/student?preview=…)
+public/blockly-media/   sprites de Blockly copiados de node_modules (sin peticiones externas)
 lib/
   ai/normalize.ts       normaliza programas Python: atajo exacto y hash de la caché
   ai/guard.ts           guarda antisolución: descarta pistas con una línea de la solución
@@ -136,7 +145,47 @@ Joshua, Behance, proyecto 241923673): la foto limpia no está publicada en
 ningún sitio, así que se reconstruyó desde la exportación de 1440px y el
 equipo la mejoró después con IA. Uso interno del hackathon, con permiso de la
 organización para usar recursos de terceros. Los enlaces "How it works" y
-"Contact" y las rutas `/student` y `/teacher` todavía no existen (fase 4).
+"Contact" y la ruta `/teacher` todavía no existen (fase 4).
+
+### Pantalla del alumno (`/student`)
+
+Pensada para el portátil del alumno; en el móvil solo se entra, se espera y se
+ve la lista de problemas. Todo en inglés, Figtree para la interfaz y JetBrains
+Mono solo para el Python. La dirección elegida (la ficha por páginas) está en
+`.impeccable/surfaces/app-student.md`.
+
+- **Entrar:** código de clase de 6 caracteres y nombre (`POST /api/join`).
+  Errores en el campo que toca: código inexistente (404), nombre ocupado
+  (409) y validación (400). Si el nombre ya existía, "Welcome back".
+- **Esperar:** si no hay sesión activa (`session: null`), un personaje que
+  respira y un aviso que se actualiza solo (consulta cada 3 s).
+- **La ficha:** la sesión es una columna que avanza por páginas
+  (`scroll-snap`): una portada con el tema y la lista de problemas, y una hoja
+  por problema. A la izquierda, una barra con una pestaña por hoja (tipo y
+  resuelto); arriba, tema, clase y cuántos van resueltos. Si el alumno ya
+  había empezado, se abre en el primer problema pendiente.
+- **Bloques:** enunciado y variables arriba; Blockly con la paleta del tema
+  (variables, bucles, lógica, números y salida) y el Python en vivo al lado.
+  Los bloques se rotulan como el Python que generan (`total += i`,
+  `for i in range(1, n):`) y las variables del problema vienen fijadas, sin
+  crear ni renombrar. Tras cada cambio (1,2 s de espera) se evalúa: cada bloque
+  y su línea se marcan bien, mal ("Not right yet") o sobrante ("Not needed");
+  las respuestas que llegan tarde se descartan. La pista aparece cuando la API
+  la devuelve (3 bloques mal seguidos). Los bloques se guardan en el
+  `localStorage` del portátil, por alumno y problema.
+- **Explicar:** el código línea a línea con un campo por línea y, tras
+  "Check my explanations", una nota por línea (Right, Almost, Not yet). Los
+  borradores también se guardan en el portátil.
+- **Estados:** cargando, error al cargar, evaluando, pista, resuelto (y
+  "Solved earlier" si se resolvió en otro portátil) y sin conexión (aviso
+  abajo; lo pendiente se evalúa al volver la conexión).
+
+Mientras `POST /api/evaluations` y `POST /api/explanations` no estén en
+`main`, en desarrollo la pantalla usa `evaluationFixture` y
+`explanationFixture` (marcados "Sample feedback"); en producción muestra que
+esa parte aún no está lista. Cuando lleguen las rutas no hay que cambiar nada:
+los tipos ya son los de `lib/contracts.ts`. Para maquetar sin base de datos:
+`/student?preview=join|waiting|session|solved` (solo con `next dev`).
 
 ## Banco de problemas
 
@@ -190,7 +239,8 @@ vez de fallar en la demo. Lo que incluye:
   (solo usa zod e importaciones de tipos).
 
 `lib/contracts.fixtures.ts` tiene respuestas de ejemplo tipadas, con la forma
-del seed `DEMO01`, para maquetar antes de que existan las rutas. Son **solo
+del seed `DEMO01`, para maquetar antes de que existan las rutas (también
+`explanationFixture`, la respuesta de `POST /api/explanations`). Son **solo
 para desarrollo**: sus textos dicen "(sample)" y nunca se muestran en
 producción como datos o IA reales.
 
