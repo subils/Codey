@@ -136,7 +136,8 @@ export function parseSelection(
     seen.add(problemId);
     const text = reason.trim();
     if (text.length === 0) throw new InvalidSelectionError(`empty reason for ${problemId}`);
-    picks.push({ problemId, reason: text.slice(0, MAX_REASON_LENGTH) });
+    // Cut by code points, so an emoji is never split into a lone surrogate.
+    picks.push({ problemId, reason: Array.from(text).slice(0, MAX_REASON_LENGTH).join("") });
     if (picks.length === MAX_PICKS) break;
   }
 
