@@ -1,0 +1,31 @@
+{
+  "topic": "loops",
+  "misconceptions": [
+    {
+      "code": "example_range_end_inclusive",
+      "concept": "range",
+      "description": "EJEMPLO DE FORMATO. Cree que range(n) incluye n."
+    }
+  ],
+  "problems": [
+    {
+      "id": "loops-example-sum",
+      "type": "blocks",
+      "title": "EJEMPLO DE FORMATO · Suma de 1 a n",
+      "statement": "Calcula la suma de todos los números de 1 a n y muéstrala.",
+      "difficulty": 1,
+      "targetMisconceptions": ["example_range_end_inclusive"],
+      "solutionLines": ["total = 0", "for i in range(1, n + 1):", "    total += i", "print(total)"]
+    },
+    {
+      "id": "loops-example-explain",
+      "type": "explain",
+      "title": "EJEMPLO DE FORMATO · Contar hasta 3",
+      "statement": "Explica con tus palabras qué hace cada línea.",
+      "difficulty": 1,
+      "targetMisconceptions": ["example_range_end_inclusive"],
+      "codeLines": ["for i in range(3):", "    print(i)"],
+      "referenceExplanations": ["Repite el bloque 3 veces, con i valiendo 0, 1 y 2.", "Muestra el valor actual de i."]
+    }
+  ]
+}

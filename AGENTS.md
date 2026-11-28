@@ -69,6 +69,9 @@ es la fuente de verdad del alcance.**
 14. Alcance cerrado: el de `docs/PLAN.md` (3 temas, banco preparado, tipos
     `blocks` y `explain`, sin RAG). Nada fuera del alcance sin preguntar al
     equipo. Si algo no está claro, se pregunta en vez de suponer.
+15. **`docs/` está congelado** (versión final del 28/11/2026): ningún agente
+    modifica `docs/PLAN.md` ni `docs/ROADMAP.md`. Si algo no encaja con ellos,
+    se avisa al equipo; no se edita.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

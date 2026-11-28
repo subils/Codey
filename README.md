@@ -19,7 +19,7 @@ El plan completo, con las decisiones y las fases, está en
 | Fase | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Vercel conectado · **falta proyecto Supabase** |
-| 2 | Base de datos + banco de problemas (seed) | pendiente (bloqueada por Supabase) |
+| 2 | Base de datos + banco de problemas (seed) | en curso: migración ✅ · formato del banco ✅ · banco (david) y seed pendientes |
 | 3 | API | pendiente |
 | 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | pendiente |
 | 5 | Diseño, demo y presentación | pendiente |
@@ -30,8 +30,8 @@ El plan completo, con las decisiones y las fases, está en
    (Node 20+).
 2. **Supabase:** crea un proyecto en <https://supabase.com>. En *Project
    Settings → API* copia la URL y la clave `service_role` (o la nueva clave
-   secreta `sb_secret_…`). *(Fase 2: ejecutar `supabase/migrations/0001_init.sql`
-   y `supabase/seed.sql` en el SQL Editor.)*
+   secreta `sb_secret_…`). Ejecuta `supabase/migrations/0001_init.sql` en el
+   SQL Editor (y `supabase/seed.sql` cuando exista).
 3. **Variables:** `cp .env.example .env.local` y rellena los valores (ver tabla).
    `.env.local` está en `.gitignore`: nunca se sube.
 4. **Arrancar:** `npm run dev` y abre <http://localhost:3000/api/health>. Debe
@@ -79,14 +79,35 @@ app/
   api/health/route.ts   GET /api/health → comprueba la conexión con Supabase
   layout.tsx, page.tsx
 lib/
+  bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
+scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
+supabase/
+  migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
+  bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
 docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
 ```
+
+## Banco de problemas
+
+Un fichero por tema en `supabase/bank/`: `variables.json`,
+`conditionals.json` y `loops.json`. El formato está en `lib/bank/schema.ts`,
+y en `supabase/bank/_example.json` hay un ejemplo (los ficheros que empiezan
+por `_` se ignoran). Antes de cada commit:
+
+```
+npm run bank:check
+```
+
+Comprueba ids únicas con el prefijo del tema, sangría de 4 espacios, que cada
+explicación corresponda a una línea de código y que los malentendidos citados
+existan en el catálogo del tema. Avisa si no hay 4 problemas de bloques, 2 de
+explicar y unos 6 malentendidos por tema.
 
 ## `GET /api/health`
 
