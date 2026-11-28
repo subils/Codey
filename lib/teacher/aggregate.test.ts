@@ -235,3 +235,19 @@ describe("topics", () => {
     assert.equal(topicVerdict("loops", "variables", []), null);
   });
 });
+
+describe("heat scale", () => {
+  test("a line everybody gets right is the full colour", () => {
+    assert.equal(heatMix(1), 100);
+  });
+
+  test("grows with the share and lifts the middle", () => {
+    assert.ok(heatMix(0.25) < heatMix(0.5) && heatMix(0.5) < heatMix(0.75));
+    assert.ok(heatMix(0.5) > (HEAT_MIN_MIX + HEAT_MAX_MIX) / 2);
+  });
+
+  test("one student's right or wrong line is the full colour", () => {
+    assert.equal(heatMix(studentLineHeat("correct").share), 100);
+    assert.equal(heatMix(studentLineHeat("wrong").share), 100);
+  });
+});

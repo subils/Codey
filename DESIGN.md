@@ -315,7 +315,11 @@ vive en personajes, stickers, temas y el mapa de calor.
   deriva Blockly.
 - **Mapa de calor:** fallos en tomate (`heat-wrong`) y aciertos en verde
   (`heat-right`). La intensidad es la frecuencia: el fondo de la línea mezcla
-  el color con la superficie del 8 % (pocos) al 70 % (casi todos).
+  el color con la superficie del 14 % (pocos) al 100 % (todos), con una curva
+  (potencia 0,8) que levanta los valores medios. Una línea que acierta toda
+  la clase es el verde pleno y vivo; el texto es siempre tinta (5,9:1 sobre
+  el verde pleno, 5,8:1 sobre el tomate pleno). En la vista de un alumno, una
+  línea bien o mal es el color pleno y "casi" es un tomate claro.
 - **Tintes de estado** (pantalla del alumno): cada estado es una pareja de
   fondo claro y texto oscuro, nunca el color saturado como texto.
   - Mal: fondo `status-wrong-soft` en líneas y avisos, `status-wrong-pill` en
@@ -606,8 +610,12 @@ contenido es del mundo de Codey: `VARIABLES`, `IF / ELSE`, `FOR I IN RANGE`,
 
 Cada línea de la solución, en JetBrains Mono, sobre un fondo cuya intensidad
 de tomate (fallos) o verde (aciertos) refleja cuántos alumnos la fallan o la
-aciertan. A la derecha, el porcentaje y una fila de mini personajes de los
-alumnos afectados.
+aciertan (del 14 % al color pleno; ver "Colors"). A la derecha, el porcentaje
+y una fila de mini personajes de los alumnos afectados (se ocultan en móvil
+para dejar sitio al código). La leyenda de la vista de clase es una escala
+(de claro a pleno) de cada color; la de un alumno, los dos colores plenos. Al
+cambiar un dato con el polling, el fondo pasa al nuevo tono en 700ms, sin
+parpadeo.
 
 ### Iconos
 

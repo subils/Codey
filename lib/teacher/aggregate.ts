@@ -24,9 +24,16 @@ import type {
 // Heat of one line
 // ---------------------------------------------------------------------------
 
-/** Lightest and strongest heat tint (DESIGN.md: 8 % to 70 %). */
-export const HEAT_MIN_MIX = 8;
-export const HEAT_MAX_MIX = 70;
+/**
+ * Lightest and strongest heat tint (DESIGN.md "Mapa de calor": 14 % to the
+ * full colour). A line everybody gets right is the full, vivid green; ink
+ * text keeps 4.5:1 or more on every step (5.9:1 on full green, 5.8:1 on full
+ * tomato).
+ */
+export const HEAT_MIN_MIX = 14;
+export const HEAT_MAX_MIX = 100;
+/** Below 1 it lifts the low and middle shares, so a third of the class already reads clearly. */
+const HEAT_CURVE = 0.8;
 
 export type HeatTone = "wrong" | "right" | "none";
 
@@ -43,10 +50,10 @@ export type ClassLineHeat = {
   tried: number;
 };
 
-/** Percentage (8–70) of heat colour mixed into the surface for a share. */
+/** Percentage (14–100) of heat colour mixed into the surface for a share. */
 export function heatMix(share: number): number {
   const clamped = Math.min(1, Math.max(0, share));
-  return Math.round(HEAT_MIN_MIX + clamped * (HEAT_MAX_MIX - HEAT_MIN_MIX));
+  return Math.round(HEAT_MIN_MIX + Math.pow(clamped, HEAT_CURVE) * (HEAT_MAX_MIX - HEAT_MIN_MIX));
 }
 
 /**
@@ -80,11 +87,11 @@ export function hardestLine(problem: HeatmapProblem): ClassLineHeat | null {
 export function studentLineHeat(status: HeatStatus | null): { tone: HeatTone; share: number } {
   switch (status) {
     case "wrong":
-      return { tone: "wrong", share: 0.75 };
+      return { tone: "wrong", share: 1 };
     case "partial":
-      return { tone: "wrong", share: 0.3 };
+      return { tone: "wrong", share: 0.35 };
     case "correct":
-      return { tone: "right", share: 0.45 };
+      return { tone: "right", share: 1 };
     default:
       return { tone: "none", share: 0 };
   }

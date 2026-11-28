@@ -320,6 +320,10 @@ derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
   tema y la recomendación de la IA (stay, advance o review), que el profe aplica
   o ignora.
 
+Mapa de calor: del 14 % del color al color pleno según la parte de la clase,
+así que una línea que acierta todo el mundo es verde vivo (texto en tinta,
+contraste ≥ 4,5:1).
+
 Movimiento: una curva y tres duraciones, alturas que se abren sin saltos,
 campos que crecen con el texto y panel de sesión que entra y sale
 deslizándose; todo se apaga con `prefers-reduced-motion` (detalle en
@@ -335,7 +339,7 @@ también en desarrollo. Para maquetar sin base de datos ni IA, pon
 clase de tests `SMOKE1` va siempre la última de la lista, para que el panel
 nunca se abra en ella durante una demo. La clase elegida en el desplegable se
 recuerda en ese navegador (`localStorage`), también al recargar. `lib/teacher/aggregate.ts` tiene las lecturas
-puras del mapa de calor (medias, vista de alumno, tema anterior, veredicto) y
+puras del mapa de calor (medias, escala de color, vista de alumno, tema anterior, veredicto) y
 sus tests: `npm test`.
 
 ## Pantalla del alumno (`/student`)
