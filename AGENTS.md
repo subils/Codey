@@ -1,9 +1,11 @@
 # AGENTS.md — reglas para cualquier agente de código en este repo
 
 Proyecto: **Codey**. HackEPS 2026, reto JetBrains "No code / Low code".
-Herramienta de práctica de **bucles en Python** con el profesor en el bucle. El
-alumno nunca escribe código desde cero (corrige, ordena, predice o rellena un
-hueco).
+Clase tipo Kahoot con el profe en el bucle: el profe elige tema (Variables,
+Condicionales, Bucles), la IA elige problemas de un banco, el alumno construye
+con bloques o explica código línea a línea, y se forma un mapa de calor de la
+clase. **Lee [`docs/PLAN.md`](docs/PLAN.md) antes de empezar cualquier tarea:
+es la fuente de verdad del alcance.**
 
 ## Directrices del reto (resumen de los PDF oficiales de JetBrains)
 
@@ -46,10 +48,11 @@ hueco).
    todas las tablas sin políticas.
 4. **Sin Supabase Auth ni NextAuth.** Alumno: código de clase + nombre → cookie
    httpOnly con su id. Profesor: `TEACHER_PIN` → cookie httpOnly.
-5. **Nunca se ejecuta código del alumno.** Corrección determinista
-   (salida, orden, hueco) y, solo en `fix_bug`, con IA.
-6. **`solution` nunca sale hacia el cliente** en endpoints de alumno. Las pistas
-   no revelan la solución.
+5. **Nunca se ejecuta código del alumno.** Lo evalúa la IA frente a la solución
+   del banco (atajo determinista y caché por hash cuando se puede).
+6. **`solution_lines` y `reference_explanations` nunca salen hacia el
+   cliente** en endpoints de alumno. Las pistas no revelan la solución y solo
+   aparecen tras 3 bloques incorrectos seguidos.
 7. **Nada de IA falsa.** Prohibido hardcodear respuestas haciéndolas pasar por IA.
 8. Toda respuesta de la API: `{ success, data, error }` con `ok()` / `fail()`
    de `lib/api-response.ts`. Toda entrada validada con Zod. Errores claros en
@@ -63,8 +66,9 @@ hueco).
 12. Commits con Conventional Commits. Sin `Co-Authored-By` de asistentes.
 13. La documentación (`README.md`, este fichero) se actualiza en el mismo commit
     que el cambio que la afecta.
-14. Alcance cerrado: un solo tema (bucles en Python). Nada fuera del alcance sin
-    preguntar al equipo.
+14. Alcance cerrado: el de `docs/PLAN.md` (3 temas, banco preparado, tipos
+    `blocks` y `explain`, sin RAG). Nada fuera del alcance sin preguntar al
+    equipo. Si algo no está claro, se pregunta en vez de suponer.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

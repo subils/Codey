@@ -1,24 +1,27 @@
-# Codey · Práctica de bucles en Python
+# Codey · Práctica de programación con el profe en el bucle
 
-HackEPS 2026 (Lleida), reto de JetBrains.
+HackEPS 2026 (Lleida), reto "No code / Low code" de JetBrains.
 
-Reto "No code / Low code". **La teoría la da el profesor en clase; esta
-app es la práctica.** El profesor sube sus apuntes, la IA genera ejercicios
-alineados con ellos (RAG), el profesor los revisa y publica, los alumnos los
-resuelven sin escribir código desde cero (`fix_bug`, `predict_output`,
-`parsons`, `fill_blank`), reciben pistas por niveles (nunca la solución) y la IA
-diagnostica sus malentendidos. El profesor ve en vivo los patrones de la clase
-y pide a la IA formas alternativas de reexplicar un concepto. **La IA propone,
-el profesor decide.**
+Clase tipo Kahoot, sin logins: **el profe elige el tema (Variables,
+Condicionales o Bucles), la IA elige problemas de un banco preparado, los
+alumnos los resuelven construyendo con bloques tipo Scratch (ven el Python a la
+vez) o explicando código línea a línea, y se forma en vivo un mapa de calor de
+la clase.** Si un alumno coloca 3 bloques incorrectos seguidos, la IA le da una
+pista, nunca la solución. La IA recomienda qué reforzar; **el profe decide** el
+tema de la próxima clase.
+
+El plan completo, con las decisiones y las fases, está en
+[`docs/PLAN.md`](docs/PLAN.md).
 
 ## Estado
 
 | Fase | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Vercel conectado · **falta proyecto Supabase** |
-| 2 | Esquema de BD + seed | pendiente |
+| 2 | Base de datos + banco de problemas (seed) | pendiente (bloqueada por Supabase) |
 | 3 | API | pendiente |
-| 4 | Páginas mínimas | pendiente |
+| 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | pendiente |
+| 5 | Diseño, demo y presentación | pendiente |
 
 ## Setup en 5 pasos
 
@@ -53,17 +56,19 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
   `cacheComponents` desactivado: sin trucos de caché.
 - **API = Route Handlers** en `app/api/**`. Respuesta siempre
   `{ success, data, error }` (`lib/api-response.ts`), entrada validada con Zod.
-- **Supabase solo como Postgres** (+ `pgvector` para el RAG). Acceso solo desde
+- **Supabase solo como Postgres.** Acceso solo desde
   el servidor con la service role (`lib/supabase/server.ts`, `server-only`).
   RLS activado sin políticas: la `anon key` no lee nada. Sin Supabase Auth.
 - **Sesiones sin login complejo:** cookie httpOnly con el id del alumno (código
   de clase + nombre) o del profesor (PIN).
 - **IA:** SDK `openai` con Structured Outputs (`zodResponseFormat`) vía
-  `generateStructured()` en `lib/openai.ts`; embeddings
-  `text-embedding-3-small` (1536 dim).
+  `generateStructured()` en `lib/openai.ts`. La IA elige problemas del banco,
+  evalúa bloques y explicaciones línea a línea, da pistas y recomienda. Sin RAG
+  ni embeddings.
+- **Bloques:** Blockly con generador de Python (fase 4).
 - **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime).
-- **El código del alumno nunca se ejecuta:** corrección determinista y, solo en
-  `fix_bug`, con IA.
+- **El código del alumno nunca se ejecuta:** lo evalúa la IA frente a la
+  solución del banco, con atajo determinista y caché por hash.
 - **Deploy:** proyecto Vercel `codey` conectado a GitHub (`subils/codey`), deploy automático en push a `main`. Variables ya cargadas: `OPENAI_API_KEY` (sensitive), `OPENAI_MODEL`, `TEACHER_PIN`.
 
 ## Estructura
@@ -77,6 +82,7 @@ lib/
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
+docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
 ```
 

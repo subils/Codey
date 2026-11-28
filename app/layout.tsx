@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Codey · Práctica de bucles en Python",
-  description: "Práctica guiada de bucles en Python con el profesor en el bucle.",
+  title: "Codey · Práctica de programación en clase",
+  description: "Variables, condicionales y bucles en Python con bloques, con el profe en el bucle.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
