@@ -2,6 +2,7 @@ import {
   evaluatedLines,
   evaluationCacheKey,
   fitsLines,
+  isSolvedContradiction,
   toBlockStatuses,
   type BlocksLineResult,
   type CatalogEntry,
@@ -10,7 +11,7 @@ import { evaluateBlocks } from "@/lib/ai/evaluate-blocks";
 import { generateHint } from "@/lib/ai/generate-hint";
 import { fail, ok } from "@/lib/api-response";
 import { EvaluationInput, HINT_STREAK_THRESHOLD, type EvaluationData } from "@/lib/contracts";
-import { loadCatalog, resolvePractice, updateMemory } from "@/lib/practice";
+import { alreadyDiagnosed, checkPracticeLimits, loadCatalog, resolvePractice, updateMemory } from "@/lib/practice";
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
 import { getSupabase } from "@/lib/supabase/server";
 
@@ -66,6 +67,10 @@ export async function POST(request: Request) {
       return ok<EvaluationData>({ blocks: [], solved: false, wrongStreak: progress.wrong_streak, hint: null });
     }
 
+    // Cost and abuse limits (per student per minute, global daily AI budget).
+    const limited = await checkPracticeLimits(student.id, "blocks");
+    if (limited) return limited;
+
     const catalog = await loadCatalog(problem.topic_id);
 
     // --- Evaluate: cache first, then exact/AI ------------------------------------
@@ -80,7 +85,9 @@ export async function POST(request: Request) {
 
     let result: BlocksLineResult;
     let source: "ai" | "exact" | "cache";
-    if (cached && fitsLines(cached.result, lines)) {
+    // A cached result is reused only if it fits these lines AND the current
+    // solution (the bank may have changed since it was stored).
+    if (cached && fitsLines(cached.result, lines) && cached.result.solutionLines.length === solutionLines.length) {
       result = cached.result;
       source = "cache";
     } else {
@@ -93,7 +100,9 @@ export async function POST(request: Request) {
       const { source: evaluationSource, ...lineResult } = evaluation;
       result = lineResult;
       source = evaluationSource;
-      if (source === "ai") {
+      // Contradictory results (all green but not solved) are not cached: the
+      // next attempt must be judged again, not served the same contradiction.
+      if (source === "ai" && !isSolvedContradiction(result)) {
         const { error } = await db
           .from("evaluation_cache")
           .upsert({ problem_id: problem.id, code_hash: codeHash, result }, { onConflict: "problem_id,code_hash" });
@@ -150,10 +159,6 @@ export async function POST(request: Request) {
       if (generated) {
         hint = generated.text;
         hintsShown += 1;
-        const { error } = await db
-          .from("hints")
-          .insert({ session_id: session.id, student_id: student.id, problem_id: problem.id, text: hint });
-        if (error) throw error;
       }
       // The streak restarts after a hint attempt (also when the guard
       // discarded it), so the AI is not called again on every block.
@@ -187,6 +192,11 @@ export async function POST(request: Request) {
         { onConflict: "session_id,student_id,problem_id" },
       ),
     ];
+    if (hint) {
+      // Stored with the rest, after the evaluation: no orphan hint if the
+      // function were cut short earlier.
+      writes.push(db.from("hints").insert({ ...progressKey, text: hint }));
+    }
     if (result.misconception) {
       writes.push(
         db.from("diagnoses").insert({
@@ -203,9 +213,14 @@ export async function POST(request: Request) {
     // Solving lowers the targeted misconceptions only the FIRST time, so
     // re-sending a solved answer does not mark them resolved without new evidence.
     const firstSolve = result.solved && !progress.solved;
+    // The same misconception on the same problem and session counts as
+    // evidence once, not once per block.
+    const repeated = result.misconception
+      ? await alreadyDiagnosed(progressKey, result.misconception.code, evaluationRow.id)
+      : false;
     await updateMemory(
       student.id,
-      { misconception: result.misconception, solved: firstSolve },
+      { misconception: result.misconception, solved: firstSolve, repeated },
       problem.target_misconceptions,
       now,
     );

@@ -141,7 +141,8 @@ export function buildBlocksPrompt(
     "",
     "## Student program (index: line)",
     "<student_program>",
-    numbered(lines.map((line) => line.text)),
+    // Student text cannot open or close prompt tags.
+    numbered(lines.map((line) => line.text.replace(/</g, "‹").replace(/>/g, "›"))),
     "</student_program>",
     "",
     "## Misconception catalog",

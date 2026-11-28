@@ -82,6 +82,69 @@ export async function resolvePractice(problemId: string): Promise<Resolved> {
   };
 }
 
+/*
+ * Cost and abuse limits (no schema change: counts existing rows).
+ * Blockly debounces at ~1.2 s, so a student dragging non-stop stays under
+ * ~50 evaluations a minute; explanations are submitted by hand.
+ */
+export const LIMITS = {
+  evaluationsPerMinute: 40,
+  explanationsPerMinute: 8,
+  /** Global cap of AI-judged answers per UTC day (protects the OpenAI key). */
+  aiAnswersPerDay: 4000,
+} as const;
+
+/** 429 / 503 response when a limit is hit, otherwise null. */
+export async function checkPracticeLimits(studentId: string, kind: "blocks" | "explain") {
+  const db = getSupabase();
+  const minuteAgo = new Date(Date.now() - 60_000).toISOString();
+  const dayStart = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z").toISOString();
+
+  let perStudent = db
+    .from("evaluations")
+    .select("id", { count: "exact", head: true })
+    .eq("student_id", studentId)
+    .gte("created_at", minuteAgo);
+  if (kind === "explain") perStudent = perStudent.not("answer->explanations", "is", null);
+
+  const [{ count: recent, error: recentError }, { count: today, error: todayError }] = await Promise.all([
+    perStudent,
+    db.from("evaluations").select("id", { count: "exact", head: true }).eq("source", "ai").gte("created_at", dayStart),
+  ]);
+  if (recentError) throw recentError;
+  if (todayError) throw todayError;
+
+  const limit = kind === "explain" ? LIMITS.explanationsPerMinute : LIMITS.evaluationsPerMinute;
+  if ((recent ?? 0) >= limit) return fail("You are going very fast. Wait a few seconds and try again.", 429);
+  if ((today ?? 0) >= LIMITS.aiAnswersPerDay) {
+    console.error("[practice] daily AI budget reached");
+    return fail("Codey has reached today's AI limit. Ask your teacher.", 503);
+  }
+  return null;
+}
+
+/**
+ * True if this student already had this misconception diagnosed on this
+ * problem in this session before the evaluation just stored (so the memory
+ * does not count the same evidence once per block).
+ */
+export async function alreadyDiagnosed(
+  key: PracticeContext["key"],
+  code: string,
+  currentEvaluationId: string,
+): Promise<boolean> {
+  const { count, error } = await getSupabase()
+    .from("diagnoses")
+    .select("id, evaluations!inner(session_id, problem_id)", { count: "exact", head: true })
+    .eq("student_id", key.student_id)
+    .eq("misconception_code", code)
+    .eq("evaluations.session_id", key.session_id)
+    .eq("evaluations.problem_id", key.problem_id)
+    .neq("evaluation_id", currentEvaluationId);
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}
+
 /** Misconception catalog of a topic (what the AI may diagnose). */
 export async function loadCatalog(topicId: string): Promise<CatalogEntry[]> {
   const { data, error } = await getSupabase()
@@ -107,13 +170,15 @@ type MemoryRow = { misconception_code: string; confidence: number; evidence_coun
 
 /**
  * Student memory (student_misconceptions):
- * - a diagnosed misconception gains evidence and confidence, unresolved;
+ * - a diagnosed misconception gains evidence and confidence, unresolved —
+ *   once per problem and session (`repeated` = already diagnosed there: only
+ *   reopens it if it had been resolved);
  * - solving a problem lowers the misconceptions it targets; below 0.3 they
  *   count as resolved (docs/PLAN.md, phase 3).
  */
 export async function updateMemory(
   studentId: string,
-  outcome: { misconception: { code: string; confidence: number } | null; solved: boolean },
+  outcome: { misconception: { code: string; confidence: number } | null; solved: boolean; repeated?: boolean },
   targets: readonly string[],
   now: string,
 ): Promise<void> {
@@ -133,7 +198,12 @@ export async function updateMemory(
   const existing = new Map(rows.map((r) => [r.misconception_code, r]));
 
   const upserts: Record<string, unknown>[] = [];
-  if (outcome.misconception) {
+  if (outcome.misconception && outcome.repeated) {
+    const old = existing.get(outcome.misconception.code);
+    if (old?.resolved) {
+      upserts.push({ ...old, student_id: studentId, resolved: false, updated_at: now });
+    }
+  } else if (outcome.misconception) {
     const { code, confidence } = outcome.misconception;
     const old = existing.get(code);
     upserts.push({

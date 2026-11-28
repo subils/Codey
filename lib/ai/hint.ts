@@ -96,7 +96,9 @@ export function buildHintPrompt(input: HintInput, retry: RetryReason | null = nu
     "## Student program — index: line [status]",
     "<student_program>",
     ...input.lines.map(
-      (line, i) => `${i}: ${flat(line.text)} [${BLOCK_STATUS_TEXT[evaluation.studentLines[i]]}]`,
+      // Student text cannot open or close prompt tags.
+      (line, i) =>
+        `${i}: ${flat(line.text).replace(/</g, "‹").replace(/>/g, "›")} [${BLOCK_STATUS_TEXT[evaluation.studentLines[i]]}]`,
     ),
     "</student_program>",
     "",

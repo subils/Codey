@@ -37,6 +37,8 @@ export async function recommend(input: RecommendationInput): Promise<Recommendat
     const { system, user } = buildRecommendationPrompt(input, lastError?.message ?? null);
     const output = await generateStructured(schema, system, user, {
       schemaName: "recommendation",
+      // Bigger prompt (whole class + bank): ~10 s typical, 2 × 25 s fits 60 s.
+      timeoutMs: 25_000,
     });
     try {
       return parseRecommendation(output, input);

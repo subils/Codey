@@ -181,6 +181,9 @@ const problemRows = banks.flatMap((b) =>
 );
 push(`-- Problem bank\ninsert into public.problems (id, topic_id, type, title, statement, difficulty, target_misconceptions, position, solution_lines, code_lines, reference_explanations) values\n${values(problemRows)}\non conflict (id) do update set topic_id = excluded.topic_id, type = excluded.type, title = excluded.title, statement = excluded.statement, difficulty = excluded.difficulty, target_misconceptions = excluded.target_misconceptions, position = excluded.position, solution_lines = excluded.solution_lines, code_lines = excluded.code_lines, reference_explanations = excluded.reference_explanations;\n`);
 
+// Cached AI verdicts belong to the previous version of the bank.
+push(`-- Evaluation cache is tied to the bank version: clear it on every seed\ndelete from public.evaluation_cache;\n`);
+
 // Demo class
 push(`-- Demo class (cascade deletes its sessions, students and all their data)
 delete from public.classes where join_code = 'DEMO01';

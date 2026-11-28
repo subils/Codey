@@ -20,7 +20,7 @@ El plan completo, con las decisiones y las fases, está en
 | --- | --- | --- |
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Supabase `codey` (eu-west-1) con la migración aplicada · `/api/health` en verde en local y producción |
 | 2 | Base de datos + banco de problemas (seed) | ✅ hecho · migración y seed aplicados en Supabase (`DEMO01`, 25 alumnos simulados) |
-| 3 | API | pendiente |
+| 3 | API | alumno ✅ (join, session, evaluations, explanations) · recomendaciones ✅ · resto del profe: Alex |
 | 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | pendiente |
 | 5 | Diseño, demo y presentación | pendiente |
 
@@ -117,6 +117,7 @@ scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con 
 scripts/smoke.ts        npm run smoke → test de humo del lado del alumno contra la API (clase SMOKE1)
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
+  migrations/0002_hardening.sql  revoca permisos de anon/authenticated (pendiente de aplicar)
   seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
@@ -220,6 +221,53 @@ Comprueba ids únicas con el prefijo del tema, sangría de 4 espacios, que cada
 explicación corresponda a una línea de código y que los malentendidos citados
 existan en el catálogo del tema. Avisa si no hay 4 problemas de bloques, 2 de
 explicar y unos 6 malentendidos por tema.
+
+## Seguridad y límites
+
+Revisión de seguridad del backend hecha el 28/11/2026. Cambios aplicados:
+
+- **Cookies firmadas con propósito y fecha.** El formato es
+  `<propósito>.<valor>.<emitida>.<firma>`. Una cookie de profe no sirve como
+  de alumno, la caducidad se comprueba en el servidor y el id de alumno tiene
+  que ser un UUID. `SESSION_SECRET` necesita 32 caracteres o más. Con el
+  cambio de formato, las cookies antiguas dejan de valer y hay que volver a
+  entrar.
+- **PIN del profe:** se compara con HMAC, sin filtrar su longitud por el
+  tiempo de respuesta. Tras 8 fallos en 10 minutos desde la misma IP, 429. Es
+  un freno de mejor esfuerzo por instancia; un PIN más largo sería lo ideal.
+- **Coste de IA** (`lib/practice.ts`, `LIMITS`):
+  - 40 evaluaciones de bloques y 8 de explicaciones por alumno y minuto;
+  - 4.000 respuestas juzgadas por IA al día en total; después, 503;
+  - 40 altas por clase y minuto en `/api/join`.
+- **Solo JSON:** las rutas exigen `Content-Type: application/json`, así que un
+  formulario de otra web no puede unir a nadie a una clase.
+- **Prompts endurecidos:**
+  - el texto del alumno no puede abrir ni cerrar etiquetas (`<` y `>` se
+    escapan);
+  - el prompt de explicaciones dice que ese texto son datos, no órdenes;
+  - la guarda que impide repetir la explicación de referencia revisa todas
+    las líneas, también las valoradas "correct";
+  - la guarda de pistas normaliza Unicode (NFKC).
+- **Caché de evaluaciones:**
+  - no guarda resultados contradictorios ("todo verde pero no resuelto");
+  - solo se reutiliza si coincide con la solución actual;
+  - el seed la vacía.
+- **Memoria:** el mismo malentendido en el mismo problema y sesión cuenta como
+  evidencia una sola vez.
+- **Tiempos de IA:** 15 s por llamada, sin reintentos ocultos del SDK; 25 s
+  en las recomendaciones. Así el peor caso cabe en `maxDuration = 60`. La
+  pista se guarda después de la evaluación.
+- **Migración `0002_hardening.sql`:** quita a `anon` y `authenticated` los
+  permisos por defecto (defensa en profundidad, además de RLS). **Pendiente de
+  aplicar**: hay que ejecutarla en el SQL Editor.
+
+Pendiente, documentado:
+
+- las peticiones solapadas de un mismo alumno pueden pisar la racha y el mapa
+  de calor (haría falta un `seq` y upserts condicionales en SQL);
+- validar en el servidor que cada línea sigue la gramática de los bloques;
+- el repo es **privado**: el banco incluye las soluciones y no debe hacerse
+  público.
 
 ## Contratos de la API
 
@@ -493,6 +541,6 @@ Requiere que la base de datos tenga el seed con `SMOKE1` aplicado.
 - `200 { db: "ok", schema: "ok" }`: conexión y tablas listas.
 - `200 { db: "ok", schema: "pending" }`: conecta, pero aún no se ha ejecutado
   la migración de la fase 2.
-- `500 "Falta configuración del servidor."`: falta alguna variable (el nombre
+- `500 "Server configuration is missing."`: falta alguna variable (el nombre
   sale en el log del servidor, no en la respuesta).
 - `503`: Supabase no responde o la clave es incorrecta.
