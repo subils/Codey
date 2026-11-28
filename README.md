@@ -20,9 +20,9 @@ El plan completo, con las decisiones y las fases, está en
 | --- | --- | --- |
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Supabase `codey` (eu-west-1) con la migración aplicada · `/api/health` en verde en local y producción |
 | 2 | Base de datos + banco de problemas (seed) | ✅ hecho · migración y seed aplicados en Supabase (`DEMO01`, 25 alumnos simulados) |
-| 3 | API | ✅ alumno (join, session, evaluations, explanations) · profe (topics, classes, sessions, heatmap, close, recomendaciones) |
+| 3 | API | ✅ alumno (join, session, evaluations, explanations) · profe (topics, classes, sessions, heatmap, close, cambio de tema, pistas a la clase, recomendaciones) |
 | 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | ✅ `/student` (entrar, esperar, ficha con bloques y explicar) · ✅ `/teacher` (login, Students, problema, Topics, Overall performance) |
-| 5 | Diseño, demo y presentación | pendiente |
+| 5 | Diseño, demo y presentación | landing ✅ (hero, secciones, entrar a clase desde el hero) · demo y presentación: pendiente |
 
 ## Setup en 5 pasos
 
@@ -30,8 +30,9 @@ El plan completo, con las decisiones y las fases, está en
    (Node 20+).
 2. **Supabase:** crea un proyecto en <https://supabase.com>. En *Project
    Settings → API* copia la URL y la clave `service_role` (o la nueva clave
-   secreta `sb_secret_…`). Ejecuta `supabase/migrations/0001_init.sql` en el
-   SQL Editor y después `supabase/seed.sql`.
+   secreta `sb_secret_…`). Ejecuta en orden las migraciones de
+   `supabase/migrations/` (`0001_init.sql`, `0002_hardening.sql`,
+   `0003_class_hints.sql`) en el SQL Editor y después `supabase/seed.sql`.
 3. **Variables:** `cp .env.example .env.local` y rellena los valores (ver tabla).
    `.env.local` está en `.gitignore`: nunca se sube.
 4. **Arrancar:** `npm run dev` y abre <http://localhost:3000/api/health>. Debe
@@ -71,7 +72,10 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 - **Bloques:** Blockly 13 con el motor de `lib/blockly` (bloques, generador
   idéntico al banco, variables cerradas). La pantalla del alumno lo carga solo
   en la hoja de bloques, con `next/dynamic` y `ssr: false`.
-- **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime).
+- **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime). La
+  pantalla del alumno refresca su sesión cada 10 s (sesión cerrada, cambio de
+  tema, pistas del profe).
+- **Smooth scroll** (Lenis) en todas las páginas: `components/smooth-scroll.tsx`.
 - **El código del alumno nunca se ejecuta:** lo evalúa la IA frente a la
   solución del banco, con atajo determinista y caché por hash.
 - **Región:** las funciones corren en Dublín (`dub1`, `vercel.json`), junto a
@@ -91,20 +95,25 @@ app/
   api/teacher/login     POST /api/teacher/login (profe)
   api/topics            GET /api/topics (profe)
   api/classes           GET y POST /api/classes (profe)
-  api/sessions          POST /api/sessions (profe, IA), [id]/close y [id]/heatmap
+  api/sessions          POST /api/sessions (profe, IA) y, por sesión: close, heatmap, topic (IA),
+                        class-hints, class-hints/draft (IA) y recommendations (IA)
+  api/recommendations   PATCH /api/recommendations/[id]: la decisión del profe
   teacher/login         /teacher/login: PIN del profe
-  teacher/(dashboard)   pantallas del profe (Alex, EN CURSO): Students, Topics, Overall performance
+  teacher/(dashboard)   pantallas del profe: Students, problema, Topics, Overall performance
   student/page.tsx      /student: entrar, esperar y la ficha de la sesión (alumno)
-  layout.tsx, page.tsx
+  layout.tsx, page.tsx  layout raíz (fuentes, smooth scroll) y la landing
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
-components/teacher/     pantallas y piezas de la vista del profe (mapa de calor, personajes de estado…)
-components/student/     pantalla del alumno: ficha, hoja de bloques, panel de Python, hoja de explicar, personajes e iconos
-lib/student/
-  api.ts                llamadas del alumno a la API (fetch no-store, errores tipados, fixtures solo en desarrollo)
-  blockly-shared.ts     tipos y constantes del motor que necesitan las pantallas sin cargar Blockly
-  preview.ts            vista previa de desarrollo con fixtures (/student?preview=…)
+components/
+  landing/              landing: navbar, hero, caja para entrar a clase, secciones y footer
+  teacher/              pantallas y piezas de la vista del profe (mapa de calor, personajes de estado…)
+  student/              pantalla del alumno: ficha, hoja de bloques, panel de Python, hoja de explicar
+  brand/                isotipo y logo
+  smooth-scroll.tsx     Lenis en todas las páginas
 public/blockly-media/   sprites de Blockly copiados de node_modules (sin peticiones externas)
 lib/
+  student/api.ts        llamadas del alumno a la API (fetch no-store, errores tipados, fixtures solo en desarrollo)
+  student/blockly-shared.ts  tipos y constantes del motor que necesitan las pantallas sin cargar Blockly
+  student/preview.ts    vista previa de desarrollo con fixtures (/student?preview=…)
   ai/normalize.ts       normalizes Python programs: exact shortcut and cache hash
   ai/guard.ts           anti-solution guard: rejects hints that reveal the solution
   ai/blocks-evaluation.ts  blocks evaluation without I/O: schema, prompt, validation, student view
@@ -117,29 +126,31 @@ lib/
   ai/recommend.ts      recommend(): reading of the class and options with reasons for the teacher (one retry)
   ai/explanation-evaluation.ts  explain-code evaluation without I/O: schema, prompt, validation, reference guard, student view
   ai/evaluate-explanations.ts   evaluateExplanations(): rates each explained line with feedback (one retry)
+  ai/class-hint.ts      class-wide hint draft without I/O: prompt (where the class fails) and anti-solution check
+  ai/generate-class-hint.ts  generateClassHintDraft(): one draft for the teacher; if it leaks, regenerated once; then none
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
   practice.ts           lógica común de evaluations/explanations (contexto, catálogo, memoria)
   heatmap.ts            buildHeatmapData(): HeatmapData de una sesión (sin IA)
-  teacher/sessions.ts   consultas comunes de las sesiones del profe (entrada de selectProblems, SessionSummary)
+  teacher/sessions.ts   consultas comunes de las sesiones del profe (entrada de selectProblems, SessionSummary, estado de la sesión)
   teacher/topic-switch.ts  reglas puras del cambio de tema sin cerrar la sesión
   blockly/              motor de Blockly: bloques, generador, paleta, estados
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
-  teacher/*.ts(x)       pantallas del profe (Alex): provider + polling, aggregate.ts (funciones puras y tests)
+  teacher/*.ts(x)       datos de las pantallas del profe: provider + polling, aggregate.ts (funciones puras y tests)
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
 scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
 scripts/test-topic-switch.ts  npm run test:topic-switch → prueba lib/teacher/topic-switch.ts
 scripts/db-sql.ts       npm run db:seed / db:sql → ejecuta SQL con psql (SUPABASE_DB_URL)
-scripts/smoke.ts        npm run smoke → test de humo del lado del alumno contra la API (clase SMOKE1)
+scripts/smoke.ts        npm run smoke → test de humo de la API, alumno y profe (clase SMOKE1)
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
   migrations/0002_hardening.sql  revoca permisos de anon/authenticated (aplicada)
-  migrations/0003_class_hints.sql  pistas del profe a toda la clase (pendiente de revisión, sin aplicar)
+  migrations/0003_class_hints.sql  pistas del profe a toda la clase (aplicada)
   seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
@@ -157,9 +168,9 @@ vercel.json             región de las funciones (dub1, junto a Supabase)
 
 1. `npm run db:seed`: deja `DEMO01` como recién cargada (25 alumnos
    simulados, sesión de Bucles activa) y vacía `SMOKE1` y la caché.
-2. `SMOKE_BASE_URL=https://codey-alpha.vercel.app npm run smoke`: 17
-   comprobaciones de punta a punta contra producción. Tienen que salir todas
-   en verde.
+2. `SMOKE_BASE_URL=https://codey-alpha.vercel.app SMOKE_TEACHER_PIN=… npm run smoke`:
+   26 comprobaciones de punta a punta contra producción (17 del alumno y 9 del
+   profe). Tienen que salir todas en verde.
 3. `https://codey-alpha.vercel.app/api/health` → `db: "ok", schema: "ok"`.
 4. Los alumnos entran con el código **`DEMO01`** y un nombre que no sea el de
    un alumno simulado (si lo es, la app pide añadir la inicial del apellido).
@@ -171,7 +182,8 @@ vercel.json             región de las funciones (dub1, junto a Supabase)
 ## Integración continua
 
 `.github/workflows/ci.yml` se ejecuta en cada PR y en cada push a `main`:
-lint, tipos, `bank:check`, `test:blockly` y `build`, sin secretos. Antes de
+lint, tipos, `bank:check`, `test:blockly`, `npm test` (lecturas del mapa de
+calor del profe), `test:topic-switch` y `build`, sin secretos. Antes de
 pedir la revisión de una PR, que esté en verde.
 
 ## Diseño
@@ -223,8 +235,8 @@ Topics tardaba unos 6 s y la del footer unos 5 s; ahora, de 0,2 a 0,3 s, como el
 hero. Si se edita `painted-field.tsx`, `topics-palettes.ts`, `footer-cluster.tsx`
 o los fondos del propio script, hay que volver a ejecutarlo.
 
-`/` es el hero de
-`design/inspo/06` (de momento, solo el hero) en una tarjeta redondeada con margen
+`/` abre con el hero de
+`design/inspo/06` en una tarjeta redondeada con margen
 blanco, y la navbar es una réplica de catalis-temlis.webflow.io: muesca blanca
 fija con esquinas invertidas, entrada escalonada, botón con texto que rueda y
 menú hamburguesa por debajo de 992px. El fondo `public/landing/hero-landscape.jpg`
@@ -252,15 +264,16 @@ la misma configuración que Faktu) se monta en `app/layout.tsx`. Convierte los
 enlaces `#id`/`/#id` en un scroll animado, y el logo en `/` vuelve arriba. El
 hueco para la navbar sale del `scroll-padding-top` de `<html>`, que Lenis ya
 resta, así que no hay que poner `scroll-mt` en las secciones. Lo que tiene
-scroll propio queda fuera: el workspace de Blockly y todo lo que esté dentro
-de `[data-lenis-prevent]`. Con `prefers-reduced-motion` no se activa. En `wk`
+scroll propio queda fuera: cualquier contenedor que todavía pueda moverse
+(`allowNestedScroll`, como la ficha del alumno con su `scroll-snap`), el
+workspace de Blockly y todo lo que esté dentro de `[data-lenis-prevent]`. Con `prefers-reduced-motion` no se activa. En `wk`
 no corre `requestAnimationFrame`; para probarlo, carga antes un shim con
 `wk init "requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16)" open …`.
 
 ## Teacher view · screens
 
-Pantallas del profe (dueño: Alex, en curso). Las rutas de la API son de
-David y van en su propia sección, "Teacher view · API".
+Pantallas del profe (dueño: Alex). Las rutas de la API van en su propia
+sección, "Teacher view · API".
 
 `/teacher/login` pide el PIN. El layout `app/teacher/(dashboard)` es la guarda:
 sin la cookie del profe, vuelve al login. La composición sigue la referencia
@@ -284,10 +297,12 @@ derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
 Datos: `lib/teacher/teacher-data-provider.tsx` pide `GET /api/sessions/[id]/heatmap`
 cada 3 s una sola vez para todas las pantallas (sin caché, se pausa con la
 pestaña oculta y conserva el último dato si falla una petición). Es el **único
-sitio** que elige entre datos de ejemplo y la API: en desarrollo usa los
-fixtures (aviso "Sample data" en la barra lateral) hasta que las rutas de David
-estén en `main`; con `NEXT_PUBLIC_TEACHER_DATA=api` usa la API real. En
-producción siempre usa la API. `lib/teacher/aggregate.ts` tiene las lecturas
+sitio** que elige entre datos de ejemplo y la API: siempre usa la API real,
+también en desarrollo. Para maquetar sin base de datos ni IA, pon
+`NEXT_PUBLIC_TEACHER_DATA=sample` en `.env.local` (clase sintética, aviso
+"Sample data" en la barra lateral); en producción esa opción no existe. La
+clase de tests `SMOKE1` va siempre la última de la lista, para que el panel
+nunca se abra en ella durante una demo. `lib/teacher/aggregate.ts` tiene las lecturas
 puras del mapa de calor (medias, vista de alumno, tema anterior, veredicto) y
 sus tests: `npm test`.
 
@@ -468,8 +483,10 @@ Cambios de la vista del profe (28/11/2026), que se apartan de `docs/PLAN.md`:
 - **Pistas a toda la clase:** `POST /api/sessions/[id]/class-hints/draft`
   (borrador de la IA, no se guarda) y `POST /api/sessions/[id]/class-hints`
   (el profe la envía). Las dos pasan la guarda anti-solución. El alumno las
-  recibe en `classHints` de cada problema, opcional hasta que exista la
-  migración de pistas a la clase (`0003`).
+  recibe en `classHints` de cada problema.
+- **El alumno sigue al tema actual:** `GET /api/student/session` solo devuelve
+  los problemas del tema actual de la sesión; al cambiar de tema, la ficha
+  cambia en el siguiente refresco (10 s).
 
 ## Sesiones sin login
 
@@ -492,7 +509,7 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 | --- | --- |
 | `POST /api/teacher/login` | Valida el PIN en tiempo constante, añade un pequeño retardo si falla y pone la cookie del profe. |
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
-| `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con sus problemas y su progreso. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
+| `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con los problemas del tema actual, su progreso y las pistas que el profe mandó a la clase. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
 | `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
 | `POST /api/sessions/[id]/recommendations` | (Profe) La IA lee la clase (mapa de calor + memoria de toda la clase) y propone qué reforzar, ejercicios del banco y temas siguientes, cada uno con su porqué. Cada llamada guarda una recomendación nueva. |
 | `PATCH /api/recommendations/[id]` | (Profe) La decisión del profe: `{ chosenTopicId }`, cualquier tema, no solo los propuestos. |
@@ -574,12 +591,11 @@ IA. Incluye:
 - el tema de cada problema (`topicId`) y todos los alumnos de la clase con su
   estado de `deriveStudentState()` y el último estado de cada línea (para la
   vista del profe);
-- `classHints` vacío hasta que exista la tabla de pistas a la clase (la
-  migración de David; `0002` ya la usa `0002_hardening.sql`, así que irá en
-  `0003`).
+- `classHints`: las pistas que el profe mandó a la clase en la sesión, la más
+  reciente primero (tabla `class_hints`, migración `0003`).
 
-Lo usan las recomendaciones. La ruta `GET /api/sessions/[id]/heatmap` (de
-David) puede llamarlo directamente. Con `DEMO01` refleja los patrones del seed:
+Lo usan las recomendaciones, el borrador de pista a la clase y
+`GET /api/sessions/[id]/heatmap`. Con `DEMO01` refleja los patrones del seed:
 la línea del `range` fallada por 12 de 25, 3 alumnos encallados y 5
 adelantados.
 
@@ -597,8 +613,8 @@ Probadas contra `DEMO01`:
 
 ## Teacher view · API
 
-Rutas del profe (dueño: David; las pantallas son de Alex, en su propia
-sección). Todas empiezan con `requireTeacher()` (401 sin cookie de profe),
+Rutas del profe (David hizo las de clases, temas y sesiones; subils, el cambio
+de tema y las pistas a la clase sobre su lógica y su migración). Todas empiezan con `requireTeacher()` (401 sin cookie de profe),
 validan con los esquemas de `lib/contracts.ts` y devuelven su tipo exacto.
 
 | Ruta | Qué hace |
@@ -606,30 +622,16 @@ validan con los esquemas de `lib/contracts.ts` y devuelven su tipo exacto.
 | `GET /api/topics` | Los 3 temas ordenados por `position` (`TopicsData`). |
 | `GET /api/classes` | Cada clase con su número de alumnos y su sesión activa, si la hay (`ClassesData`), para elegir clase o volver a una sesión en marcha como la de DEMO01. Tres consultas en paralelo, sin una por clase. |
 | `POST /api/classes` `{ name }` | Crea la clase con un código de 6 caracteres sin `0/O` ni `1/I` (se lee en voz alta y desde el proyector). Si el código ya existe, reintenta con otro (hasta 5 veces). Responde 201 con `CreateClassData`. |
-
 | `POST /api/sessions` `{ classId, topicId }` | Abre la sesión: `selectProblems()` elige 3–5 problemas del banco del tema con la memoria de la clase. 409 si la clase ya tiene una sesión activa (se comprueba antes de llamar a la IA). La IA va antes de cualquier escritura; si falla al guardar los problemas, se borra la sesión. Responde 201 con `SessionSummary`. |
 | `POST /api/sessions/[id]/close` | Cierra la sesión. Idempotente: cerrar una sesión ya cerrada devuelve lo mismo (un doble clic no da error). |
 | `GET /api/sessions/[id]/heatmap` | `HeatmapData` de la sesión con `buildHeatmapData()` de `lib/heatmap.ts`, el mismo que usan las recomendaciones. Sin IA; lo consulta el panel cada 3 s. |
+| `POST /api/sessions/[id]/topic` `{ topicId }` | Cambia de tema **sin cerrar la sesión**, con las reglas puras de `lib/teacher/topic-switch.ts` (`npm run test:topic-switch`): mismo tema → nada; tema que ya tiene problemas en la sesión → solo `topic_id`, sin IA; tema nuevo → `selectProblems()` elige y los problemas van detrás de los que ya hay. La IA va antes de cualquier escritura: si falla, no cambia nada. 409 con la sesión cerrada. |
+| `POST /api/sessions/[id]/class-hints/draft` `{ problemId }` | La IA redacta **una** pista para toda la clase a partir de las líneas que más falla y de sus malentendidos (`lib/ai/class-hint.ts`). No se guarda ni se envía: es el punto de partida que el profe edita. Pasa la guarda anti-solución (líneas y fragmentos de lo que la clase falla; en explicar, que no copie la explicación de referencia) con un reintento; si vuelve a fallar, 502 y el profe la escribe. |
+| `POST /api/sessions/[id]/class-hints` `{ problemId, text, source }` | El profe envía la pista a todos los alumnos de la sesión (tabla `class_hints`). 400 si contiene una línea de la solución que no esté ya en el enunciado. Responde 201 con `ClassHint`. |
 
 Las consultas comunes (entrada de `selectProblems`, guardar los problemas,
-leer el `SessionSummary`) están en `lib/teacher/sessions.ts`, para que el
-cambio de tema las reutilice.
-
-**Preparado, a la espera de los contratos de la fase 0:**
-
-- `lib/teacher/topic-switch.ts`: reglas puras del cambio de tema sin cerrar la
-  sesión, como dice el contrato `ChangeTopicInput`: mismo tema → no cambia
-  nada; tema que ya tiene problemas en la sesión → solo cambia el tema, sin
-  IA; tema nuevo → la IA elige y los problemas van detrás de los que ya hay,
-  sin repetir. Solo con la sesión activa. `npm run test:topic-switch`. Falta
-  la ruta `POST /api/sessions/[id]/topic` (contratos en la PR #13).
-- `supabase/migrations/0003_class_hints.sql`: tabla de pistas a toda la clase,
-  limitada a problemas de la sesión, hasta 400 caracteres y con `source`
-  (`ai` o `teacher`), como `lib/contracts.ts`.
-  **Sin aplicar** hasta que la revise subils.
-
-Pendiente de los contratos: el borrador de pista con IA, el envío de la pista
-y `classHints` en la ruta del alumno (con el OK de subils).
+leer el `SessionSummary` y el estado de la sesión) están en
+`lib/teacher/sessions.ts`.
 
 ## Motor de Blockly
 
@@ -715,14 +717,12 @@ Bucles (`loops-sum-to-n`, `loops-factorial` y `loops-explain-accumulator`).
 Es **solo para tests automáticos**: así los alumnos de prueba nunca aparecen en
 el panel de `DEMO01` durante una demo.
 
-Los resultados de los ejercicios de explicar usan una forma provisional
-(`{ lines: [{ index, rating }] }`) hasta que exista el endpoint de
-explicaciones.
+Los resultados sembrados de los ejercicios de explicar usan una forma reducida
+(`{ lines: [{ index, rating }] }`), sin el texto del feedback.
 
 ## Test de humo
 
-`npm run smoke` (`scripts/smoke.ts`) recorre el lado del alumno de punta a
-punta hablando **solo con la API pública** (fetch y un pequeño tarro de
+`npm run smoke` (`scripts/smoke.ts`) recorre la API de punta a punta hablando **solo con la API pública** (fetch y un pequeño tarro de
 cookies): nunca con Supabase ni leyendo `.env.local`. Siempre entra en la clase
 **`SMOKE1`** con un nombre único por ejecución (`Smoke <fecha ISO>`), nunca en
 `DEMO01`, para que los alumnos de prueba no salgan en el panel de la demo.
@@ -750,10 +750,18 @@ falla alguno):
 6. `POST /api/explanations`: todo en blanco da el feedback fijo sin IA; un
    número de líneas incorrecto, 400; unas explicaciones buenas se puntúan
    línea a línea (si la IA no lo da por resuelto, es un aviso, no un fallo).
+7. **Profe** (solo con `SMOKE_TEACHER_PIN`): login con cookie; `GET /api/topics`
+   con los 3 temas; `GET /api/classes` con `SMOKE1` y su sesión activa; el
+   mapa de calor con el alumno de esta ejecución; una pista con una línea de
+   la solución da 400; el borrador de la IA no contiene la solución; enviar la
+   pista da 201 y el alumno la ve en su problema; cambiar a Condicionales
+   mueve la ficha del alumno a ese tema, y volver a Bucles no llama a la IA y
+   recupera sus 3 problemas.
 
 Ninguna respuesta de evaluaciones o explicaciones puede contener líneas de la
 solución, explicaciones de referencia ni claves `reasoning`/`misconception`.
-Hace **2 llamadas a la IA** por ejecución: la suma errónea lleva un `print`
+Hace **2 llamadas a la IA** por ejecución (4 con el profe: el borrador y, la
+primera vez que `SMOKE1` pasa por Condicionales, la elección de problemas): la suma errónea lleva un `print`
 con la marca de la ejecución para que la primera llamada nunca salga de la
 caché compartida. Cada ejecución deja un alumno nuevo en `SMOKE1`; volver a
 ejecutar el seed los borra.
@@ -762,6 +770,7 @@ ejecutar el seed los borra.
 npm run dev            # en otra terminal
 npm run smoke          # contra http://localhost:3000
 SMOKE_BASE_URL=https://codey-alpha.vercel.app npm run smoke   # contra producción
+SMOKE_TEACHER_PIN=… npm run smoke                              # también el lado del profe
 ```
 
 Requiere que la base de datos tenga el seed con `SMOKE1` aplicado.

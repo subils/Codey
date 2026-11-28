@@ -19,6 +19,8 @@ type ActiveSessionRow = { id: string; class_id: string; topic_id: TopicId; creat
 const JOIN_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const JOIN_CODE_LENGTH = 6;
 const MAX_JOIN_CODE_ATTEMPTS = 5;
+/** Class seeded for the smoke test (scripts/build-seed.ts). */
+const TEST_CLASS_CODE = "SMOKE1";
 
 function newJoinCode(): string {
   let code = "";
@@ -64,8 +66,14 @@ export async function GET() {
     // At most one active session per class (unique index in the schema).
     const activeSession = new Map(sessions.data.map((session) => [session.class_id, session]));
 
+    // The automated-test class (npm run smoke) goes last, so the dashboard
+    // never opens on it by default during a demo.
+    const ordered = [...classes.data].sort(
+      (a, b) => Number(a.join_code === TEST_CLASS_CODE) - Number(b.join_code === TEST_CLASS_CODE),
+    );
+
     return ok<ClassesData>(
-      classes.data.map((cls): ClassSummary => {
+      ordered.map((cls): ClassSummary => {
         const session = activeSession.get(cls.id);
         return {
           id: cls.id,

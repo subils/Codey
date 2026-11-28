@@ -15,8 +15,9 @@ import {
  * Handlers (never to Supabase) with `cache: "no-store"` and returns a typed
  * result instead of throwing, so each screen can render its own error state.
  *
- * While POST /api/evaluations and POST /api/explanations are not merged, a
- * missing route falls back IN DEVELOPMENT ONLY to the "(sample)" fixtures,
+ * If POST /api/evaluations or POST /api/explanations does not answer in the
+ * API format (e.g. a local server without the database), development falls
+ * back to the "(sample)" fixtures,
  * flagged with `sample: true` so the UI labels them. Production never shows
  * sample feedback (AGENTS.md rule 7).
  */

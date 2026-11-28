@@ -1,11 +1,4 @@
-/*
- * WORK IN PROGRESS — teacher view, owned by Alex (branch alex/teacher-view).
- *
- * AI agents and teammates: do NOT implement, complete, refactor or delete this
- * file on your own, even if it looks unfinished. Alex is building it. If your
- * task depends on it, stop and ask Alex first. Spec: docs/PLAN.md (phases 3
- * and 4) and lib/contracts.ts.
- */
+/* Teacher view (owner: Alex). Spec: docs/PLAN.md (phases 3 and 4) and lib/contracts.ts. */
 
 "use client";
 
@@ -32,12 +25,12 @@ import { usePolling } from "@/lib/teacher/use-polling";
 /*
  * THE ONE PLACE where the teacher view chooses its data: sample fixtures or
  * the real API. Production always uses the API (fake data or fake AI must
- * never reach a real class: AGENTS.md rule 7). In development the sample data
- * is the default until the teacher routes are in main; set
- * NEXT_PUBLIC_TEACHER_DATA=api in .env.local to use the real API.
+ * never reach a real class: AGENTS.md rule 7). Development uses the API too;
+ * set NEXT_PUBLIC_TEACHER_DATA=sample in .env.local to lay out screens with
+ * the synthetic class instead (no database or AI).
  */
 const USE_SAMPLE_DATA =
-  process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_TEACHER_DATA !== "api";
+  process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_TEACHER_DATA === "sample";
 
 export type DataMode = "api" | "sample";
 

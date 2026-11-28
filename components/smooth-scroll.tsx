@@ -14,7 +14,9 @@ import { useEffect, useRef } from "react";
  *   The logo (`/`) on the home page scrolls back to the top.
  * - Arriving on `/` with a hash (from another page or a direct link) scrolls
  *   smoothly to that section once it is mounted.
- * - Elements with their own scrolling are left alone: anything inside
+ * - Elements with their own scrolling are left alone: any inner scroller
+ *   that can still move that way (`allowNestedScroll`, e.g. the student
+ *   worksheet and its scroll-snap pages), anything inside
  *   `[data-lenis-prevent]` and the Blockly workspace (it uses the wheel to
  *   move around the blocks).
  * - The space left for the fixed navbar comes from `scroll-padding-top` on
@@ -69,6 +71,9 @@ export function SmoothScroll() {
       // easeOutExpo: quick start, long soft stop.
       easing: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      // Inner scrollers (the student worksheet with its scroll-snap pages, the
+      // code panels, the teacher's session panel) keep native scrolling.
+      allowNestedScroll: true,
       prevent: hasOwnScroll,
     });
     lenisRef.current = lenis;
