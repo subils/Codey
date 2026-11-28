@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 190 190">
+  <style>path,rect{fill:#000}@media (prefers-color-scheme:dark){path,rect{fill:#fff}}</style>
+  <path d="M56 0H159Q178 0 178 19V37Q178 56 159 56H78Q64 56 64 69Q64 83 50 83H16Q0 83 0 67V39Q0 23 16 23H39Q44 23 44 17V13Q44 0 56 0Z"/>
+  <path d="M87 68H159Q178 68 178 87V117Q178 136 159 136H78Q55 136 55 155Q55 170 40 170H16Q0 170 0 154V136Q0 120 16 120H22Q27 120 27 114V108Q27 94 41 94H68Q75 94 75 87V81Q75 68 87 68Z"/>
+  <rect x="66" y="148" width="81" height="42" rx="13"/>
+</svg>

@@ -256,7 +256,7 @@ entra para el código (JetBrains Mono).
   - Por debajo de 992px aparece una hamburguesa blanca de 2,5rem que se
     convierte en X y abre un panel redondeado. Por debajo de 768px se ocultan
     las esquinas y la muesca ocupa el 75 % del ancho.
-  - Logo: el bloque en C en un disco oscuro, a la altura del botón.
+  - Logo: el isotipo en un disco oscuro (`CodeyBadge`), a la altura del botón.
 - **Secciones:** titular centrado, subtítulo en tinta suave y una fila
   de 3 tarjetas pastel (`03`), con mucho aire entre secciones (`spacing.2xl`).
 - **App del profe (`08`):** barra lateral blanca de 260px, lienzo central y
@@ -331,13 +331,21 @@ de `08`.
 
 ### Logo
 
-Es el **bloque en C** de Scratch: el bloque que envuelve el código de un
-bucle o de un `if`, con su muesca de encaje. Se lee como la C de Codey, y el
-bloque naranja que lleva dentro es el código que se repite. La silueta usa el
-color del texto (tinta sobre claro, blanco sobre oscuro) y solo el bloque
-interior es naranja. En la navbar va solo, en un disco oscuro (`CodeyBadge`), como el logo de
-Catalis; también existe con la palabra "Codey". Está
-en `components/brand/codey-mark.tsx`. Nada de `</>` ni de llaves.
+**Isotipo oficial** (lo entregó el equipo el 28/11/2026): bloques de código
+apilados que encajan entre sí, monocromo.
+
+- **Fuente de verdad:** `public/brand/codey-icon-black.svg` (viewBox de
+  178×190). Hay versión blanca en `public/brand/codey-icon-white.svg`.
+- **Componentes** (`components/brand/codey-mark.tsx`):
+  - `CodeyMark`: el isotipo en `currentColor`.
+  - `CodeyBadge`: el isotipo blanco en un disco oscuro. Es el logo de la
+    navbar, con el formato de Catalis.
+  - `CodeyLogo`: el isotipo con la palabra "Codey" en Figtree seminegrita.
+- **Favicon:** `app/icon.svg` es negro y pasa a blanco en modo oscuro.
+  `app/apple-icon.png` es de 180×180, en negro sobre blanco.
+- **Reglas:** el isotipo siempre va en un solo color: tinta sobre claro,
+  blanco sobre oscuro. No se recolorea por partes, no se deforma (se respeta
+  la proporción 178:190) y nunca se sustituye por `</>` ni por llaves.
 
 ### Personajes de estado (signature)
 

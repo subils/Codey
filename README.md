@@ -78,6 +78,7 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 app/
   api/health/route.ts   GET /api/health → comprueba la conexión con Supabase
   layout.tsx, page.tsx
+  icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
 lib/
   ai/normalize.ts       normaliza programas Python: atajo exacto y hash de la caché
   ai/guard.ts           guarda antisolución: descarta pistas con una línea de la solución
@@ -93,6 +94,7 @@ supabase/
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
 DESIGN.md               línea de diseño: tokens, tipografía, componentes, reglas
 design/inspo/           las 8 referencias visuales (la app debe serles fiel)
+public/brand/           isotipo oficial (negro y blanco, SVG)
 docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
 docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
@@ -105,8 +107,10 @@ La línea visual está en [`DESIGN.md`](DESIGN.md) y sale de las referencias de
 sigue `08-dashboard-app`. Los tokens ya están en `app/globals.css` y se usan
 con Tailwind (`bg-ground`, `text-ink-soft`, `bg-topic-loops`, `rounded-card`,
 `font-mono`, `shadow-soft`…). Tipografía: **Figtree** en toda la página y
-JetBrains Mono solo para el código. El logo es el bloque en C de Scratch
-(`components/brand/codey-mark.tsx`).
+JetBrains Mono solo para el código. El logo es el isotipo oficial de bloques
+apilados: los archivos están en `public/brand/`, los componentes en
+`components/brand/codey-mark.tsx` y el favicon en `app/icon.svg` y
+`app/apple-icon.png`.
 
 ### Landing
 

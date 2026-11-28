@@ -1,33 +1,52 @@
 /**
- * Codey's mark: Scratch's "C-block", the block that wraps the code of a loop
- * or an if. It reads as the C of Codey, and the orange block inside it is the
- * code being repeated. The outer shape uses currentColor so it works on light
- * and dark grounds.
+ * Codey's isotype: stacked code blocks that snap into each other.
+ * Source of truth: public/brand/codey-icon-black.svg (viewBox 178×190).
+ * The shapes use currentColor, so the mark is black on light grounds and
+ * white on dark ones.
  */
-const C_BLOCK_PATH =
-  "M6 3H26A3 3 0 0 1 29 6V7A3 3 0 0 1 26 10H19.5L18.5 11.6H15.5L14.5 10H12.5A1.5 1.5 0 0 0 11 11.5V20.5A1.5 1.5 0 0 0 12.5 22H26A3 3 0 0 1 29 25V26A3 3 0 0 1 26 29H6A3 3 0 0 1 3 26V6A3 3 0 0 1 6 3Z";
+const ISOTYPE_VIEWBOX = "0 0 178 190";
 
+function IsotypeShapes() {
+  return (
+    <>
+      <path d="M56 0H159Q178 0 178 19V37Q178 56 159 56H78Q64 56 64 69Q64 83 50 83H16Q0 83 0 67V39Q0 23 16 23H39Q44 23 44 17V13Q44 0 56 0Z" />
+      <path d="M87 68H159Q178 68 178 87V117Q178 136 159 136H78Q55 136 55 155Q55 170 40 170H16Q0 170 0 154V136Q0 120 16 120H22Q27 120 27 114V108Q27 94 41 94H68Q75 94 75 87V81Q75 68 87 68Z" />
+      <rect x="66" y="148" width="81" height="42" rx="13" />
+    </>
+  );
+}
+
+/** The bare isotype in the current text color. */
 export function CodeyMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
-      <path fill="currentColor" d={C_BLOCK_PATH} />
-      <rect x="13.6" y="13.6" width="11.4" height="5.6" rx="1.7" fill="#FF7A00" />
+    <svg viewBox={ISOTYPE_VIEWBOX} fill="currentColor" aria-hidden="true" className={className}>
+      <IsotypeShapes />
     </svg>
   );
 }
 
 /**
- * Round app-icon version (dark disc, white C-block), used as the navbar logo
- * in the same format as the Catalis navbar logo (36×36 disc).
+ * Round app-icon version: white isotype on a dark disc. Used as the navbar
+ * logo, in the same format as the Catalis navbar logo.
  */
 export function CodeyBadge({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 36 36" aria-hidden="true" className={className}>
       <rect width="36" height="36" rx="18" fill="#1D1D1D" />
-      <g transform="translate(8.4 8.4) scale(0.6)">
-        <path fill="#FFFFFF" d={C_BLOCK_PATH} />
-        <rect x="13.6" y="13.6" width="11.4" height="5.6" rx="1.7" fill="#FF7A00" />
+      {/* 178×190 isotype scaled to ~19px tall and centered in the disc */}
+      <g fill="#FFFFFF" transform="translate(9.1 8.5) scale(0.1)">
+        <IsotypeShapes />
       </g>
     </svg>
+  );
+}
+
+/** Isotype + wordmark. */
+export function CodeyLogo({ className }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-[8px] ${className ?? ""}`}>
+      <CodeyMark className="h-[22px] w-auto" />
+      <span className="text-[19px] leading-none font-semibold tracking-[-0.035em]">Codey</span>
+    </span>
   );
 }

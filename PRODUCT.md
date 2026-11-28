@@ -46,7 +46,8 @@ Alcance y fases en `docs/PLAN.md` y `docs/ROADMAP.md`.
 
 ## Brand Commitments
 
-- Nombre: **Codey**.
+- Nombre: **Codey**. Isotipo oficial de bloques apilados en
+  `public/brand/codey-icon-black.svg` (entregado por el equipo el 28/11/2026).
 - Referencias visuales vinculantes en `design/inspo/` (8 imágenes): la app
   debe ser muy fiel a ellas y la landing se copia casi al 100 % en
   composición. Decisión del equipo (28/11/2026).
