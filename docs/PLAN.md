@@ -31,6 +31,7 @@ profe decide qué se da en la próxima clase.**
 | Origen de los problemas | Banco preparado por nosotros (seed). La IA **elige**, no inventa problemas. |
 | Tipos de ejercicio | `blocks` (construir con bloques, Blockly) y `explain` (explicar cada línea). |
 | Corrección de bloques | **Paleta libre + IA**: el alumno tiene todos los bloques del tema y la IA juzga si su programa equivale a la solución, línea a línea. |
+| Nombres de variables | Los **fija el problema**, no el alumno: cada problema `blocks` define sus variables y la paleta de Blockly las trae ya creadas. Así todos los alumnos generan los mismos nombres y la corrección (atajo exacto, caché por hash y mapa de calor) no depende de cómo llame cada uno a sus variables. |
 | Corrección de explicaciones | La IA puntúa cada línea: `correct` / `partial` / `wrong`. |
 | Pistas | Solo cuando hay **X = 3 bloques incorrectos seguidos** (racha dinámica). Las genera la IA, sin revelar la solución. |
 | Memoria por alumno | Sí, ligera. El alumno se reconoce por clase + nombre entre sesiones. Sus errores se usan en pistas, en la elección de problemas y en las recomendaciones. |
