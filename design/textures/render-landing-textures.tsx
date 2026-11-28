@@ -12,7 +12,9 @@
  * the files in public/landing/, which the page serves as-is (`unoptimized`:
  * next/image re-encoding at q75 would erase the grain).
  *
- *   npx tsx design/textures/render-landing-textures.tsx
+ *   npx tsx design/textures/render-landing-textures.tsx [file ...]
+ *
+ * With file names (e.g. footer-cluster.webp), only those are rendered.
  *
  * Engine: headless WebKit (`wk`, Safari's engine) when it is installed, so the
  * textures look exactly like the live SVG did in the browser; otherwise librsvg
@@ -186,8 +188,8 @@ const JOBS: Job[] = [
   // Footer paper: fibres baked on the paper colour (stretched), grain tile at 1x.
   { el: <PaperFibres />, file: "paper-fibres.webp", width: 1400, height: 1000, quality: 92, flatten: "#E8E8E6" },
   { el: <PaperGrain />, file: "paper-grain.png", width: 220, height: 220, quality: 100 },
-  // Footer cluster: 1200×520 viewBox, full-bleed → 2x.
-  { el: <FooterCluster />, file: "footer-cluster.webp", width: 2400, height: 1040, quality: 84 },
+  // Footer cluster: 1200×632 viewBox, full-bleed → 2x.
+  { el: <FooterCluster />, file: "footer-cluster.webp", width: 2400, height: 1264, quality: 84 },
 ];
 
 function svgMarkup({ el, width, height }: Job) {
@@ -228,7 +230,8 @@ async function main() {
   console.log(`engine: ${useWebKit ? "WebKit (wk)" : "librsvg (sharp)"}`);
 
   try {
-    for (const job of JOBS) {
+    const only = process.argv.slice(2);
+    for (const job of only.length ? JOBS.filter((j) => only.includes(j.file)) : JOBS) {
       const name = job.file.replace(/\.webp$/, "");
       const svg = svgMarkup(job);
       writeFileSync(path.join(TMP, `${name}.svg`), svg);

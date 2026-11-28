@@ -7,8 +7,8 @@ import "./landing-sections.css";
 
 /**
  * Footer: design and literal colours of design/inspo/05. A big rounded panel
- * on light grey paper, the top half filled with a hand-drawn cluster cropped
- * by the top edge, then the grey wordmark, a big black headline, a short
+ * on light grey paper, the top half filled with a hand-drawn cluster that
+ * starts below a band of bare paper and settles in as it scrolls into view, then the grey wordmark, a big black headline, a short
  * subtitle and a black CTA. Below the panel, a minimal footer row.
  *
  * The cluster is footer-cluster.tsx rasterised once to
@@ -29,8 +29,10 @@ export function LandingFooter() {
         aria-labelledby="footer-title"
         className="ls-paper relative overflow-hidden rounded-[1.5rem] lg:rounded-[2rem]"
       >
-        {/* object-bottom + cover = the SVG's xMidYMax slice: cropped by the top edge */}
-        <div className="relative aspect-[1200/520] min-h-[300px] w-full">
+        {/* object-bottom + cover = the SVG's xMidYMax slice. The artwork starts
+            with a band of bare paper and whole shapes; ls-footer-cluster lets
+            them settle into place as the panel scrolls in. */}
+        <div className="ls-footer-cluster relative aspect-[1200/632] min-h-[340px] w-full">
           <Image
             src="/landing/footer-cluster.webp"
             alt=""

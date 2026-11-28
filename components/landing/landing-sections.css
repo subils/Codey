@@ -263,6 +263,30 @@
     #e8e8e6;
 }
 
+/* The footer's one moment: while the panel scrolls in, the cluster (whole
+   shapes under a band of bare paper) settles up into place. Linked to scroll, visible from the start, static without
+   support or with reduced motion. */
+@keyframes ls-cluster-settle {
+  from {
+    opacity: 0.55;
+    transform: translateY(72px) scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ls-footer-cluster {
+      transform-origin: 50% 100%;
+      animation: ls-cluster-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ls-rise,
   .ls-seat[data-hop="true"] .ls-seat-char {

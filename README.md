@@ -266,7 +266,9 @@ Usa WebKit headless (`wk`) si está instalado y, si no, librsvg (sharp). En vivo
 esos filtros hacían que el scroll fuera a tirones: una captura del viewport de
 Topics tardaba unos 6 s y la del footer unos 5 s; ahora, de 0,2 a 0,3 s, como el
 hero. Si se edita `painted-field.tsx`, `topics-palettes.ts`, `footer-cluster.tsx`
-o los fondos del propio script, hay que volver a ejecutarlo.
+o los fondos del propio script, hay que volver a ejecutarlo. Para regenerar solo
+algunos ficheros, pásalos como argumentos (por ejemplo,
+`npx tsx design/textures/render-landing-textures.tsx footer-cluster.webp`).
 
 `/` abre con el hero de
 `design/inspo/06` en una tarjeta redondeada con margen
@@ -314,9 +316,10 @@ sin la cookie del profe, vuelve al login. La composición sigue la referencia
 derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
 
 - **Mensaje a la clase** (panel de sesión, siempre visible con una sesión
-  abierta): un anuncio general para todos ("Class ends in 5 minutes"), con
-  frases rápidas que rellenan el texto (nunca se envía sin pulsar "Send to
-  all"), contador de caracteres e historial de lo enviado en la sesión.
+  abierta): un anuncio general para todos ("Class ends in 5 minutes"), en
+  una tarjeta compacta con dos sugerencias que rellenan el texto (nunca se
+  envía sin pulsar "Send to all"), contador de caracteres y los dos últimos
+  enviados en la sesión.
 - **Topics:** las tres tarjetas llevan la textura pintada del tema con texto
   blanco; la del tema actual se distingue solo por un borde verde y la
   etiqueta "Live".

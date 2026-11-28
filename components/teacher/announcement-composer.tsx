@@ -14,13 +14,10 @@ import { Collapse, InlineError, buttonPrimary } from "./ui";
 
 const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-/** One tap fills the message; nothing goes out until the teacher presses Send. */
+/** Two short chips; one tap fills the full message, nothing goes out until Send. */
 const QUICK = [
-  "Class ends in 5 minutes.",
-  "2 minutes left!",
-  "Look at the board, please.",
-  "Save your work: we're moving on.",
-  "Great work, everyone!",
+  { label: "5 min left", text: "Class ends in 5 minutes." },
+  { label: "Eyes on the board", text: "Look at the board, please." },
 ] as const;
 
 /**
@@ -67,42 +64,40 @@ export function AnnouncementComposer() {
   return (
     <section
       aria-labelledby={`${fieldId}-title`}
-      className="rounded-[18px] border border-line bg-surface px-4 py-4 shadow-soft"
+      className="rounded-[18px] border border-line bg-surface px-4 py-3 shadow-soft"
     >
-      <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-ink text-surface">
-          <Megaphone className="size-[18px]" />
+      <div className="flex items-center gap-[10px]">
+        <span className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-ink text-surface">
+          <Megaphone className="size-[15px]" />
         </span>
-        <div className="min-w-0">
-          <h3 id={`${fieldId}-title`} className="text-[14px] font-semibold text-ink">
-            Message to the class
-          </h3>
-          <p className="mt-[2px] text-[12.5px] leading-[1.45] text-ink-soft">
-            Everyone sees it on top of their screen, wherever they are.
-          </p>
-        </div>
+        <h3 id={`${fieldId}-title`} className="min-w-0 text-[14px] font-semibold text-ink">
+          Message to the class
+        </h3>
       </div>
+      <p className="mt-1 text-[12px] leading-[1.4] text-ink-soft">Shows on top of every student&apos;s screen.</p>
 
-      <div role="group" aria-label="Quick messages" className="mt-3 flex flex-wrap gap-[6px]">
-        {QUICK.map((phrase) => (
+      <div role="group" aria-label="Quick messages" className="mt-[10px] flex gap-[6px]">
+        {QUICK.map((q) => (
           <button
-            key={phrase}
+            key={q.label}
             type="button"
-            aria-pressed={text.trim() === phrase}
+            title={q.text}
+            aria-label={q.text}
+            aria-pressed={text.trim() === q.text}
             onClick={() => {
-              setText(phrase);
+              setText(q.text);
               setError(null);
               fieldRef.current?.focus();
             }}
-            className="rounded-full border border-line bg-surface px-[10px] py-[5px] text-[12px] font-medium text-ink-soft transition-[border-color,background-color,color] duration-160 ease-calm hover:border-ink-faint hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
+            className="truncate rounded-full border border-line bg-surface px-[9px] py-[3px] text-[11.5px] font-medium text-ink-soft transition-[border-color,background-color,color] duration-160 ease-calm hover:border-ink-faint hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
           >
-            {phrase}
+            {q.label}
           </button>
         ))}
       </div>
 
       <form
-        className="mt-3"
+        className="mt-[10px]"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
@@ -115,8 +110,8 @@ export function AnnouncementComposer() {
           ref={fieldRef}
           id={fieldId}
           value={text}
-          minRows={2}
-          maxRows={4}
+          minRows={1}
+          maxRows={3}
           maxLength={ANNOUNCEMENT_MAX_LENGTH}
           placeholder="Write a short message…"
           aria-describedby={countId}
@@ -131,16 +126,16 @@ export function AnnouncementComposer() {
               void submit();
             }
           }}
-          className="text-[13.5px]"
+          className="py-[9px]! text-[13.5px]"
         />
-        <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="mt-[8px] flex items-center justify-between gap-3">
           <p id={countId} className={`text-[12px] tabular-nums ${left < 20 ? "text-[#C2410C]" : "text-ink-faint"}`}>
             {left} left
           </p>
           <button
             type="submit"
             disabled={sending.pending || text.trim().length === 0}
-            className={`${buttonPrimary} h-10 min-w-[148px] px-4 text-[13.5px]`}
+            className={`${buttonPrimary} h-9 min-w-[128px] px-4 text-[13px]`}
           >
             {/* Same width in every state: the label swaps, the button never resizes. */}
             {sending.pending ? (
@@ -168,10 +163,10 @@ export function AnnouncementComposer() {
       </p>
 
       <Collapse open={recent.length > 0}>
-        <div className="mt-4 border-t border-line pt-3">
-          <h4 className="text-[12px] font-semibold tracking-[0.02em] text-ink-soft uppercase">Sent in this session</h4>
-          <ul className="mt-2 space-y-[6px]">
-            {recent.map((a) => (
+        <div className="mt-3 border-t border-line pt-[10px]">
+          <h4 className="text-[11.5px] font-semibold tracking-[0.02em] text-ink-soft uppercase">Sent in this session</h4>
+          <ul className="mt-[6px] space-y-[4px]">
+            {recent.slice(0, 2).map((a) => (
               <li key={a.id} className="t-fade flex items-baseline gap-2 text-[12.5px] leading-[1.45]">
                 <span className="shrink-0 font-medium text-ink-faint tabular-nums">{time.format(new Date(a.createdAt))}</span>
                 <span className="min-w-0 text-ink">{a.text}</span>

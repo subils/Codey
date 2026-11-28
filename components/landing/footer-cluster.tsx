@@ -6,8 +6,9 @@
  * squiggles, a paper-white halo and a sketchy pencil outline.
  *
  * Everything is generated deterministically at render time (Server Component),
- * so the SVG is static markup. ViewBox 1200×520, cropped by the panel's top
- * edge like the reference.
+ * so the SVG is static markup. ViewBox 1200×632 from y = -112: the top row of
+ * shapes is whole, with a band of bare paper above it, so the panel opens on
+ * paper instead of shapes sliced by its top edge.
  */
 
 /* Colours sampled from design/inspo/05 (k-means per shape). */
@@ -150,18 +151,18 @@ function FillMarks({ fill, box, seed }: { fill: Fill; box: Box; seed: number }) 
 type Shape = { d: string; color: string; box: Box; fills: Fill[]; halo?: number; t?: string };
 
 const SHAPES: Shape[] = [
-  // top-left corner blob, mint with an orange looping line
+  // top-left corner blob, mint with an orange looping line (cut by the left edge only)
   {
-    d: "M-10 -20H96C100 14 88 46 70 66C52 86 28 100 6 104C-4 106-10 100-10 92Z",
+    d: "M-10 -20C-4 -50 90 -52 96 -20C100 14 88 46 70 66C52 86 28 100 6 104C-4 106-10 100-10 92Z",
     color: C.mint,
-    box: [-10, -20, 110, 130],
+    box: [-10, -54, 110, 164],
     fills: [{ kind: "path", color: C.onMintOrange, width: 6, d: "M58 -12C26 18 4 40 24 52C44 64 52 30 30 34C8 38 2 70 -6 88" }],
   },
-  // orange blob cut by the top edge, mustard stripes
+  // orange blob, rounded top, mustard stripes
   {
-    d: "M140 -20H332C338 14 326 38 306 50C288 60 266 56 254 48C242 62 220 72 198 70C172 66 152 50 146 28C142 14 140 0 140 -20Z",
+    d: "M140 -20C146 -50 326 -52 332 -20C338 14 326 38 306 50C288 60 266 56 254 48C242 62 220 72 198 70C172 66 152 50 146 28C142 14 140 0 140 -20Z",
     color: C.orange,
-    box: [136, -20, 200, 94],
+    box: [136, -54, 200, 128],
     fills: [{ kind: "wave", color: C.onOrange, angle: -24, gap: 24, width: 8, amp: 2 }],
   },
   // small pink bubble, orange stripes
@@ -180,18 +181,18 @@ const SHAPES: Shape[] = [
     fills: [{ kind: "lines", color: C.onMint, angle: 58, gap: 12, width: 3.5 }],
     halo: 10,
   },
-  // big mustard bubble cut by the top edge, orange stripes
+  // big mustard bubble, rounded top, orange stripes
   {
-    d: "M462 -20H704C706 30 700 70 692 96C690 104 684 108 674 106L604 98C594 110 588 124 580 134C576 120 570 106 560 98L490 92C476 90 470 80 468 66C464 40 462 10 462 -20Z",
+    d: "M462 -20C468 -54 698 -56 704 -20C706 30 700 70 692 96C690 104 684 108 674 106L604 98C594 110 588 124 580 134C576 120 570 106 560 98L490 92C476 90 470 80 468 66C464 40 462 10 462 -20Z",
     color: C.mustard,
-    box: [460, -20, 248, 156],
+    box: [460, -58, 248, 194],
     fills: [{ kind: "lines", color: C.onMustardAlt, angle: -32, gap: 26, width: 7 }],
   },
-  // mint drop at the top, green stripes
+  // mint drop, rounded top, green stripes
   {
-    d: "M722 -20H800C804 6 798 30 784 44C772 56 756 58 744 50C730 40 722 18 722 -20Z",
+    d: "M722 -20C726 -44 796 -46 800 -20C804 6 798 30 784 44C772 56 756 58 744 50C730 40 722 18 722 -20Z",
     color: C.mint,
-    box: [720, -20, 84, 80],
+    box: [720, -48, 84, 108],
     fills: [{ kind: "wave", color: C.onMint, angle: 30, gap: 14, width: 3.5, amp: 3 }],
     halo: 10,
   },
@@ -313,11 +314,11 @@ const SHAPES: Shape[] = [
     box: [780, 100, 146, 142],
     fills: [{ kind: "cross", color: C.onMint, angles: [-14, 36], gap: 32, width: 4 }],
   },
-  // black zigzag crown cut by the top edge, lilac bands
+  // black zigzag crown, rounded top, lilac bands
   {
-    d: "M864 -20H1150L1140 30C1130 60 1120 90 1112 120L1082 70L1060 140L1030 60L1000 132L972 52L944 120L920 50L900 112Z",
+    d: "M864 -20C872 -52 1142 -54 1150 -20L1140 30C1130 60 1120 90 1112 120L1082 70L1060 140L1030 60L1000 132L972 52L944 120L920 50L900 112Z",
     color: C.black,
-    box: [860, -20, 292, 162],
+    box: [860, -56, 292, 198],
     fills: [{ kind: "lines", color: C.onBlackAlt, angle: 68, gap: 32, width: 12 }],
   },
   // big orange heart, mustard waves
@@ -407,7 +408,7 @@ const DOODLES = [
 
 export function FooterCluster({ className }: { className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" className={className}>
+    <svg aria-hidden="true" viewBox="0 -112 1200 632" preserveAspectRatio="xMidYMax slice" className={className}>
       <defs>
         {/* wobbly hand-cut edges shared by fills and stripes */}
         <filter id="fc-fill" x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">

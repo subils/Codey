@@ -917,13 +917,15 @@ editor se cierra y queda la línea "Sent to … at 16:52" con un check verde.
 
 ### Anuncio a la clase (dashboard y alumno)
 
-- **Profe:** tarjeta "Message to the class" en el panel de sesión, siempre
-  visible con una sesión abierta: megáfono en una baldosa de tinta, una línea
-  de ayuda, frases rápidas en píldoras (la elegida pasa a tinta; rellenan el
-  campo, nunca envían), campo que crece de 2 a 4 líneas, contador "N left"
-  (naranja por debajo de 20) y botón primario de ancho fijo "Send to all" →
-  "Sending…" → "Sent" con un check que se desvanece. Debajo, "Sent in this
-  session" con la hora de los tres últimos. ⌘/Ctrl+Enter envía.
+- **Profe:** tarjeta compacta "Message to the class" en el panel de sesión,
+  siempre visible con una sesión abierta, para que lo de debajo se vea de
+  primeras: megáfono en una baldosa de tinta de 28px junto al título, una
+  línea de ayuda, solo dos sugerencias cortas en una fila ("5 min left",
+  "Eyes on the board"; rellenan la frase completa, nunca envían), campo de
+  una línea que crece hasta tres, contador "N left" (naranja por debajo de
+  20) y botón primario de ancho fijo "Send to all" → "Sending…" → "Sent".
+  Debajo, "Sent in this session" con la hora de los dos últimos.
+  ⌘/Ctrl+Enter envía.
 - **Alumno:** tarjeta de tinta fija arriba y centrada (máx. 560px, radio
   20px, sombra profunda) con el megáfono en un círculo `sun`, "FROM YOUR
   TEACHER · hora" en versalitas al 65 %, el texto a 17px seminegrita y "Got
@@ -1136,11 +1138,18 @@ vuelve a ejecutar el script.
   diseño de `05`: panel de papel gris con radio de 2rem y un margen de 0,75rem.
   El papel son dos imágenes: fibras sobre `#E8E8E6` estiradas al panel
   (`paper-fibres.webp`) y grano en mosaico de 220px (`paper-grain.png`).
-  - Racimo SVG propio de 1200×520 (`footer-cluster.tsx`), rasterizado a
-    `public/landing/footer-cluster.webp` (2400×1040) y mostrado con
-    `object-cover object-bottom` (el `xMidYMax slice` de antes): cortado por
-    arriba, 300px de alto como mínimo. Formas con relleno, rayas de cera, halo
-    de papel `#F6F6F4` y contorno de lápiz `#141414` con grano.
+  - Racimo SVG propio de 1200×632 con el viewBox desde y = -112
+    (`footer-cluster.tsx`), rasterizado a `public/landing/footer-cluster.webp`
+    (2400×1264) y mostrado con `object-cover object-bottom` (el
+    `xMidYMax slice` de antes), 340px de alto como mínimo. El panel no corta
+    las formas: la fila de arriba tiene la parte superior redondeada y deja
+    encima una franja de papel, para que el pie no entre de golpe después de
+    la sección oscura. Formas con relleno, rayas de cera, halo de papel
+    `#F6F6F4` y contorno de lápiz `#141414` con grano.
+  - Movimiento: el único momento del pie. Al entrar en pantalla, el racimo
+    sube 72px y pasa de opacidad 0,55 a 1, ligado al scroll
+    (`animation-timeline: view()`, clase `ls-footer-cluster`). Sin soporte o
+    con movimiento reducido, queda quieto.
   - Debajo, la marca "Codey" en `#90908E`, el titular negro `#0B0B09`, el
     subtítulo `#676765` y la CTA `#0B0B0B` (56px de alto, radio de 14px,
     enlaza a `/student`). Después, una fila mínima con `CodeyMark`, "Built at
