@@ -9,6 +9,8 @@
  *   evaluations, heatmap rows, progress, hints, diagnoses and memory.
  *   Patterns: 12 students think range includes its end, 6 reset the
  *   accumulator inside the loop, 5 have no errors, 3 are halfway through.
+ * - Creates SMOKE1, an empty class with an active Loops session for the
+ *   automated smoke test (test students never pollute DEMO01).
  *
  * Output is deterministic (fixed ids, no randomness), so re-running the
  * script only changes seed.sql when the bank or this file changes. The SQL
@@ -178,6 +180,9 @@ const problemRows = banks.flatMap((b) =>
   ]),
 );
 push(`-- Problem bank\ninsert into public.problems (id, topic_id, type, title, statement, difficulty, target_misconceptions, position, solution_lines, code_lines, reference_explanations) values\n${values(problemRows)}\non conflict (id) do update set topic_id = excluded.topic_id, type = excluded.type, title = excluded.title, statement = excluded.statement, difficulty = excluded.difficulty, target_misconceptions = excluded.target_misconceptions, position = excluded.position, solution_lines = excluded.solution_lines, code_lines = excluded.code_lines, reference_explanations = excluded.reference_explanations;\n`);
+
+// Cached AI verdicts belong to the previous version of the bank.
+push(`-- Evaluation cache is tied to the bank version: clear it on every seed\ndelete from public.evaluation_cache;\n`);
 
 // Demo class
 push(`-- Demo class (cascade deletes its sessions, students and all their data)
@@ -357,6 +362,22 @@ const memoryRows = [...memory.entries()].map(([key, m]) => {
   return [q(studentId(Number(i))), q(code), m.confidence.toFixed(2), String(m.evidence), String(m.resolved), ago(m.minutesAgo)];
 });
 push(`-- Memory between sessions\ninsert into public.student_misconceptions (student_id, misconception_code, confidence, evidence_count, resolved, updated_at) values\n${values(memoryRows)};\n`);
+
+// ---- SMOKE1: empty class for automated tests (npm run smoke), so test
+// students never show up in the DEMO01 dashboard during a demo.
+const SMOKE_CLASS = uid("class:SMOKE1");
+const SMOKE_SESSION = uid("session:smoke-loops");
+push(`-- SMOKE1 · class for automated tests (keeps test students out of DEMO01)
+delete from public.classes where join_code = 'SMOKE1';
+insert into public.classes (id, name, join_code, created_at) values
+  (${q(SMOKE_CLASS)}, 'Automated tests (do not use in class)', 'SMOKE1', ${ago(60)});
+insert into public.sessions (id, class_id, topic_id, status, created_at) values
+  (${q(SMOKE_SESSION)}, ${q(SMOKE_CLASS)}, 'loops', 'active', ${ago(60)});
+insert into public.session_problems (session_id, problem_id, position, reason) values
+  (${q(SMOKE_SESSION)}, 'loops-sum-to-n', 1, 'Smoke test problem (blocks).'),
+  (${q(SMOKE_SESSION)}, 'loops-factorial', 2, 'Smoke test problem (blocks, exact match).'),
+  (${q(SMOKE_SESSION)}, 'loops-explain-accumulator', 3, 'Smoke test problem (explain).');
+`);
 
 push(`commit;\n`);
 

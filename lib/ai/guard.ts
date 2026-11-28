@@ -16,13 +16,15 @@
 const BARE_KEYWORDS = new Set(["else:", "pass", "break", "continue", "return", "try:", "finally:"]);
 
 /**
- * Compact form used for the comparison: lowercase, no whitespace (including
+ * Compact form used for the comparison: Unicode NFKC (fullwidth or styled
+ * letters such as "ｒａｎｇｅ" become plain ASCII), lowercase, no whitespace (including
  * zero-width characters), no backticks (Markdown inline code) and every quote
  * (also typographic ones) written as `'`. Spacing or quote style in the hint
  * therefore cannot hide a solution line.
  */
 export function compact(text: string): string {
   return text
+    .normalize("NFKC")
     .toLowerCase()
     .replace(/[\s`​‌‍﻿]+/g, "")
     .replace(/["“”„‘’´]/g, "'");

@@ -2,6 +2,7 @@ import {
   evaluatedLines,
   evaluationCacheKey,
   fitsLines,
+  isSolvedContradiction,
   toBlockStatuses,
   type BlocksLineResult,
   type CatalogEntry,
@@ -9,8 +10,9 @@ import {
 import { evaluateBlocks } from "@/lib/ai/evaluate-blocks";
 import { generateHint } from "@/lib/ai/generate-hint";
 import { fail, ok } from "@/lib/api-response";
-import { EvaluationInput, HINT_STREAK_THRESHOLD, type EvaluationData } from "@/lib/contracts";
-import { loadCatalog, resolvePractice, updateMemory } from "@/lib/practice";
+import { validateProgramLines } from "@/lib/blockly/validate";
+import { deriveVariables, EvaluationInput, HINT_STREAK_THRESHOLD, type EvaluationData } from "@/lib/contracts";
+import { alreadyDiagnosed, checkPracticeLimits, isStale, loadCatalog, resolvePractice, updateMemory } from "@/lib/practice";
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
 import { getSupabase } from "@/lib/supabase/server";
 
@@ -35,6 +37,8 @@ type ProgressRow = { wrong_streak: number; hints_shown: number; solved: boolean 
  *    Never the solution, the reasoning or the misconception.
  */
 export async function POST(request: Request) {
+  // Order of answers is the order requests ARRIVE, not the order the AI finishes.
+  const receivedAt = new Date().toISOString();
   try {
     const body = await readJson(request);
     if (body === null) return fail("Send the program as JSON.", 400);
@@ -66,6 +70,14 @@ export async function POST(request: Request) {
       return ok<EvaluationData>({ blocks: [], solved: false, wrongStreak: progress.wrong_streak, hint: null });
     }
 
+    // Only programs Codey's blocks can produce (no free text aimed at the AI).
+    const valid = validateProgramLines(lines, deriveVariables(solutionLines));
+    if (!valid.ok) return fail(`Codey could not read line ${valid.index + 1} of your program.`, 400);
+
+    // Cost and abuse limits (per student per minute, global daily AI budget).
+    const limited = await checkPracticeLimits(student.id, "blocks");
+    if (limited) return limited;
+
     const catalog = await loadCatalog(problem.topic_id);
 
     // --- Evaluate: cache first, then exact/AI ------------------------------------
@@ -80,7 +92,9 @@ export async function POST(request: Request) {
 
     let result: BlocksLineResult;
     let source: "ai" | "exact" | "cache";
-    if (cached && fitsLines(cached.result, lines)) {
+    // A cached result is reused only if it fits these lines AND the current
+    // solution (the bank may have changed since it was stored).
+    if (cached && fitsLines(cached.result, lines) && cached.result.solutionLines.length === solutionLines.length) {
       result = cached.result;
       source = "cache";
     } else {
@@ -93,7 +107,9 @@ export async function POST(request: Request) {
       const { source: evaluationSource, ...lineResult } = evaluation;
       result = lineResult;
       source = evaluationSource;
-      if (source === "ai") {
+      // Contradictory results (all green but not solved) are not cached: the
+      // next attempt must be judged again, not served the same contradiction.
+      if (source === "ai" && !isSolvedContradiction(result)) {
         const { error } = await db
           .from("evaluation_cache")
           .upsert({ problem_id: problem.id, code_hash: codeHash, result }, { onConflict: "problem_id,code_hash" });
@@ -150,10 +166,6 @@ export async function POST(request: Request) {
       if (generated) {
         hint = generated.text;
         hintsShown += 1;
-        const { error } = await db
-          .from("hints")
-          .insert({ session_id: session.id, student_id: student.id, problem_id: problem.id, text: hint });
-        if (error) throw error;
       }
       // The streak restarts after a hint attempt (also when the guard
       // discarded it), so the AI is not called again on every block.
@@ -161,7 +173,7 @@ export async function POST(request: Request) {
     }
 
     // --- Persist -------------------------------------------------------------------
-    const now = new Date().toISOString();
+    const now = receivedAt;
     const { data: evaluationRow, error: evaluationError } = await db
       .from("evaluations")
       .insert({
@@ -177,16 +189,29 @@ export async function POST(request: Request) {
       .single<{ id: string }>();
     if (evaluationError) throw evaluationError;
 
-    const writes: PromiseLike<{ error: { message: string } | null }>[] = [
-      db.from("line_results").upsert(
-        result.solutionLines.map((status, lineIndex) => ({ ...progressKey, line_index: lineIndex, status, updated_at: now })),
-        { onConflict: "session_id,problem_id,student_id,line_index" },
-      ),
-      db.from("student_progress").upsert(
-        { ...progressKey, wrong_streak: wrongStreak, hints_shown: hintsShown, solved: progress.solved || result.solved, updated_at: now },
-        { onConflict: "session_id,student_id,problem_id" },
-      ),
-    ];
+    // An older request that finishes after a newer one must not overwrite the
+    // heatmap or progress with an older program (but a solve is never lost).
+    const stale = await isStale(progressKey, receivedAt);
+    const writes: PromiseLike<{ error: { message: string } | null }>[] = [];
+    if (!stale) {
+      writes.push(
+        db.from("line_results").upsert(
+          result.solutionLines.map((status, lineIndex) => ({ ...progressKey, line_index: lineIndex, status, updated_at: now })),
+          { onConflict: "session_id,problem_id,student_id,line_index" },
+        ),
+        db.from("student_progress").upsert(
+          { ...progressKey, wrong_streak: wrongStreak, hints_shown: hintsShown, solved: progress.solved || result.solved, updated_at: now },
+          { onConflict: "session_id,student_id,problem_id" },
+        ),
+      );
+    } else if (result.solved && !progress.solved) {
+      writes.push(db.from("student_progress").update({ solved: true }).match(progressKey));
+    }
+    if (hint) {
+      // Stored with the rest, after the evaluation: no orphan hint if the
+      // function were cut short earlier.
+      writes.push(db.from("hints").insert({ ...progressKey, text: hint }));
+    }
     if (result.misconception) {
       writes.push(
         db.from("diagnoses").insert({
@@ -203,9 +228,14 @@ export async function POST(request: Request) {
     // Solving lowers the targeted misconceptions only the FIRST time, so
     // re-sending a solved answer does not mark them resolved without new evidence.
     const firstSolve = result.solved && !progress.solved;
+    // The same misconception on the same problem and session counts as
+    // evidence once, not once per block.
+    const repeated = result.misconception
+      ? await alreadyDiagnosed(progressKey, result.misconception.code, evaluationRow.id)
+      : false;
     await updateMemory(
       student.id,
-      { misconception: result.misconception, solved: firstSolve },
+      { misconception: result.misconception, solved: firstSolve, repeated },
       problem.target_misconceptions,
       now,
     );

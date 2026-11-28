@@ -374,7 +374,7 @@ type StudentProblemBase = {
   progress: { solved: boolean; wrongStreak: number; hintsShown: number };
   /**
    * Hints the teacher sent to the whole class on this problem, oldest first.
-   * Optional until GET /api/student/session reads them (migration 0002,
+   * Optional until GET /api/student/session reads them (class-hints migration, 0003,
    * owned by subils); then it becomes required.
    */
   classHints?: { text: string; createdAt: string }[];

@@ -21,13 +21,25 @@ export function routeError(error: unknown, route: string) {
   return fail("Something went wrong. Try again in a moment.", 500);
 }
 
-/** Parses a JSON body; returns null if it is not valid JSON. */
+/**
+ * Parses a JSON body; returns null if it is not JSON. Requiring the JSON
+ * content type also blocks cross-site form posts (a `text/plain` form from
+ * another site cannot join a class on the visitor's behalf).
+ */
 export async function readJson(request: Request): Promise<unknown | null> {
+  const type = request.headers.get("content-type") ?? "";
+  if (!type.toLowerCase().includes("application/json")) return null;
   try {
     return await request.json();
   } catch {
     return null;
   }
+}
+
+/** Best-effort client identifier for rate limits (first forwarded IP). */
+export function clientKey(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  return (forwarded?.split(",")[0] ?? request.headers.get("x-real-ip") ?? "unknown").trim();
 }
 
 /** First Zod issue as a user-facing message. */

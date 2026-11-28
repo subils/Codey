@@ -13,9 +13,11 @@ export function getOpenAI(): OpenAI {
   if (!client) {
     client = new OpenAI({
       apiKey: requireEnv("OPENAI_API_KEY"),
-      // AI routes use `maxDuration = 60`; leave margin for the DB work.
-      timeout: 50_000,
-      maxRetries: 1,
+      // AI routes use `maxDuration = 60` and the lib/ai callers already retry
+      // once on bad output, so: short per-call timeout and no hidden SDK
+      // retries. Worst case (evaluation 2×15 s + hint 2×15 s) fits in 60 s.
+      timeout: 15_000,
+      maxRetries: 0,
     });
   }
   return client;
@@ -41,6 +43,8 @@ type GenerateOptions = {
    * which matters for the per-attempt diagnosis.
    */
   reasoningEffort?: ChatCompletionCreateParams["reasoning_effort"];
+  /** Per-call timeout (default 15 s). Longer prompts can ask for more. */
+  timeoutMs?: number;
 };
 
 /**
@@ -54,7 +58,7 @@ export async function generateStructured<S extends z.ZodType>(
   user: string,
   options: GenerateOptions = {},
 ): Promise<z.infer<S>> {
-  const { schemaName = "result", reasoningEffort = "low" } = options;
+  const { schemaName = "result", reasoningEffort = "low", timeoutMs } = options;
 
   let completion;
   try {
@@ -66,7 +70,7 @@ export async function generateStructured<S extends z.ZodType>(
       ],
       response_format: zodResponseFormat(schema, schemaName),
       reasoning_effort: reasoningEffort,
-    });
+    }, timeoutMs ? { timeout: timeoutMs } : undefined);
   } catch (error) {
     throw toAIServiceError(error);
   }

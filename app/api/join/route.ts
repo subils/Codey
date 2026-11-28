@@ -51,6 +51,17 @@ export async function POST(request: Request) {
     }
 
     if (!student) {
+      // Flood brake: at most 40 new students per class per minute.
+      const { count: joinedLastMinute, error: countError } = await db
+        .from("students")
+        .select("id", { count: "exact", head: true })
+        .eq("class_id", cls.id)
+        .gte("created_at", new Date(Date.now() - 60_000).toISOString());
+      if (countError) throw countError;
+      if ((joinedLastMinute ?? 0) >= 40) {
+        return fail("Too many people are joining right now. Try again in a minute.", 429);
+      }
+
       const { data, error } = await db
         .from("students")
         .insert({ class_id: cls.id, name })

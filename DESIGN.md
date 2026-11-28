@@ -406,14 +406,37 @@ alumnos afectados.
 
 ## Landing sections
 
-Secciones bajo el hero (`app/page.tsx`, todo sobre blanco), en
-`components/landing/`. CSS propio en `landing-sections.css` con prefijo `ls-`:
-la regla de Turbopack de `next.config.ts` procesa todo `*.css` como global, así
-que los CSS Modules **no** se aíslan en este proyecto. Datos de demo en
-`sample-class.ts`: el problema real `loops-sum-to-n` del banco (mismas líneas,
-estilo `total = total + i`) con recuentos sintéticos de 25 alumnos, siempre
-etiquetados "Sample class". Iconos de trazo propios en `icons.tsx` (16×16,
-trazo 1,5, redondeado).
+Secciones bajo el hero (`app/page.tsx`, sobre blanco salvo el escenario oscuro
+de "The teacher decides"), en `components/landing/`. CSS propio en
+`landing-sections.css` con prefijo `ls-`: la regla de Turbopack de
+`next.config.ts` procesa todo `*.css` como global, así que los CSS Modules
+**no** se aíslan en este proyecto. Datos de demo en `sample-class.ts`: el
+problema real `loops-sum-to-n` del banco (mismas líneas, estilo
+`total = total + i`) con recuentos sintéticos de 25 alumnos y qué alumnos
+fallan cada línea (`WRONG_STUDENTS`, barajado con semilla), siempre etiquetados
+"Sample class". Iconos de trazo propios en `icons.tsx` (16×16, trazo 1,5,
+redondeado).
+
+**Cabecera de sección en dos columnas** (Topics y The teacher decides, como la
+referencia de módulos que dio el equipo): titular grande a la izquierda (Figtree
+560, de 2,25 a 3,5rem, tracking -0,04em), alineado con el borde izquierdo del
+contenido, y la descripción en tinta suave en la columna derecha (31rem como
+máximo, pegada al borde derecho del contenido), alineadas por arriba. Rejilla
+`1.15fr / 1fr` desde 768px; en móvil se apilan. How it works y el footer
+mantienen su composición centrada (`03` y `05`).
+
+**Rendimiento: nada de filtros SVG en vivo en áreas grandes.** WebKit vuelve a
+ejecutar `feTurbulence`/`feDisplacementMap` en cada repintado: una captura del
+viewport de Topics tardaba unos 6 s y la del footer unos 5 s. Las texturas
+procedurales (`painted-field.tsx`, `footer-cluster.tsx`, el papel del footer y
+el escenario oscuro) siguen siendo la fuente en SVG, pero se rasterizan una vez
+con `npx tsx design/textures/render-landing-textures.tsx` (WebKit headless vía
+`wk` si está instalado; si no, librsvg con sharp) a `public/landing/`, y la
+página sirve esos ficheros tal cual (`unoptimized`: recodificar a q75 borraría el
+grano). Las texturas finas en alfa van en PNG de 16 colores; el resto, en WebP.
+Solo quedan en vivo los papeles rasgados de How it works (`card-paint.tsx`), que
+son pequeños y miden lo mismo que el hero. Si cambias una de esas fuentes,
+vuelve a ejecutar el script.
 
 - **How it works** (`how-it-works.tsx`, `id="how-it-works"`), composición de
   `03`: titular centrado de 2 líneas (Figtree 560, de 2,25 a 3,5rem, tracking
@@ -430,30 +453,69 @@ trazo 1,5, redondeado).
   en vivo y la pista tras 3 fallos seguidos; tabla del mapa de calor que se
   sale por la derecha. A la derecha de la sección, una nube de semitono hecha
   con CSS (`ls-halftone-cloud`).
-- **Topics** (`topics.tsx`), composición de `02`: titular a la izquierda
-  (sangrado 68px respecto a la primera tarjeta) y subtítulo de 2 líneas. Debajo,
-  un carril horizontal con scroll snap que sangra por la derecha: tarjetas de
-  380×490 (78vw en móvil, radio 24px, separación 20px) y la 4.ª, "More soon",
-  cortada en el borde. El fondo pintado (`painted-field.tsx`) son manchas
-  desplazadas por turbulencia, 64 pinceladas, trama de lienzo y una sombra
-  inferior para el texto. Cada tema va en su familia de color. Glifos blancos
-  propios (116px): Variables = bloque cayendo en una ranura, Conditionals =
-  rombo de decisión que se bifurca, Loops = ciclo con flecha.
+- **Topics** (`topics.tsx`), composición de `02`: cabecera en dos columnas
+  ("Three topics, one bank each" a la izquierda, descripción a la derecha). El
+  titular empieza exactamente en el borde izquierdo de la primera tarjeta y la
+  descripción acaba en el borde derecho de la tercera. Debajo, un carril
+  horizontal con scroll snap que sangra por la derecha (`ls-rail`):
+  - Tarjetas de proporción 380:490 (radio 24px, separación 20px; 16px en
+    móvil). Desde 1024px, tres tarjetas llenan exactamente la columna de 1200px
+    (ancho calculado con `100cqw`, la sección es un contenedor) y la 4.ª, "More
+    soon", asoma por la derecha; por debajo, `min(78vw, 380px)`.
+  - El carril lleva 24px de relleno arriba y 64px abajo compensados con
+    márgenes negativos: así la sombra suave de las tarjetas (tres capas
+    neutras) no se corta en el recorte del scroll.
+  - Fondo pintado: `painted-field.tsx` (manchas desplazadas por turbulencia, 64
+    pinceladas, trama de lienzo y sombra inferior para el texto) rasterizado a
+    `public/landing/topic-*.webp` (760×1000, q90 para conservar la trama).
+    Paletas en `topics-palettes.ts`. Cada tema va en su familia de color.
+  - Glifos blancos propios (116px; 96px en móvil): Variables = bloque cayendo
+    en una ranura, Conditionals = rombo de decisión que se bifurca, Loops =
+    ciclo con flecha. Su sombra es un degradado radial estático, no un filtro.
 - **The teacher decides** (`teacher-decides.tsx`, componente de cliente):
-  panel `#ECE7FB` de radio 2rem (1,5rem en móvil), con un margen de 0,75rem.
-  - Texto con la leyenda del mapa de calor y una ventana de producto: líneas
-    seleccionables con `aria-pressed`, detalle de la línea en `aria-live` y
-    barras que crecen al entrar en pantalla.
-  - Recomendación de la IA ("Reinforce `range` end values — 12 of 25
-    students") y dos decisiones: "Reinforce Loops" y "Move on to
-    Conditionals". Al elegir, aparece el estado "You decided the next class",
-    con la opción "Change decision" y el foco devuelto.
-  - Dos columnas desde 1280px.
+  escenario oscuro de radio 2rem (1,5rem en móvil) con un margen de 0,75rem.
+  - Fondo: tinta cálida `#141217` con tres luces suaves en los colores de tema
+    (cielo arriba a la izquierda, ciruela arriba a la derecha, naranja desde
+    abajo), grano de película, una rejilla de puntos de 24px que se desvanece en
+    elipse y un foco que sigue al cursor (`ls-decides-spot`: solo `transform`,
+    solo con puntero fino y sin `prefers-reduced-motion`). Luces, grano y
+    puntos son imágenes (`stage-lights.webp`, `stage-grain.png`,
+    `stage-dots.png`): con degradados, capa de opacidad y máscara en vivo, el
+    escenario costaba unos 0,7 s por repintado.
+  - Cabecera en dos columnas, en blanco: "The AI recommends. You decide." y la
+    descripción al 64 %.
+  - Desde 1024px, dos columnas `5fr / 7fr`; en móvil se apilan.
+  - Izquierda, **la clase como plano de asientos**: tarjeta translúcida (sin
+    desenfoque) con "Sample class · 25 students", leyenda Stuck / Got it, una
+    franja "Board" y 25 personajes propios (`class-characters.tsx`: círculo,
+    hexágono, flor, cúpula, cuadrado, nube apilada, cuarto de círculo y
+    triángulo; 9 colores de la paleta sin tomate ni verde). Al elegir una línea
+    del mapa de calor, los alumnos que la fallaron dan un paso al frente con
+    ojo en espiral y el resto pasa a "fantasma" (cuerpo `#34313A`, cara
+    `#8E8995`). Abajo, el recuento grande ("12 of 25 students got line 3
+    wrong") en `aria-live`; el plano es `role="img"` con etiqueta dinámica.
+  - Derecha, la **ventana de producto** blanca: barra con Live (el pulso se
+    pausa fuera de pantalla) y "Sample class", mapa de calor con escala
+    Wrong→Right integrada, líneas seleccionables con `aria-pressed`, detalle de
+    la línea en `aria-live` y barras que crecen al entrar en pantalla.
+  - Recomendación de la IA en una tarjeta con borde fino en los tres colores
+    de tema ("Reinforce `range` end values — 12 of 25 students", "You decide")
+    y dos decisiones: "Reinforce Loops" y "Move on to Conditionals". Al elegir,
+    la ventana muestra "You decided the next class" con "Change decision" y el
+    foco devuelto, y la clase reacciona: un salto escalonado; con Loops, los 12
+    alumnos que fallaron `range` miran atentos con un anillo naranja y, con
+    Conditionals, toda la clase sonríe. Abajo, "Next class: …".
+  - Movimiento solo en `transform`/`opacity`, desactivado con
+    `prefers-reduced-motion`.
 - **Footer** (`landing-footer.tsx` + `footer-cluster.tsx`, `id="contact"`),
   diseño de `05`: panel de papel gris con radio de 2rem y un margen de 0,75rem.
-  - Racimo SVG propio de 1200×520, cortado por arriba (`xMidYMax slice`,
-    300px de alto como mínimo). Formas con relleno, rayas de cera, halo de papel
-    `#F6F6F4` y contorno de lápiz `#141414` con grano.
+  El papel son dos imágenes: fibras sobre `#E8E8E6` estiradas al panel
+  (`paper-fibres.webp`) y grano en mosaico de 220px (`paper-grain.png`).
+  - Racimo SVG propio de 1200×520 (`footer-cluster.tsx`), rasterizado a
+    `public/landing/footer-cluster.webp` (2400×1040) y mostrado con
+    `object-cover object-bottom` (el `xMidYMax slice` de antes): cortado por
+    arriba, 300px de alto como mínimo. Formas con relleno, rayas de cera, halo
+    de papel `#F6F6F4` y contorno de lápiz `#141414` con grano.
   - Debajo, la marca "Codey" en `#90908E`, el titular negro `#0B0B09`, el
     subtítulo `#676765` y la CTA `#0B0B0B` (56px de alto, radio de 14px,
     enlaza a `/student`). Después, una fila mínima con `CodeyMark`, "Built at

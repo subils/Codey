@@ -82,7 +82,8 @@ const definitions: Record<string, BlockDef> = {
     init() {
       this.appendDummyInput()
         .appendField("“")
-        .appendField(new Blockly.FieldTextInput("text"), "TEXT")
+        // Same limit as the server grammar (lib/blockly/validate.ts).
+        .appendField(new Blockly.FieldTextInput("text", (value: string) => value.slice(0, 40)), "TEXT")
         .appendField("”");
       this.setOutput(true);
       this.setColour(BLOCK_COLOURS.values);

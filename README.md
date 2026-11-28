@@ -20,7 +20,7 @@ El plan completo, con las decisiones y las fases, está en
 | --- | --- | --- |
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Supabase `codey` (eu-west-1) con la migración aplicada · `/api/health` en verde en local y producción |
 | 2 | Base de datos + banco de problemas (seed) | ✅ hecho · migración y seed aplicados en Supabase (`DEMO01`, 25 alumnos simulados) |
-| 3 | API | pendiente |
+| 3 | API | alumno ✅ (join, session, evaluations, explanations) · recomendaciones ✅ · resto del profe: Alex |
 | 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | pendiente |
 | 5 | Diseño, demo y presentación | pendiente |
 
@@ -48,7 +48,8 @@ El plan completo, con las decisiones y las fases, está en
 | `OPENAI_API_KEY` | IA del producto. **Secreta, solo producto** | `lib/openai.ts` |
 | `OPENAI_MODEL` | Modelo de chat para Structured Outputs. Usamos `gpt-5.5` (≈2 s por diagnóstico con `reasoning_effort: "low"`) | `lib/openai.ts` |
 | `TEACHER_PIN` | PIN de acceso del profesor | `POST /api/teacher/login` |
-| `SESSION_SECRET` | Firma las cookies de sesión (HMAC). **Secreta**, aleatoria | `lib/session.ts` |
+| `SESSION_SECRET` | Firma las cookies de sesión (HMAC). **Secreta**, aleatoria, 32+ caracteres | `lib/session.ts` |
+| `SUPABASE_DB_URL` | Opcional, solo local: conexión Postgres para `npm run db:seed` / `db:sql`. **Secreta** | `scripts/db-sql.ts` |
 
 Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 
@@ -111,6 +112,7 @@ lib/
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
   practice.ts           lógica común de evaluations/explanations (contexto, catálogo, memoria)
+  heatmap.ts            buildHeatmapData(): HeatmapData de una sesión (sin IA)
   blockly/              motor de Blockly: bloques, generador, paleta, estados
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
@@ -118,8 +120,11 @@ lib/
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
 scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
+scripts/db-sql.ts       npm run db:seed / db:sql → ejecuta SQL con psql (SUPABASE_DB_URL)
+scripts/smoke.ts        npm run smoke → test de humo del lado del alumno contra la API (clase SMOKE1)
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
+  migrations/0002_hardening.sql  revoca permisos de anon/authenticated (aplicada)
   seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
@@ -129,8 +134,30 @@ public/brand/           isotipo oficial (negro y blanco, SVG)
 docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
 docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
+.github/workflows/ci.yml  CI: lint, tipos, banco, Blockly y build en cada PR
 vercel.json             región de las funciones (dub1, junto a Supabase)
 ```
+
+## Antes de la demo (checklist técnica)
+
+1. `npm run db:seed`: deja `DEMO01` como recién cargada (25 alumnos
+   simulados, sesión de Bucles activa) y vacía `SMOKE1` y la caché.
+2. `SMOKE_BASE_URL=https://codey-alpha.vercel.app npm run smoke`: 17
+   comprobaciones de punta a punta contra producción. Tienen que salir todas
+   en verde.
+3. `https://codey-alpha.vercel.app/api/health` → `db: "ok", schema: "ok"`.
+4. Los alumnos entran con el código **`DEMO01`** y un nombre que no sea el de
+   un alumno simulado (si lo es, la app pide añadir la inicial del apellido).
+5. El profe entra con el PIN de `TEACHER_PIN`. Pásalo por un canal privado.
+6. Si la IA va lenta o falla, las respuestas exactas y repetidas siguen
+   funcionando sin IA (atajo exacto y caché). Los límites: 40 evaluaciones
+   por alumno y minuto y 4.000 respuestas con IA al día.
+
+## Integración continua
+
+`.github/workflows/ci.yml` se ejecuta en cada PR y en cada push a `main`:
+lint, tipos, `bank:check`, `test:blockly` y `build`, sin secretos. Antes de
+pedir la revisión de una PR, que esté en verde.
 
 ## Diseño
 
@@ -152,15 +179,34 @@ sections*):
 
 1. **How it works** (`#how-it-works`, ref. `03`): tres tarjetas pastel con
    pantallas reales de Codey asomando por abajo.
-2. **Topics** (ref. `02`): tarjetas pintadas con SVG y un glifo por tema.
-3. **The teacher decides**: panel interactivo con el mapa de calor y la
-   recomendación de la IA, con datos de ejemplo etiquetados como "Sample class".
+2. **Topics** (ref. `02`): cabecera en dos columnas (titular a la izquierda,
+   descripción a la derecha) y un carril de tarjetas pintadas con un glifo por
+   tema.
+3. **The teacher decides**: escenario oscuro e interactivo. A la izquierda, la
+   clase de ejemplo como plano de 25 personajes; a la derecha, la ventana del
+   profe con el mapa de calor por línea y la recomendación de la IA. Al elegir
+   una línea, los alumnos que la fallaron se destacan; al decidir la próxima
+   clase, la clase reacciona. Datos etiquetados como "Sample class".
 4. **Footer** (`#contact`, ref. `05`): ilustración propia con los colores
    literales de la referencia.
 
 Los estilos de estas secciones están en `components/landing/landing-sections.css`
 con prefijo `ls-`. **Los CSS Modules no funcionan en este repo:** la regla de
 Turbopack para `*.css` de `next.config.ts` trata todo `.css` como global.
+
+**Texturas pre-renderizadas.** Las texturas con filtros SVG (las tarjetas de
+Topics, el racimo y el papel del footer, el fondo de "The teacher decides") se
+rasterizan una vez a `public/landing/` con:
+
+```bash
+npx tsx design/textures/render-landing-textures.tsx
+```
+
+Usa WebKit headless (`wk`) si está instalado y, si no, librsvg (sharp). En vivo,
+esos filtros hacían que el scroll fuera a tirones: una captura del viewport de
+Topics tardaba unos 6 s y la del footer unos 5 s; ahora, de 0,2 a 0,3 s, como el
+hero. Si se edita `painted-field.tsx`, `topics-palettes.ts`, `footer-cluster.tsx`
+o los fondos del propio script, hay que volver a ejecutarlo.
 
 `/` es el hero de
 `design/inspo/06` (de momento, solo el hero) en una tarjeta redondeada con margen
@@ -238,6 +284,65 @@ explicación corresponda a una línea de código y que los malentendidos citados
 existan en el catálogo del tema. Avisa si no hay 4 problemas de bloques, 2 de
 explicar y unos 6 malentendidos por tema.
 
+## Seguridad y límites
+
+Revisión de seguridad del backend hecha el 28/11/2026. Cambios aplicados:
+
+- **Cookies firmadas con propósito y fecha.** El formato es
+  `<propósito>.<valor>.<emitida>.<firma>`. Una cookie de profe no sirve como
+  de alumno, la caducidad se comprueba en el servidor y el id de alumno tiene
+  que ser un UUID. `SESSION_SECRET` necesita 32 caracteres o más. Con el
+  cambio de formato, las cookies antiguas dejan de valer y hay que volver a
+  entrar.
+- **PIN del profe:** se compara con HMAC, sin filtrar su longitud por el
+  tiempo de respuesta. Tras 8 fallos en 10 minutos desde la misma IP, 429. Es
+  un freno de mejor esfuerzo por instancia; un PIN más largo sería lo ideal.
+- **Coste de IA** (`lib/practice.ts`, `LIMITS`):
+  - 40 evaluaciones de bloques y 8 de explicaciones por alumno y minuto;
+  - 4.000 respuestas juzgadas por IA al día en total; después, 503;
+  - 40 altas por clase y minuto en `/api/join`.
+- **Solo JSON:** las rutas exigen `Content-Type: application/json`, así que un
+  formulario de otra web no puede unir a nadie a una clase.
+- **Prompts endurecidos:**
+  - el texto del alumno no puede abrir ni cerrar etiquetas (`<` y `>` se
+    escapan);
+  - el prompt de explicaciones dice que ese texto son datos, no órdenes;
+  - la guarda que impide repetir la explicación de referencia revisa todas
+    las líneas, también las valoradas "correct";
+  - la guarda de pistas normaliza Unicode (NFKC).
+- **Caché de evaluaciones:**
+  - no guarda resultados contradictorios ("todo verde pero no resuelto");
+  - solo se reutiliza si coincide con la solución actual;
+  - el seed la vacía.
+- **Memoria:** el mismo malentendido en el mismo problema y sesión cuenta como
+  evidencia una sola vez.
+- **Tiempos de IA:** 15 s por llamada, sin reintentos ocultos del SDK; 25 s
+  en las recomendaciones. Así el peor caso cabe en `maxDuration = 60`. La
+  pista se guarda después de la evaluación.
+- **Migración `0002_hardening.sql`:** quita a `anon` y `authenticated` los
+  permisos por defecto (defensa en profundidad, además de RLS). **Aplicada**
+  el 28/11/2026: solo `service_role` conserva permisos sobre las tablas.
+
+- **Gramática en el servidor** (`lib/blockly/validate.ts`): `/api/evaluations`
+  solo acepta líneas que los bloques pueden generar. Eso son las 7 sentencias,
+  las variables del problema, textos de 40 caracteres o menos, números,
+  operadores y paréntesis. Si no, devuelve 400 ("Codey could not read line N
+  of your program"). Así nadie puede enviar texto libre dirigido a la IA. El
+  bloque de texto de Blockly ya no deja escribir más de 40 caracteres.
+
+- **Peticiones solapadas:** el orden de las respuestas es el orden en que
+  llegan las peticiones, no el orden en que acaba la IA. Si una petición
+  antigua termina después que otra más nueva, no pisa el mapa de calor ni el
+  progreso (`isStale` en `lib/practice.ts`), aunque si resolvía el problema el
+  `solved` no se pierde. Probado con una carrera real: petición lenta con IA
+  frente a petición rápida exacta. Queda una ventana mínima entre leer y
+  escribir, y la racha puede contar un fallo de menos en ese caso.
+
+Pendiente, documentado:
+
+- el repo es **privado**: el banco incluye las soluciones y no debe hacerse
+  público.
+
 ## Contratos de la API
 
 `lib/contracts.ts` es la **única fuente de verdad** de la fase 3: para cada
@@ -285,7 +390,7 @@ Cambios de la vista del profe (28/11/2026), que se apartan de `docs/PLAN.md`:
   (borrador de la IA, no se guarda) y `POST /api/sessions/[id]/class-hints`
   (el profe la envía). Las dos pasan la guarda anti-solución. El alumno las
   recibe en `classHints` de cada problema, opcional hasta que exista la
-  migración `0002`.
+  migración de pistas a la clase (`0003`).
 
 ## Sesiones sin login
 
@@ -310,6 +415,8 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
 | `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con sus problemas y su progreso. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
 | `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
+| `POST /api/sessions/[id]/recommendations` | (Profe) La IA lee la clase (mapa de calor + memoria de toda la clase) y propone qué reforzar, ejercicios del banco y temas siguientes, cada uno con su porqué. Cada llamada guarda una recomendación nueva. |
+| `PATCH /api/recommendations/[id]` | (Profe) La decisión del profe: `{ chosenTopicId }`, cualquier tema, no solo los propuestos. |
 | `POST /api/explanations` | Puntúa la explicación de cada línea (correct / partial / wrong) con feedback que guía sin dar la explicación correcta; detalle debajo. |
 
 **`POST /api/evaluations`** (`maxDuration = 60`) une la lógica de IA de Palou
@@ -375,6 +482,28 @@ Probada contra `DEMO01` con la IA real:
 La lógica común de las dos rutas (alumno → sesión activa → problema de la
 sesión, catálogo y memoria) está en `lib/practice.ts`.
 
+**Mapa de calor compartido** (`lib/heatmap.ts`): `buildHeatmapData(sessionId)`
+devuelve el `HeatmapData` del contrato, solo con consultas en paralelo y sin
+IA. Incluye:
+
+- por línea, los alumnos que aciertan, fallan, a medias o a los que les falta,
+  y quiénes fallan;
+- los malentendidos diagnosticados en la sesión que siguen sin resolver, con
+  `seenBefore` si el alumno ya los traía;
+- los alumnos encallados (racha ≥ 2 o ≥ 2 pistas) y los adelantados (≥ 60 %
+  de los problemas resueltos).
+- el tema de cada problema (`topicId`) y todos los alumnos de la clase con su
+  estado de `deriveStudentState()` y el último estado de cada línea (para la
+  vista del profe);
+- `classHints` vacío hasta que exista la tabla de pistas a la clase (la
+  migración de David; `0002` ya la usa `0002_hardening.sql`, así que irá en
+  `0003`).
+
+Lo usan las recomendaciones. La ruta `GET /api/sessions/[id]/heatmap` (de
+Alex) puede llamarlo directamente. Con `DEMO01` refleja los patrones del seed:
+la línea del `range` fallada por 12 de 25, 3 alumnos encallados y 5
+adelantados.
+
 Probadas contra `DEMO01`:
 
 - sin cookie, 401;
@@ -425,6 +554,21 @@ vacíos, el desplegable cerrado y `watchProgram`. También está comprobado en e
 navegador con Next: hay que cargar los mensajes en inglés de Blockly, cosa que
 ya hace `registerCodeyBlocks()`.
 
+### Ejecutar SQL sin el SQL Editor
+
+Con `psql` instalado (`brew install libpq`) y `SUPABASE_DB_URL` en
+`.env.local`. Es la cadena de conexión del *session pooler* (host
+`aws-1-eu-west-1.pooler.supabase.com`, usuario `postgres.ojaaxzjrulebjfudkamd`).
+La contraseña es secreta: pídela por un canal privado.
+
+- `npm run db:seed` recarga `supabase/seed.sql`: deja `DEMO01` y `SMOKE1`
+  como recién creadas y vacía la caché de evaluaciones. Úsalo justo antes de
+  una demo.
+- `npm run db:sql -- <archivo.sql>` ejecuta cualquier archivo, por ejemplo una
+  migración nueva.
+
+El script nunca muestra la cadena de conexión.
+
 ## Seed y clase demo
 
 `supabase/seed.sql` lo **genera** `npm run seed:build` a partir del banco
@@ -451,15 +595,67 @@ con `is_simulated = true`):
   - 3 alumnos a medias;
   - 3 alumnos encallados, con 3 fallos seguidos y 2 pistas cada uno.
 
+El seed crea además **`SMOKE1`**, una clase vacía con una sesión activa de
+Bucles (`loops-sum-to-n`, `loops-factorial` y `loops-explain-accumulator`).
+Es **solo para tests automáticos**: así los alumnos de prueba nunca aparecen en
+el panel de `DEMO01` durante una demo.
+
 Los resultados de los ejercicios de explicar usan una forma provisional
 (`{ lines: [{ index, rating }] }`) hasta que exista el endpoint de
 explicaciones.
+
+## Test de humo
+
+`npm run smoke` (`scripts/smoke.ts`) recorre el lado del alumno de punta a
+punta hablando **solo con la API pública** (fetch y un pequeño tarro de
+cookies): nunca con Supabase ni leyendo `.env.local`. Siempre entra en la clase
+**`SMOKE1`** con un nombre único por ejecución (`Smoke <fecha ISO>`), nunca en
+`DEMO01`, para que los alumnos de prueba no salgan en el panel de la demo.
+
+Qué comprueba (cada paso imprime ✓/✗ con su tiempo; sale con código 1 si
+falla alguno):
+
+1. `GET /api/health`: `db` y `schema` en `ok`.
+2. `GET /api/student/session` sin cookie: 401.
+3. `POST /api/join`: código mal formado 400 con mensaje, código inexistente
+   404, `SMOKE1` con cookie httpOnly y, al volver a entrar con otras
+   mayúsculas, `returning: true` y el mismo id.
+4. `GET /api/student/session`: Bucles con sus 3 problemas, `variables` en los
+   de bloques y `codeLines` en el de explicar. El JSON no contiene ninguna
+   línea de las soluciones del banco (salvo las que también son código del
+   ejercicio de explicar o salen en un enunciado) ni las palabras
+   `solution`, `reference`, `reasoning` o `misconception`.
+5. `POST /api/evaluations`: los programas se montan con bloques reales en un
+   espacio de trabajo de Blockly sin interfaz y se generan con
+   `generateProgram()`. El factorial exacto se resuelve sin IA; una suma con
+   `range(1, n)` marca el `for` como `incorrect` (IA) y, reenviada, sale de la
+   caché (< 2,5 s y más rápida que la llamada a la IA; imprime los dos
+   tiempos); el programa vacío da `blocks: []`; un problema fuera de la sesión,
+   404; el de explicar, 400.
+6. `POST /api/explanations`: todo en blanco da el feedback fijo sin IA; un
+   número de líneas incorrecto, 400; unas explicaciones buenas se puntúan
+   línea a línea (si la IA no lo da por resuelto, es un aviso, no un fallo).
+
+Ninguna respuesta de evaluaciones o explicaciones puede contener líneas de la
+solución, explicaciones de referencia ni claves `reasoning`/`misconception`.
+Hace **2 llamadas a la IA** por ejecución: la suma errónea lleva un `print`
+con la marca de la ejecución para que la primera llamada nunca salga de la
+caché compartida. Cada ejecución deja un alumno nuevo en `SMOKE1`; volver a
+ejecutar el seed los borra.
+
+```bash
+npm run dev            # en otra terminal
+npm run smoke          # contra http://localhost:3000
+SMOKE_BASE_URL=https://codey-alpha.vercel.app npm run smoke   # contra producción
+```
+
+Requiere que la base de datos tenga el seed con `SMOKE1` aplicado.
 
 ## `GET /api/health`
 
 - `200 { db: "ok", schema: "ok" }`: conexión y tablas listas.
 - `200 { db: "ok", schema: "pending" }`: conecta, pero aún no se ha ejecutado
   la migración de la fase 2.
-- `500 "Falta configuración del servidor."`: falta alguna variable (el nombre
+- `500 "Server configuration is missing."`: falta alguna variable (el nombre
   sale en el log del servidor, no en la respuesta).
 - `503`: Supabase no responde o la clave es incorrecta.

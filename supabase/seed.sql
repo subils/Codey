@@ -54,6 +54,9 @@ insert into public.problems (id, topic_id, type, title, statement, difficulty, t
   ('loops-explain-count-even', 'loops', 'explain', 'Counting even numbers', 'Read the code and explain in your own words what each line does.', 3, array['accumulator_reset_in_loop', 'print_inside_loop']::text[], 6, null, '["n = 9","count = 0","for i in range(1, n + 1):","    if i % 2 == 0:","        count = count + 1","print(count)"]'::jsonb, '["Creates the variable n and stores the value 9 in it.","Creates the counter count and starts it at 0, before the loop.","Repeats the indented block with i taking the values 1, 2, …, 9: range(1, n + 1) reaches n because the end is not included.","On each pass checks whether i is even, that is, whether the remainder of dividing i by 2 is 0.","Only when i is even: adds 1 to the counter count.","Not indented, so it runs once after the loop ends: prints how many even numbers there are from 1 to 9, which is 4 (2, 4, 6 and 8)."]'::jsonb)
 on conflict (id) do update set topic_id = excluded.topic_id, type = excluded.type, title = excluded.title, statement = excluded.statement, difficulty = excluded.difficulty, target_misconceptions = excluded.target_misconceptions, position = excluded.position, solution_lines = excluded.solution_lines, code_lines = excluded.code_lines, reference_explanations = excluded.reference_explanations;
 
+-- Evaluation cache is tied to the bank version: clear it on every seed
+delete from public.evaluation_cache;
+
 -- Demo class (cascade deletes its sessions, students and all their data)
 delete from public.classes where join_code = 'DEMO01';
 insert into public.classes (id, name, join_code, created_at) values
@@ -653,5 +656,16 @@ insert into public.student_misconceptions (student_id, misconception_code, confi
   ('a02d36bb-9ecd-5268-a1bb-d667c17a728d', 'accumulator_reset_in_loop', 0.82, 1, false, now() - interval '12 minutes'),
   ('0c020fa4-68e1-5322-9af8-611814c88dd9', 'accumulator_reset_in_loop', 0.82, 1, false, now() - interval '12 minutes'),
   ('1432d278-7589-5d7f-86e5-470a365df899', 'range_starts_at_one', 0.60, 1, false, now() - interval '6 minutes');
+
+-- SMOKE1 · class for automated tests (keeps test students out of DEMO01)
+delete from public.classes where join_code = 'SMOKE1';
+insert into public.classes (id, name, join_code, created_at) values
+  ('ed8a4f54-b9c5-5269-9c36-8ca1c3929a56', 'Automated tests (do not use in class)', 'SMOKE1', now() - interval '60 minutes');
+insert into public.sessions (id, class_id, topic_id, status, created_at) values
+  ('922b488e-4aed-52ba-988b-f6d287f98682', 'ed8a4f54-b9c5-5269-9c36-8ca1c3929a56', 'loops', 'active', now() - interval '60 minutes');
+insert into public.session_problems (session_id, problem_id, position, reason) values
+  ('922b488e-4aed-52ba-988b-f6d287f98682', 'loops-sum-to-n', 1, 'Smoke test problem (blocks).'),
+  ('922b488e-4aed-52ba-988b-f6d287f98682', 'loops-factorial', 2, 'Smoke test problem (blocks, exact match).'),
+  ('922b488e-4aed-52ba-988b-f6d287f98682', 'loops-explain-accumulator', 3, 'Smoke test problem (explain).');
 
 commit;
