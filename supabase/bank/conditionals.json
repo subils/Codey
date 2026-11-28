@@ -1,0 +1,113 @@
+{
+  "topic": "conditionals",
+  "misconceptions": [
+    {
+      "code": "assign_vs_compare",
+      "concept": "comparación",
+      "description": "Usa «=» (guardar un valor) cuando quiere comparar con «==» (¿son iguales?)."
+    },
+    {
+      "code": "boundary_strict_vs_inclusive",
+      "concept": "comparación",
+      "description": "Confunde «>» con «>=» (o «<» con «<=») y falla justo en el valor límite, por ejemplo un 5 en «aprobado si nota >= 5»."
+    },
+    {
+      "code": "both_branches_run",
+      "concept": "if / else",
+      "description": "Cree que se ejecutan las dos ramas, la del if y la del else, en vez de solo una según la condición."
+    },
+    {
+      "code": "if_body_indentation",
+      "concept": "sangría",
+      "description": "No sabe qué líneas dependen del if: cree que una línea sin sangría después del if solo se ejecuta si se cumple la condición, o al revés."
+    },
+    {
+      "code": "else_needs_condition",
+      "concept": "if / else",
+      "description": "Cree que el else necesita su propia condición, o no entiende que se ejecuta exactamente cuando la del if es falsa."
+    },
+    {
+      "code": "modulo_meaning",
+      "concept": "operador %",
+      "description": "Lee «%» como un porcentaje o como una división normal, en vez de como el resto de la división entera."
+    }
+  ],
+  "problems": [
+    {
+      "id": "conditionals-even-odd",
+      "type": "blocks",
+      "title": "¿Par o impar?",
+      "statement": "Dado n = 7, muestra «par» si n es par y «impar» si no lo es.",
+      "difficulty": 1,
+      "targetMisconceptions": ["modulo_meaning", "both_branches_run"],
+      "source": { "name": "Hashnode, Beginner Exercises for If-Else Statements in Python (adaptado)", "url": "https://hashnode.com/posts/beginner-exercises-for-if-else-statements-in-python/683d46f8d427aab4346e0e64" },
+      "solutionLines": ["n = 7", "if n % 2 == 0:", "    print(\"par\")", "else:", "    print(\"impar\")"]
+    },
+    {
+      "id": "conditionals-max-two",
+      "type": "blocks",
+      "title": "El mayor de dos números",
+      "statement": "Dados a = 4 y b = 9, muestra el mayor de los dos.",
+      "difficulty": 1,
+      "targetMisconceptions": ["both_branches_run", "else_needs_condition"],
+      "source": { "name": "Jutge.org P56118, máximo de dos números (adaptado)", "url": "https://jutge.org/problems/P56118_ca" },
+      "solutionLines": ["a = 4", "b = 9", "if a > b:", "    print(a)", "else:", "    print(b)"]
+    },
+    {
+      "id": "conditionals-pass-fail",
+      "type": "blocks",
+      "title": "¿Aprobado o suspendido?",
+      "statement": "Dada nota = 5, muestra «aprobado» si la nota es 5 o más y «suspendido» si es menor.",
+      "difficulty": 2,
+      "targetMisconceptions": ["boundary_strict_vs_inclusive", "else_needs_condition"],
+      "source": { "name": "TU Delft, Python Handbook for Engineering Students, If-statements (adaptado)", "url": "https://interactivetextbooks.tudelft.nl/python-handbook-for-engineering-students/content/book/basics/if-statements-assignments.html" },
+      "solutionLines": ["nota = 5", "if nota >= 5:", "    print(\"aprobado\")", "else:", "    print(\"suspendido\")"]
+    },
+    {
+      "id": "conditionals-equal-different",
+      "type": "blocks",
+      "title": "¿Iguales o distintos?",
+      "statement": "Dados a = 4 y b = 4, muestra «iguales» si los dos números son iguales y «distintos» si no lo son.",
+      "difficulty": 1,
+      "targetMisconceptions": ["assign_vs_compare", "else_needs_condition"],
+      "source": { "name": "BYU-Idaho CSE 110, W03 Learning Activity: If Statements (adaptado)", "url": "https://byui-cse.github.io/cse110-ww-course/week03/prepare-if-statements.html" },
+      "solutionLines": ["a = 4", "b = 4", "if a == b:", "    print(\"iguales\")", "else:", "    print(\"distintos\")"]
+    },
+    {
+      "id": "conditionals-explain-max",
+      "type": "explain",
+      "title": "Quedarse con el mayor",
+      "statement": "Lee el código y explica con tus palabras qué hace cada línea.",
+      "difficulty": 2,
+      "targetMisconceptions": ["if_body_indentation", "both_branches_run"],
+      "source": { "name": "Jutge.org P56118, máximo de dos números (variante)", "url": "https://jutge.org/problems/P56118_ca" },
+      "codeLines": ["a = 4", "b = 9", "mayor = a", "if b > mayor:", "    mayor = b", "print(mayor)"],
+      "referenceExplanations": [
+        "Crea la variable a y guarda en ella el valor 4.",
+        "Crea la variable b y guarda en ella el valor 9.",
+        "Supone de entrada que el mayor es a y guarda su valor, 4, en la variable mayor.",
+        "Comprueba si b es mayor que el valor guardado en mayor (9 > 4). Como es cierto, se ejecuta la línea con sangría de debajo.",
+        "Solo si la condición se cumple: sustituye el valor de mayor por el de b, 9.",
+        "Sin sangría, se ejecuta siempre: muestra el valor de mayor, que es 9."
+      ]
+    },
+    {
+      "id": "conditionals-explain-distance",
+      "type": "explain",
+      "title": "Distancia entre dos números",
+      "statement": "Lee el código y explica con tus palabras qué hace cada línea.",
+      "difficulty": 2,
+      "targetMisconceptions": ["if_body_indentation", "both_branches_run"],
+      "source": { "name": "Jutge.org P42494 «Suma o resta», valor absoluto de la diferencia (adaptado)", "url": "https://jutge.org/problems/P42494_ca" },
+      "codeLines": ["a = 3", "b = 7", "distancia = b - a", "if a > b:", "    distancia = a - b", "print(distancia)"],
+      "referenceExplanations": [
+        "Crea la variable a y guarda en ella el valor 3.",
+        "Crea la variable b y guarda en ella el valor 7.",
+        "Calcula b menos a (7 - 3) y guarda el resultado, 4, en la variable distancia.",
+        "Comprueba si a es mayor que b (3 > 7). Como es falso, la línea con sangría de debajo no se ejecuta.",
+        "Solo si a es mayor que b: recalcula la distancia restando al revés para que no salga negativa. Aquí no se ejecuta.",
+        "Sin sangría, se ejecuta siempre: muestra la distancia, que es 4."
+      ]
+    }
+  ]
+}

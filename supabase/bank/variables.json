@@ -1,0 +1,111 @@
+{
+  "topic": "variables",
+  "misconceptions": [
+    {
+      "code": "assignment_direction",
+      "concept": "asignación",
+      "description": "Cree que en «a = b» el valor de a pasa a b, al revés de lo que ocurre: el valor de la derecha se guarda en la variable de la izquierda."
+    },
+    {
+      "code": "assignment_as_equation",
+      "concept": "asignación",
+      "description": "Lee «=» como una igualdad matemática, así que «x = x + 1» le parece imposible en vez de «calcula x + 1 y guárdalo en x»."
+    },
+    {
+      "code": "variable_link",
+      "concept": "copia de valores",
+      "description": "Cree que tras «y = x» las dos variables quedan enlazadas y que y cambia cuando después cambia x."
+    },
+    {
+      "code": "swap_without_temp",
+      "concept": "intercambio",
+      "description": "Para intercambiar dos variables hace «a = b» y luego «b = a» sin variable auxiliar, y pierde el valor original de a."
+    },
+    {
+      "code": "operator_precedence",
+      "concept": "expresiones",
+      "description": "Ignora que * va antes que + y que los paréntesis cambian el orden: cree que «2 * base + altura» dobla las dos medidas."
+    },
+    {
+      "code": "print_name_vs_value",
+      "concept": "mostrar resultados",
+      "description": "Escribe «print(\"area\")» esperando ver el valor: no distingue entre el texto entre comillas y el valor de la variable."
+    }
+  ],
+  "problems": [
+    {
+      "id": "variables-sum-two",
+      "type": "blocks",
+      "title": "Suma de dos números",
+      "statement": "Dados a = 6 y b = 3, guarda su suma en una variable llamada suma y muéstrala.",
+      "difficulty": 1,
+      "targetMisconceptions": ["assignment_direction", "print_name_vs_value"],
+      "source": { "name": "Jutge.org P57548 «Suma de dos enters» (adaptado)", "url": "https://jutge.org/problems/P57548_ca" },
+      "solutionLines": ["a = 6", "b = 3", "suma = a + b", "print(suma)"]
+    },
+    {
+      "id": "variables-rectangle-area",
+      "type": "blocks",
+      "title": "Área de un rectángulo",
+      "statement": "Un rectángulo mide base = 8 y altura = 3. Guarda su área (base por altura) en una variable llamada area y muéstrala.",
+      "difficulty": 1,
+      "targetMisconceptions": ["print_name_vs_value", "assignment_direction"],
+      "source": { "name": "LaunchCode, Exercises: Data & Variables (adaptado)", "url": "https://education.launchcode.org/lchs/chapters/data-and-variables/exercises.html" },
+      "solutionLines": ["base = 8", "altura = 3", "area = base * altura", "print(area)"]
+    },
+    {
+      "id": "variables-rectangle-perimeter",
+      "type": "blocks",
+      "title": "Perímetro de un rectángulo",
+      "statement": "Un rectángulo mide base = 8 y altura = 3. Guarda su perímetro (la suma de sus cuatro lados) en una variable llamada perimetro y muéstrala.",
+      "difficulty": 2,
+      "targetMisconceptions": ["operator_precedence", "print_name_vs_value"],
+      "source": { "name": "A Byte of Python, Operators and Expressions (adaptado)", "url": "https://www.ibiblio.org/g2swap/byteofpython/read/expressions.html" },
+      "solutionLines": ["base = 8", "altura = 3", "perimetro = 2 * (base + altura)", "print(perimetro)"]
+    },
+    {
+      "id": "variables-swap",
+      "type": "blocks",
+      "title": "Intercambiar dos variables",
+      "statement": "Dados a = 3 y b = 7, intercambia sus valores para que a valga 7 y b valga 3, y muestra a y b.",
+      "difficulty": 2,
+      "targetMisconceptions": ["swap_without_temp", "assignment_direction"],
+      "source": { "name": "DTU 02002, Week 1: Introduction (adaptado)", "url": "https://02002.compute.dtu.dk/exercises/ex1.html" },
+      "solutionLines": ["a = 3", "b = 7", "aux = a", "a = b", "b = aux", "print(a, b)"]
+    },
+    {
+      "id": "variables-explain-copy",
+      "type": "explain",
+      "title": "¿Cuánto vale y?",
+      "statement": "Lee el código y explica con tus palabras qué hace cada línea.",
+      "difficulty": 2,
+      "targetMisconceptions": ["variable_link", "assignment_as_equation"],
+      "source": { "name": "Loyola Introduction to Computer Science in Python, Variables and Assignment (adaptado)", "url": "https://introcs-python.cs.luc.edu/data/variables.html" },
+      "codeLines": ["x = 5", "x = x + 1", "y = x", "x = 10", "print(y)"],
+      "referenceExplanations": [
+        "Crea la variable x y guarda en ella el valor 5.",
+        "Calcula x + 1 con el valor actual de x (5) y guarda el resultado, 6, otra vez en x.",
+        "Copia en y el valor que tiene x en este momento, 6. A partir de aquí y es independiente de x.",
+        "Cambia el valor de x a 10. Esto no afecta a y, que sigue valiendo 6.",
+        "Muestra el valor de y, que es 6."
+      ]
+    },
+    {
+      "id": "variables-explain-sum-three",
+      "type": "explain",
+      "title": "Suma de tres números",
+      "statement": "Lee el código y explica con tus palabras qué hace cada línea.",
+      "difficulty": 1,
+      "targetMisconceptions": ["assignment_direction", "print_name_vs_value"],
+      "source": { "name": "Jutge.org X41917 «Introducció (01)» (adaptado)", "url": "https://jutge.org/problems/X41917_ca" },
+      "codeLines": ["a = 1", "b = 2", "c = 3", "suma = a + b + c", "print(suma)"],
+      "referenceExplanations": [
+        "Crea la variable a y guarda en ella el valor 1.",
+        "Crea la variable b y guarda en ella el valor 2.",
+        "Crea la variable c y guarda en ella el valor 3.",
+        "Suma los valores de a, b y c (1 + 2 + 3) y guarda el resultado, 6, en la variable suma.",
+        "Muestra el valor de la variable suma, que es 6."
+      ]
+    }
+  ]
+}

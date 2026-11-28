@@ -19,7 +19,7 @@ El plan completo, con las decisiones y las fases, está en
 | Fase | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Supabase `codey` (eu-west-1) con la migración aplicada · `/api/health` en verde en local y producción |
-| 2 | Base de datos + banco de problemas (seed) | en curso: migración ✅ (aplicada) · formato del banco ✅ · banco (david) y seed pendientes |
+| 2 | Base de datos + banco de problemas (seed) | en curso: migración ✅ (aplicada) · formato del banco ✅ · banco (david) en revisión · seed pendiente |
 | 3 | API | pendiente |
 | 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | pendiente |
 | 5 | Diseño, demo y presentación | pendiente |
@@ -110,7 +110,19 @@ Instrument Serif (titulares de landing) y JetBrains Mono (código).
 Un fichero por tema en `supabase/bank/`: `variables.json`,
 `conditionals.json` y `loops.json`. El formato está en `lib/bank/schema.ts`,
 y en `supabase/bank/_example.json` hay un ejemplo (los ficheros que empiezan
-por `_` se ignoran). Antes de cada commit:
+por `_` se ignoran).
+
+Convenciones del banco:
+
+- Los datos de entrada van en el enunciado ("Dado n = 5…") y en las primeras
+  líneas de la solución (`n = 5`), con valores inventados entre 1 y 10. Sin
+  `input()`.
+- Estilo: `total = total + i`, nunca `+=`. Solo variables, `if`/`else` y
+  bucles `for`/`while`; de 3 a 6 líneas por problema.
+- Cada problema sale de un ejercicio real y lo cita en el campo opcional
+  `source` (`{ name, url }`), que solo ve el profe.
+
+Antes de cada commit:
 
 ```
 npm run bank:check

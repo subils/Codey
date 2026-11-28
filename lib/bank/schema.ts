@@ -37,6 +37,8 @@ const problemBase = {
   difficulty: z.number().int().min(1).max(3),
   /** Codes from this topic's catalog that the problem exercises. */
   targetMisconceptions: z.array(z.string()).min(1),
+  /** Where the problem was taken from and adapted. Optional, teacher-facing only. */
+  source: z.object({ name: nonEmpty, url: z.url() }).optional(),
 };
 
 export const BlocksProblem = z.object({
