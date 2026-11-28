@@ -241,22 +241,26 @@ entra para el código (JetBrains Mono).
   de 2rem (1,5rem por debajo de 992px), con una insignia translúcida, el
   titular, un subtítulo de 2 líneas, la CTA en píldora blanca más una CTA de
   texto, y la píldora de cristal "SCROLL".
-- **Navbar (`components/landing/navbar.tsx`):** réplica atributo a atributo
-  de catalis-temlis.webflow.io. Es fija y está formada por una franja blanca
-  de 0,75rem y una "muesca" blanca centrada (padding de 0,5rem, separación de
-  2rem, radio inferior de 1,5rem) unida a la franja por dos esquinas invertidas
-  de 24px.
-  - Enlaces de 0,875rem con padding de 0,5rem 1,5rem, en #4c4c4c al 80 %;
-    pasan a opacidad 1 en 0,3s y el actual va en #131313 seminegrita.
-  - Botón en píldora #1d1d1d (0,75rem 1,25rem, texto de 1rem). Al pasar el
-    ratón, el texto rueda hacia arriba y el botón crece a 1,05 (500ms
-    `outQuad`).
+- **Navbar (`components/landing/navbar.tsx`):** basada en
+  catalis-temlis.webflow.io. Es fija y está formada por una franja blanca de
+  0,75rem y una "muesca" blanca centrada (radio inferior de 1,5rem) unida a la
+  franja por dos esquinas invertidas de 24px.
+  - **The Even Rhythm Rule:** margen interior de 8px a la izquierda del logo
+    y a la derecha del botón; 28px del logo al primer enlace, entre enlaces y
+    del último enlace al botón; logo y botón con la misma altura (44px).
+  - Enlaces de 15px en #4c4c4c al 80 %; pasan a opacidad 1 en 0,3s y el actual
+    va en #131313 seminegrita.
+  - CTA **"Enter code"** (en Codey se empieza introduciendo el código de
+    clase): píldora #1d1d1d con flecha ↗. Al pasar el ratón, el texto rueda
+    hacia arriba y la píldora crece a 1,05 (500ms `outQuad`). Está hecha con
+    utilidades de Tailwind, sin CSS global.
   - Al cargar, cada elemento pasa de escala 0 a 1, escalonado desde el centro
     en 0,5s (`sine.out`).
-  - Por debajo de 992px aparece una hamburguesa blanca de 2,5rem que se
-    convierte en X y abre un panel redondeado. Por debajo de 768px se ocultan
-    las esquinas y la muesca ocupa el 75 % del ancho.
-  - Logo: el isotipo en un disco oscuro (`CodeyBadge`), a la altura del botón.
+  - Por debajo de 992px aparece una hamburguesa (rayas de 2px) que se
+    convierte en X y abre un panel redondeado con sombra suave; el panel
+    incluye el CTA. Por debajo de 768px se ocultan las esquinas, la muesca
+    ocupa el 75 % del ancho y el CTA solo está en el panel.
+  - Logo: el isotipo en un disco oscuro (`CodeyBadge`), de 44px.
 - **Secciones:** titular centrado, subtítulo en tinta suave y una fila
   de 3 tarjetas pastel (`03`), con mucho aire entre secciones (`spacing.2xl`).
 - **App del profe (`08`):** barra lateral blanca de 260px, lienzo central y

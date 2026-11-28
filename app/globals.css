@@ -113,52 +113,12 @@ kbd {
   animation: nav-pop 0.5s cubic-bezier(0.61, 1, 0.88, 1) both;
 }
 
-/* Rolling-label pill button (Webflow "Button Hover": 500ms outQuad). */
-.roll-button {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 2rem;
-  background: #1d1d1d;
-  color: #fff;
-  padding: 0.75rem 1.25rem;
-  font-size: 1rem;
-  line-height: 1.42;
-  transition: scale 500ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-.roll-button__one,
-.roll-button__two {
-  transition:
-    translate 500ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
-    scale 500ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-.roll-button__two {
-  translate: 0 120%;
-  scale: 0;
-}
-.roll-button:hover,
-.roll-button:focus-visible {
-  scale: 1.05;
-}
-.roll-button:hover .roll-button__one,
-.roll-button:focus-visible .roll-button__one {
-  translate: 0 -180%;
-  scale: 0;
-}
-.roll-button:hover .roll-button__two,
-.roll-button:focus-visible .roll-button__two {
-  translate: 0 0;
-  scale: 1;
-}
-
 /* Burger → X (Webflow "menu opens/closes": move 250ms, then rotate 250ms). */
 .burger__line {
   position: absolute;
-  inset: 0 15%;
+  inset: 0 12%;
   margin: auto;
-  height: 5.5%;
+  height: 2px;
   border-radius: 2px;
   background: #292d32;
   transition:
@@ -166,8 +126,8 @@ kbd {
     rotate 250ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 0ms,
     scale 0ms linear 250ms;
 }
-.burger__line--first { translate: 0 -350%; }
-.burger__line--third { translate: 0 350%; }
+.burger__line--first { translate: 0 -300%; }
+.burger__line--third { translate: 0 300%; }
 .burger[data-open="true"] .burger__line {
   transition:
     translate 250ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 0ms,
@@ -180,8 +140,5 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   .nav-pop { animation: none; }
-  .roll-button,
-  .roll-button__one,
-  .roll-button__two,
   .burger__line { transition-duration: 0ms; transition-delay: 0ms; }
 }
