@@ -53,6 +53,14 @@ profe decide qué se da en la próxima clase.**
 
 1. El cliente genera el Python con el generador de Blockly. Cada línea lleva el
    id del bloque que la produce.
+   - **El generador se personaliza** para que su salida tenga el mismo estilo
+     que las soluciones del banco: sin las declaraciones automáticas
+     `variable = None` del principio, el bloque de incrementar genera
+     `total += i` (no `total = (total if isinstance(total, Number) else 0) + i`
+     ni `from numbers import Number`) y la sangría es de 4 espacios.
+   - Si no, un programa correcto nunca coincide con la solución: el atajo
+     determinista y la caché no funcionan y todas las respuestas van a la IA
+     (más latencia y más riesgo de que se equivoque en el mapa de calor).
 2. Se envía a `POST /api/evaluations` con *debounce* (≈1,2 s tras el último
    cambio). El cliente descarta respuestas que lleguen tarde.
 3. **Atajo determinista:** si el código normalizado coincide con la solución, o
