@@ -200,7 +200,15 @@ export async function POST(request: Request) {
     }
     for (const { error } of await Promise.all(writes)) if (error) throw error;
 
-    await updateMemory(student.id, result, problem.target_misconceptions, now);
+    // Solving lowers the targeted misconceptions only the FIRST time, so
+    // re-sending a solved answer does not mark them resolved without new evidence.
+    const firstSolve = result.solved && !progress.solved;
+    await updateMemory(
+      student.id,
+      { misconception: result.misconception, solved: firstSolve },
+      problem.target_misconceptions,
+      now,
+    );
 
     return ok<EvaluationData>({ blocks, solved: result.solved, wrongStreak, hint });
   } catch (error) {
