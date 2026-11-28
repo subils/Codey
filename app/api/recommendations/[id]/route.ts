@@ -9,6 +9,7 @@ import {
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
 import { requireTeacher } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
+import { loadExerciseInfo } from "@/lib/teacher/sessions";
 
 type RecommendationRow = {
   id: string;
@@ -45,12 +46,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (error) throw error;
     if (!row) return fail("Unknown recommendation.", 404);
 
+    const payload = RecommendationPayload.parse(row.payload);
     return ok<ChooseTopicData>({
       id: row.id,
       sessionId: row.session_id,
       createdAt: row.created_at,
-      payload: RecommendationPayload.parse(row.payload),
+      payload,
       chosenTopicId: row.chosen_topic_id,
+      exerciseInfo: await loadExerciseInfo(payload.exercises.map((e) => e.problemId)),
     });
   } catch (error) {
     return routeError(error, "recommendations");

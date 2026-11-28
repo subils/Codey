@@ -183,7 +183,14 @@ function RecommendationBody({ recommendation, heatmap }: { recommendation: Recom
             <ul className="mt-3 space-y-4">
               {payload.reinforce.map((item) => {
                 const m = misconceptionByCode.get(item.misconceptionCode);
-                const label = humanizeCode(m?.concept ?? item.misconceptionCode);
+                // Two misconceptions can share a concept ("range"): then name the misconception itself.
+                const conceptTaken = payload.reinforce.some(
+                  (other) =>
+                    other.misconceptionCode !== item.misconceptionCode &&
+                    m?.concept !== undefined &&
+                    misconceptionByCode.get(other.misconceptionCode)?.concept === m.concept,
+                );
+                const label = humanizeCode(conceptTaken ? item.misconceptionCode : m?.concept ?? item.misconceptionCode);
                 const detail = m?.description ?? read(item.why);
                 const share = total > 0 ? item.studentCount / total : 0;
                 const faces = m?.students ?? [];
@@ -241,9 +248,10 @@ function RecommendationBody({ recommendation, heatmap }: { recommendation: Recom
             <ul className="mt-3 grid gap-2">
               {payload.exercises.map((exercise) => {
                 const inSession = heatmap.problems.find((p) => p.id === exercise.problemId);
-                const explain = inSession ? inSession.type === "explain" : looksLikeExplain(exercise.problemId);
+                const info = recommendation.exerciseInfo?.[exercise.problemId];
+                const explain = info ? info.type === "explain" : inSession ? inSession.type === "explain" : looksLikeExplain(exercise.problemId);
                 const prefix = exercise.problemId.split("-")[0];
-                const topicId = inSession?.topicId ?? (isTopicId(prefix) ? prefix : null);
+                const topicId = info?.topicId ?? inSession?.topicId ?? (isTopicId(prefix) ? prefix : null);
                 const TypeIcon = explain ? Explain : Blocks;
                 const content = (
                   <>
@@ -253,7 +261,7 @@ function RecommendationBody({ recommendation, heatmap }: { recommendation: Recom
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-[2px]">
                         <span className="text-[14px] font-semibold text-ink">
-                          {problemTitleFor(exercise.problemId, heatmap.problems)}
+                          {info?.title ?? problemTitleFor(exercise.problemId, heatmap.problems)}
                         </span>
                         <span className="text-[12px] text-ink-soft">
                           {explain ? "Explain the code" : "Build with blocks"}

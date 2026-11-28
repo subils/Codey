@@ -263,6 +263,9 @@ export const recommendationFixture: Recommendation = {
       { topicId: "conditionals", why: "(sample) Move on and revisit range inside if exercises." },
     ],
   },
+  exerciseInfo: {
+    "loops-explain-accumulator": { title: "Adding up with range(n)", type: "explain", topicId: "loops" },
+  },
 };
 
 export const studentSessionFixture: StudentSessionData = {

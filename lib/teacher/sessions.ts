@@ -213,3 +213,17 @@ export async function loadSessionState(sessionId: string): Promise<SessionState 
     ),
   };
 }
+
+/** Title, type and topic of bank problems by id (names the AI's suggested exercises). */
+export async function loadExerciseInfo(
+  problemIds: readonly string[],
+): Promise<Record<string, { title: string; type: ProblemType; topicId: TopicId }>> {
+  if (problemIds.length === 0) return {};
+  const { data, error } = await getSupabase()
+    .from("problems")
+    .select("id, title, type, topic_id")
+    .in("id", [...problemIds])
+    .returns<{ id: string; title: string; type: ProblemType; topic_id: TopicId }[]>();
+  if (error) throw error;
+  return Object.fromEntries(data.map((p) => [p.id, { title: p.title, type: p.type, topicId: p.topic_id }]));
+}

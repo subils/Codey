@@ -348,6 +348,12 @@ export type Recommendation = {
   createdAt: string;
   payload: RecommendationPayload;
   chosenTopicId: TopicId | null;
+  /**
+   * Title, type and topic of every problem in `payload.exercises`, from the
+   * bank (added by the server, never by the AI), so the screen can name
+   * exercises that are not in the session.
+   */
+  exerciseInfo: Record<string, { title: string; type: ProblemType; topicId: TopicId }>;
 };
 export type CreateRecommendationData = Recommendation;
 

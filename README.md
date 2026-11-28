@@ -603,7 +603,7 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
 | `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con los problemas del tema actual, su progreso, las pistas que el profe mandó (a la clase o solo a él, `personal`) y las pistas de Codey para ese alumno (`hints`). **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
 | `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
-| `POST /api/sessions/[id]/recommendations` | (Profe) La IA lee la clase (mapa de calor + memoria de toda la clase) y propone qué reforzar, ejercicios del banco y temas siguientes, cada uno con su porqué. Cada llamada guarda una recomendación nueva. |
+| `POST /api/sessions/[id]/recommendations` | (Profe) La IA lee la clase (mapa de calor + memoria de toda la clase) y propone qué reforzar, ejercicios del banco y temas siguientes, cada uno con su porqué. Cada llamada guarda una recomendación nueva. El servidor añade `exerciseInfo` (título, tipo y tema de cada ejercicio sugerido, sacados del banco y nunca de la IA) para nombrarlos aunque no estén en la sesión. |
 | `PATCH /api/recommendations/[id]` | (Profe) La decisión del profe: `{ chosenTopicId }`, cualquier tema, no solo los propuestos. |
 | `POST /api/explanations` | Puntúa la explicación de cada línea (correct / partial / wrong) con feedback que guía sin dar la explicación correcta; detalle debajo. |
 

@@ -13,6 +13,7 @@ import { buildHeatmapData } from "@/lib/heatmap";
 import { routeError } from "@/lib/route-errors";
 import { requireTeacher } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
+import { loadExerciseInfo } from "@/lib/teacher/sessions";
 
 export const maxDuration = 60;
 
@@ -106,8 +107,16 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       .single<{ id: string; session_id: string; created_at: string; chosen_topic_id: TopicId | null }>();
     if (error) throw error;
 
+    const exerciseInfo = await loadExerciseInfo(payload.exercises.map((e) => e.problemId));
     return ok<CreateRecommendationData>(
-      { id: row.id, sessionId: row.session_id, createdAt: row.created_at, payload, chosenTopicId: row.chosen_topic_id },
+      {
+        id: row.id,
+        sessionId: row.session_id,
+        createdAt: row.created_at,
+        payload,
+        chosenTopicId: row.chosen_topic_id,
+        exerciseInfo,
+      },
       201,
     );
   } catch (error) {
