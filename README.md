@@ -1,6 +1,8 @@
-# HackEPS 2026 · Práctica de bucles en Python
+# Codey · Práctica de bucles en Python
 
-Reto JetBrains "No code / Low code". **La teoría la da el profesor en clase; esta
+HackEPS 2026 (Lleida), reto de JetBrains.
+
+Reto "No code / Low code". **La teoría la da el profesor en clase; esta
 app es la práctica.** El profesor sube sus apuntes, la IA genera ejercicios
 alineados con ellos (RAG), el profesor los revisa y publica, los alumnos los
 resuelven sin escribir código desde cero (`fix_bug`, `predict_output`,
@@ -13,14 +15,14 @@ el profesor decide.**
 
 | Fase | Contenido | Estado |
 | --- | --- | --- |
-| 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho (falta conectar Vercel) |
+| 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Vercel conectado · **falta proyecto Supabase** |
 | 2 | Esquema de BD + seed | pendiente |
 | 3 | API | pendiente |
 | 4 | Páginas mínimas | pendiente |
 
 ## Setup en 5 pasos
 
-1. **Clonar e instalar:** `git clone <repo> && cd hackeps-2026 && npm install`
+1. **Clonar e instalar:** `git clone https://github.com/subils/codey && cd codey && npm install`
    (Node 20+).
 2. **Supabase:** crea un proyecto en <https://supabase.com>. En *Project
    Settings → API* copia la URL y la clave `service_role` (o la nueva clave
@@ -40,7 +42,7 @@ el profesor decide.**
 | `SUPABASE_URL` | URL del proyecto Supabase | `lib/supabase/server.ts` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor (salta RLS). **Secreta** | `lib/supabase/server.ts` |
 | `OPENAI_API_KEY` | IA del producto. **Secreta, solo producto** | `lib/openai.ts` |
-| `OPENAI_MODEL` | Modelo de chat para Structured Outputs | `lib/openai.ts` |
+| `OPENAI_MODEL` | Modelo de chat para Structured Outputs. Usamos `gpt-5.5` (≈2 s por diagnóstico con `reasoning_effort: "low"`) | `lib/openai.ts` |
 | `TEACHER_PIN` | PIN de acceso del profesor | login de profesor (fase 3) |
 
 Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
@@ -62,7 +64,7 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 - **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime).
 - **El código del alumno nunca se ejecuta:** corrección determinista y, solo en
   `fix_bug`, con IA.
-- **Deploy:** Vercel conectado a GitHub, deploy automático en push a `main`.
+- **Deploy:** proyecto Vercel `codey` conectado a GitHub (`subils/codey`), deploy automático en push a `main`. Variables ya cargadas: `OPENAI_API_KEY` (sensitive), `OPENAI_MODEL`, `TEACHER_PIN`.
 
 ## Estructura
 

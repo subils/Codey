@@ -2,6 +2,7 @@ import "server-only";
 
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
+import type { ChatCompletionCreateParams } from "openai/resources/chat/completions";
 import type { z } from "zod";
 
 import { requireEnv } from "@/lib/env";
@@ -35,7 +36,11 @@ export class AIServiceError extends Error {
 type GenerateOptions = {
   /** Name of the JSON schema the model sees (letters, digits, _ and -). */
   schemaName?: string;
-  temperature?: number;
+  /**
+   * Reasoning effort for GPT-5.x models. "low" keeps latency around 2 s,
+   * which matters for the per-attempt diagnosis.
+   */
+  reasoningEffort?: ChatCompletionCreateParams["reasoning_effort"];
 };
 
 /**
@@ -49,7 +54,7 @@ export async function generateStructured<S extends z.ZodType>(
   user: string,
   options: GenerateOptions = {},
 ): Promise<z.infer<S>> {
-  const { schemaName = "result", temperature } = options;
+  const { schemaName = "result", reasoningEffort = "low" } = options;
 
   let completion;
   try {
@@ -60,7 +65,7 @@ export async function generateStructured<S extends z.ZodType>(
         { role: "user", content: user },
       ],
       response_format: zodResponseFormat(schema, schemaName),
-      ...(temperature !== undefined ? { temperature } : {}),
+      reasoning_effort: reasoningEffort,
     });
   } catch (error) {
     throw toAIServiceError(error);

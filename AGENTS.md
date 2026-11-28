@@ -1,8 +1,37 @@
 # AGENTS.md — reglas para cualquier agente de código en este repo
 
-Proyecto: HackEPS 2026, reto JetBrains "No code / Low code". Herramienta de
-práctica de **bucles en Python** con el profesor en el bucle. El alumno nunca
-escribe código desde cero (corrige, ordena, predice o rellena un hueco).
+Proyecto: **Codey**. HackEPS 2026, reto JetBrains "No code / Low code".
+Herramienta de práctica de **bucles en Python** con el profesor en el bucle. El
+alumno nunca escribe código desde cero (corrige, ordena, predice o rellena un
+hueco).
+
+## Directrices del reto (resumen de los PDF oficiales de JetBrains)
+
+- **Pregunta central:** no es "cómo hago que la IA explique bien", sino **cómo
+  hago que el profesor sea mejor profesor**: ver que media clase se atasca en lo
+  mismo, reformular la explicación, saber a quién empujar y a quién apoyar.
+- **"¿Enseña de verdad o solo completa la tarea (por el alumno o por el
+  profesor)?"** es una pregunta de diseño de primer nivel. Guiar hacia el
+  arreglo en vez de darlo; dar al profe una lectura de su clase para que
+  decida, no una decisión ya tomada.
+- **La unidad es el aula, no el individuo.** ¿Qué ve el profe que no vería sin
+  la herramienta? ¿Qué cambia en lo que puede hacer en clase **mañana**?
+- **Más allá del RAG de una sola consulta:** diagnosticar en varios pasos por
+  qué un alumno concreto se atasca y detectar patrones de error que se repiten
+  entre varios alumnos. Memoria/persistencia entre sesiones.
+- El alumno lee o corrige código en cualquier forma (código, bloques,
+  esquemas), pero **no escribe código desde cero**.
+- **Un problema bien resuelto vale más que cinco a medias.**
+- La clave de OpenAI que da JetBrains es **solo para los modelos del producto**;
+  si se usa para asistencia de código, la bloquean.
+- **Criterios del jurado (por prioridad):** 1) implementación y prueba de
+  concepto de principio a fin; 2) UX/UI usable por alumnos y profes reales,
+  claridad del feedback; 3) innovación pedagógica (rol de la IA y del profe en
+  el ciclo); 4) profundidad técnica (memoria de sesión, diagnóstico multipaso,
+  patrones de grupo, interacción con código/bloques); 5) proceso con agentes en
+  **JetBrains Air** revisando y guiando su trabajo (extra por flujos
+  multiagente: agentes en partes distintas o comparando resultados); 6)
+  presentación.
 
 ## Reglas críticas (no negociables)
 

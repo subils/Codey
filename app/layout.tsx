@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HackEPS 2026 · Práctica de bucles",
+  title: "Codey · Práctica de bucles en Python",
   description: "Práctica guiada de bucles en Python con el profesor en el bucle.",
 };
 
