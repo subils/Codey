@@ -117,7 +117,7 @@ scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con 
 scripts/smoke.ts        npm run smoke → test de humo del lado del alumno contra la API (clase SMOKE1)
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
-  migrations/0002_hardening.sql  revoca permisos de anon/authenticated (pendiente de aplicar)
+  migrations/0002_hardening.sql  revoca permisos de anon/authenticated (aplicada)
   seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
@@ -258,8 +258,8 @@ Revisión de seguridad del backend hecha el 28/11/2026. Cambios aplicados:
   en las recomendaciones. Así el peor caso cabe en `maxDuration = 60`. La
   pista se guarda después de la evaluación.
 - **Migración `0002_hardening.sql`:** quita a `anon` y `authenticated` los
-  permisos por defecto (defensa en profundidad, además de RLS). **Pendiente de
-  aplicar**: hay que ejecutarla en el SQL Editor.
+  permisos por defecto (defensa en profundidad, además de RLS). **Aplicada**
+  el 28/11/2026: solo `service_role` conserva permisos sobre las tablas.
 
 Pendiente, documentado:
 
@@ -453,6 +453,15 @@ no llama a la IA. Además prueba los ids por línea, los huecos y los cuerpos
 vacíos, el desplegable cerrado y `watchProgram`. También está comprobado en el
 navegador con Next: hay que cargar los mensajes en inglés de Blockly, cosa que
 ya hace `registerCodeyBlocks()`.
+
+### Ejecutar SQL sin el SQL Editor
+
+Con `psql` y la contraseña de la base de datos (pídela por un canal privado,
+nunca por git ni por un xat con agentes), a través del pooler de sesión:
+
+```
+PGPASSWORD='…' psql "host=aws-1-eu-west-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ojaaxzjrulebjfudkamd sslmode=require" -f supabase/seed.sql
+```
 
 ## Seed y clase demo
 
