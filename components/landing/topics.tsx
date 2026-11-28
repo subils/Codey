@@ -1,6 +1,8 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 
+import { TopicGlyph } from "@/components/brand/topic-art";
+
 import "./landing-sections.css";
 
 /**
@@ -13,54 +15,9 @@ import "./landing-sections.css";
  *
  * The painted textures are painted-field.tsx rasterised once to
  * public/landing/topic-*.webp (design/textures/render-landing-textures.tsx):
- * live SVG filters this size made scrolling stutter.
+ * live SVG filters this size made scrolling stutter. The glyphs live in
+ * components/brand/topic-art.tsx, shared with the app.
  */
-
-/* Glyphs on a 100×100 grid, solid white, conceptual (never </> or braces). */
-
-/** Variables: a value dropped into a labelled slot. */
-function SlotGlyph() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" className="size-full" fill="#fff">
-      <rect x="32" y="14" width="36" height="36" rx="10" />
-      <path d="M8 40h17v26a9 9 0 0 0 9 9h32a9 9 0 0 0 9-9V40h17v30a22 22 0 0 1-22 22H30A22 22 0 0 1 8 70Z" />
-    </svg>
-  );
-}
-
-/** Conditionals: a decision that forks into two paths. */
-function ForkGlyph() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" className="size-full">
-      <g fill="none" stroke="#fff" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M50 74v18" />
-        <path d="M36 52C23 46 17 36 17 24V10" />
-        <path d="M64 52c13-6 19-16 19-28V10" />
-      </g>
-      <path fill="#fff" d="M44.3 36.8a8 8 0 0 1 11.4 0l14 14a8 8 0 0 1 0 11.4l-14 14a8 8 0 0 1-11.4 0l-14-14a8 8 0 0 1 0-11.4Z" />
-    </svg>
-  );
-}
-
-/** Loops: a cycle that comes back around. */
-function CycleGlyph() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" className="size-full">
-      <path d="M73 34.7A30 30 0 1 1 35 28" fill="none" stroke="#fff" strokeWidth="15" strokeLinecap="round" />
-      <path fill="#fff" stroke="#fff" strokeWidth="6" strokeLinejoin="round" d="M50.5 19.5 39 43 24 17Z" />
-    </svg>
-  );
-}
-
-function MoreGlyph() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" className="size-full" fill="#fff">
-      <circle cx="20" cy="50" r="11" />
-      <circle cx="50" cy="50" r="11" />
-      <circle cx="80" cy="50" r="11" />
-    </svg>
-  );
-}
 
 type Topic = { name: string; body: string; glyph: ReactNode; texture: string; muted?: boolean };
 
@@ -68,25 +25,25 @@ const TOPICS: Topic[] = [
   {
     name: "Variables",
     body: "Store, update and swap values: sums, areas and perimeters.",
-    glyph: <SlotGlyph />,
+    glyph: <TopicGlyph topic="variables" />,
     texture: "topic-variables",
   },
   {
     name: "Conditionals",
     body: "if and else: even or odd, the larger number, pass or fail.",
-    glyph: <ForkGlyph />,
+    glyph: <TopicGlyph topic="conditionals" />,
     texture: "topic-conditionals",
   },
   {
     name: "Loops",
     body: "for and while: sums, factorials, countdowns and times tables.",
-    glyph: <CycleGlyph />,
+    glyph: <TopicGlyph topic="loops" />,
     texture: "topic-loops",
   },
   {
     name: "More soon",
     body: "Variables, conditionals and loops come first.",
-    glyph: <MoreGlyph />,
+    glyph: <TopicGlyph topic="more" />,
     muted: true,
     texture: "topic-more",
   },
