@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BlockStatus } from "@/lib/ai/blocks-evaluation";
+import type { Avatar } from "@/lib/avatar";
 import { TOPIC_IDS, TopicId } from "@/lib/bank/schema";
 
 /*
@@ -22,7 +23,7 @@ import { TOPIC_IDS, TopicId } from "@/lib/bank/schema";
  */
 
 export { TOPIC_IDS, TopicId };
-export type { BlockStatus };
+export type { Avatar, BlockStatus };
 
 // ---------------------------------------------------------------------------
 // Shared primitives
@@ -99,6 +100,8 @@ export const API = {
   classHintDraft: (sessionId: string) => `/api/sessions/${sessionId}/class-hints/draft`,
   announcements: (sessionId: string) => `/api/sessions/${sessionId}/announcements`,
   recommendation: (recommendationId: string) => `/api/recommendations/${recommendationId}`,
+  wrapped: (sessionId: string) => `/api/sessions/${sessionId}/wrapped`,
+  wrappedStep: (sessionId: string) => `/api/sessions/${sessionId}/wrapped/step`,
   join: "/api/join",
   studentSession: "/api/student/session",
   evaluations: "/api/evaluations",
@@ -125,6 +128,11 @@ export type ClassSummary = {
   joinCode: string;
   studentCount: number;
   activeSession: { id: string; topicId: TopicId; createdAt: string } | null;
+  /**
+   * The latest closed session of the class that has a Wrapped, closed in the
+   * last 24 hours, so the teacher can reopen it after leaving it.
+   */
+  lastWrapped: { sessionId: string; closedAt: string } | null;
 };
 export type ClassesData = ClassSummary[];
 
@@ -448,6 +456,14 @@ export type StudentSessionData = {
    * teacher's messages to the whole class in this session, newest first.
    */
   session: { id: string; topic: Topic; problems: StudentProblem[]; announcements: Announcement[] } | null;
+  /**
+   * Only while `session` is null: the Wrapped of the session the teacher just
+   * closed, while it is being shown. The student follows `step` (the card on
+   * the teacher's screen; -1 = the teacher is still previewing it) and
+   * reloads the Wrapped when `revision` changes (names hidden, blooper
+   * changed). null when there is none or the teacher finished it.
+   */
+  wrapped: WrappedPointer | null;
 };
 
 // POST /api/evaluations ----------------------------------------------------------------
@@ -499,6 +515,176 @@ export type ExplanationData = {
   solved: boolean;
 };
 
+
+// ===========================================================================
+// WRAPPED: the end-of-session recap, Spotify Wrapped style (teacher + students)
+// ===========================================================================
+//
+// When the teacher closes a session, the class sees the same full-screen
+// cards at the same time: the teacher advances them, students follow with
+// the polling they already have. Every number is computed deterministically
+// from the session data (lib/wrapped/compute.ts); the AI only writes the
+// short texts and the per-student titles (one call, cached). Rules:
+//   - mistakes always belong to the class or stay anonymous; awards and
+//     titles have names and are always positive;
+//   - every participant appears at least once (the titles wall);
+//   - never the solution (the blooper and every AI text pass the guard);
+//   - the teacher previews it, can hide names and change or skip the blooper.
+
+export const WRAPPED_CARD_KINDS = [
+  "intro",
+  "numbers",
+  "kryptonite",
+  "blooper",
+  "telepathy",
+  "awards",
+  "titles",
+  "superpower",
+  "photo",
+] as const;
+export type WrappedCardKind = (typeof WRAPPED_CARD_KINDS)[number];
+
+export const AWARD_KINDS = ["speedrunner", "last_second_hero", "never_gives_up", "comeback_kid", "lone_wolf"] as const;
+export type AwardKind = (typeof AWARD_KINDS)[number];
+
+/** Last step the teacher can ask for (more than the 9 cards, never fewer). */
+export const WRAPPED_MAX_STEP = 20;
+/** Bloopers the AI ranks; the teacher can swap between them. */
+export const WRAPPED_MAX_BLOOPERS = 4;
+
+/** A student as the Wrapped shows them. */
+export type WrappedPerson = {
+  /** Stable inside this Wrapped ("p1", "p2"…). Never the student id. */
+  ref: string;
+  /** null when the teacher hides the names. */
+  name: string | null;
+  /** From the name (lib/avatar.ts), so it stays the same with names hidden. */
+  avatar: Avatar;
+  /** This is the student looking at the screen (student viewer only). */
+  you: boolean;
+};
+
+/** Texts written by Codey's templates because the AI was unavailable are flagged as such. */
+type WrappedText = { generic: boolean };
+
+export type WrappedCard =
+  | { kind: "intro"; className: string; topics: TopicId[]; people: WrappedPerson[] }
+  | (WrappedText & {
+      kind: "numbers";
+      /** From the session start to the last answer (or the close). */
+      minutes: number;
+      /** Evaluations of the session (each check of a program or explanation). */
+      attempts: number;
+      /** Different blocks placed by the whole class. */
+      blocks: number;
+      /** Checks that came back with something wrong. */
+      notYet: number;
+      /** Problems solved, summed over every student. */
+      solved: number;
+      /** Always 0: nobody types code in Codey. */
+      linesTyped: 0;
+      /** The blocks stacked like toy bricks (1 cm each), against a fixed table of heights. */
+      stack: { meters: number; comparedTo: string; taller: boolean };
+      quip: string;
+    })
+  | (WrappedText & {
+      kind: "kryptonite";
+      topicId: TopicId;
+      /** Concept of the most common misconception ("range"). */
+      concept: string;
+      studentCount: number;
+      participants: number;
+      headline: string;
+      line: string;
+    })
+  | (WrappedText & {
+      kind: "blooper";
+      topicId: TopicId;
+      problemTitle: string;
+      /** A wrong program with no line of the solution. Never says whose. */
+      lines: string[];
+      comment: string;
+    })
+  | (WrappedText & {
+      kind: "telepathy";
+      topicId: TopicId;
+      problemTitle: string;
+      pair: [WrappedPerson, WrappedPerson];
+      /** When the second one built it (ISO). */
+      at: string;
+      gapSeconds: number;
+      /** Other students who built the very same program. */
+      others: number;
+      /** Shape of the program (indent level and length of each line), never its text. */
+      silhouette: { indent: number; length: number }[];
+      quip: string;
+    })
+  | { kind: "awards"; awards: { kind: AwardKind; person: WrappedPerson; detail: string }[] }
+  | (WrappedText & { kind: "titles"; entries: { person: WrappedPerson; title: string }[] })
+  | (WrappedText & {
+      kind: "superpower";
+      topicId: TopicId;
+      /** Share of the latest blocks and explained lines that were right. */
+      accuracyPct: number;
+      linesChecked: number;
+      bestProblem: { title: string; solved: number; attempted: number } | null;
+      line: string;
+    })
+  | { kind: "photo"; className: string; topics: TopicId[]; people: WrappedPerson[]; date: string };
+
+export type WrappedControl = {
+  /** Card on the teacher's screen; -1 = still previewing (students wait). */
+  step: number;
+  /** The teacher ended it: students go back to the waiting screen. */
+  finished: boolean;
+  hideNames: boolean;
+  /** Changes with every settings change; students reload the Wrapped. */
+  revision: number;
+};
+
+export type WrappedPointer = { sessionId: string; step: number; revision: number };
+
+export type WrappedBlooperOption = { topicId: TopicId; problemTitle: string; lines: string[]; comment: string };
+
+// GET /api/sessions/[id]/wrapped ------------------------------------------------------
+// The teacher, or a student of the session's class. The first teacher call
+// writes the texts with the AI (cached in session_wrapped.copy); students
+// never trigger the AI: until the texts exist they get the templates.
+export type WrappedData = {
+  sessionId: string;
+  className: string;
+  closedAt: string;
+  /** Every participant is a simulated student (DEMO01): the screen says so. */
+  simulated: boolean;
+  /** "template" when the AI was unavailable and Codey's templates wrote the texts. */
+  copySource: "ai" | "template";
+  control: WrappedControl;
+  /** Only the cards with data, in order (a card without data is skipped). */
+  cards: WrappedCard[];
+  /** Teacher only (null for students): every blooper option, best first, and the chosen one. */
+  backstage: { bloopers: WrappedBlooperOption[]; blooperChoice: number } | null;
+};
+
+// PATCH /api/sessions/[id]/wrapped ------------------------------------------------------
+// Teacher settings: hide every name, or pick another blooper (-1 = none).
+export const WrappedSettingsInput = z
+  .object({
+    hideNames: z.boolean().optional(),
+    blooperChoice: z.number().int().min(-1).max(WRAPPED_MAX_BLOOPERS - 1).optional(),
+  })
+  .refine((v) => v.hideNames !== undefined || v.blooperChoice !== undefined, "Nothing to change.");
+export type WrappedSettingsInput = z.infer<typeof WrappedSettingsInput>;
+export type WrappedSettingsData = WrappedData;
+
+// POST /api/sessions/[id]/wrapped/step ---------------------------------------------------
+// The teacher shows another card (students follow) or ends the Wrapped.
+export const WrappedStepInput = z.object({
+  step: z.number().int().min(-1).max(WRAPPED_MAX_STEP),
+  finished: z.boolean().optional(),
+});
+export type WrappedStepInput = z.infer<typeof WrappedStepInput>;
+export type WrappedStepData = WrappedControl;
+
 // ===========================================================================
 // AI outputs owned by routes (Structured Outputs schemas)
 // ===========================================================================
@@ -526,6 +712,23 @@ export const ExplanationOutput = z.object({
   reasoning: z.string(),
 });
 export type ExplanationOutput = z.infer<typeof ExplanationOutput>;
+
+/**
+ * GET /api/sessions/[id]/wrapped: every text of the Wrapped in one call. The
+ * numbers are never here: the screen shows the computed ones.
+ */
+export const WrappedCopyOutput = z.object({
+  numbersQuip: z.string(),
+  kryptoniteHeadline: z.string(),
+  kryptoniteLine: z.string(),
+  /** One comment per blooper candidate, funniest first. */
+  bloopers: z.array(z.object({ id: z.string(), comment: z.string() })),
+  telepathyQuip: z.string(),
+  superpowerLine: z.string(),
+  /** One title per student ref. */
+  titles: z.array(z.object({ ref: z.string(), title: z.string() })),
+});
+export type WrappedCopyOutput = z.infer<typeof WrappedCopyOutput>;
 
 /** POST /api/sessions/[id]/class-hints/draft: one hint for the whole class. */
 export const ClassHintDraftOutput = z.object({ text: z.string() });

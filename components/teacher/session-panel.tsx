@@ -3,6 +3,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { STUDENT_STATES } from "@/lib/contracts";
@@ -23,6 +24,7 @@ const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "
  */
 export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
   const { selectedClass, sessionId, heatmap, actions } = useTeacherData();
+  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [close, closing] = useAction(actions.closeSession);
 
@@ -67,6 +69,14 @@ export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
                 <Link href="/teacher/topics" className={`${buttonSecondary} mt-3`}>
                   Choose a topic <ArrowRight className="size-4" />
                 </Link>
+                {selectedClass.lastWrapped && (
+                  <Link
+                    href={`/teacher/wrapped/${selectedClass.lastWrapped.sessionId}`}
+                    className="mt-3 flex text-[13px] font-semibold text-ink-soft underline decoration-line underline-offset-4 transition-colors hover:text-ink"
+                  >
+                    Open the last class Wrapped
+                  </Link>
+                )}
               </section>
             ) : !heatmap ? (
               <Skeleton className="h-[220px]" />
@@ -83,15 +93,19 @@ export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
           <Collapse open={confirming}>
             <div className="space-y-3 pb-1">
               <p className="text-[13px] leading-[1.5] text-ink">
-                Close the session for everyone? Students stop seeing its problems.
+                Close the session for everyone? Students stop seeing its problems and the class Wrapped opens.
               </p>
               <div className="flex gap-2">
                 <button
                   type="button"
                   disabled={closing.pending}
                   onClick={async () => {
+                    const closedId = sessionId;
                     const done = await close();
-                    if (done !== null) setConfirming(false);
+                    if (done === null) return;
+                    setConfirming(false);
+                    // The class Wrapped opens right away (students wait until it starts).
+                    if (closedId) router.push(`/teacher/wrapped/${closedId}`);
                   }}
                   className="inline-flex h-10 flex-1 items-center justify-center rounded-button bg-ink px-4 text-[13.5px] font-semibold text-surface transition-[background-color] duration-160 ease-calm hover:bg-[#2a2a2a] disabled:bg-ink-faint"
                 >

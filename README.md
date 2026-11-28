@@ -22,7 +22,7 @@ El plan completo, con las decisiones y las fases, está en
 | 2 | Base de datos + banco de problemas (seed) | ✅ hecho · migración y seed aplicados en Supabase (`DEMO01`, 25 alumnos simulados) |
 | 3 | API | ✅ alumno (join, session, evaluations, explanations) · profe (topics, classes, sessions, heatmap, close, cambio de tema, pistas a la clase, recomendaciones) |
 | 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | ✅ `/student` (entrar, esperar, ficha con bloques y explicar) · ✅ `/teacher` (login, Students, problema, Topics, Overall performance) |
-| 5 | Diseño, demo y presentación | landing ✅ (hero, secciones, entrar a clase desde el hero) · demo y presentación: pendiente |
+| 5 | Diseño, demo y presentación | landing ✅ (hero, secciones, entrar a clase desde el hero) · **Codey Wrapped** ✅ (resumen de fin de sesión; fuera de `docs/PLAN.md`, aprobado por el equipo el 28/11/2026) · demo y presentación: pendiente |
 
 ## Setup en 5 pasos
 
@@ -32,7 +32,8 @@ El plan completo, con las decisiones y las fases, está en
    Settings → API* copia la URL y la clave `service_role` (o la nueva clave
    secreta `sb_secret_…`). Ejecuta en orden las migraciones de
    `supabase/migrations/` (`0001_init.sql`, `0002_hardening.sql`,
-   `0003_class_hints.sql`, `0004_personal_hints.sql`, `0005_announcements.sql`) en el SQL Editor y después `supabase/seed.sql`.
+   `0003_class_hints.sql`, `0004_personal_hints.sql`, `0005_announcements.sql`,
+   `0006_session_wrapped.sql`) en el SQL Editor y después `supabase/seed.sql`.
 3. **Variables:** `cp .env.example .env.local` y rellena los valores (ver tabla).
    `.env.local` está en `.gitignore`: nunca se sube.
 4. **Arrancar:** `npm run dev` y abre <http://localhost:3000/api/health>. Debe
@@ -104,10 +105,12 @@ app/
   api/topics            GET /api/topics (profe)
   api/classes           GET y POST /api/classes (profe)
   api/sessions          POST /api/sessions (profe, IA) y, por sesión: close, heatmap, topic (IA),
-                        class-hints, class-hints/draft (IA) y recommendations (IA)
+                        class-hints, class-hints/draft (IA), recommendations (IA),
+                        wrapped (IA, una vez) y wrapped/step
   api/recommendations   PATCH /api/recommendations/[id]: la decisión del profe
   teacher/login         /teacher/login: PIN del profe
   teacher/(dashboard)   pantallas del profe: Students, problema, Topics, Overall performance
+  teacher/wrapped/[sessionId]  Codey Wrapped del profe: vista previa y presentación a pantalla completa
   student/page.tsx      /student: entrar, esperar y la ficha de la sesión (alumno)
   layout.tsx, page.tsx  layout raíz (fuentes, smooth scroll) y la landing
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
@@ -115,6 +118,7 @@ components/
   landing/              landing: navbar, hero, caja para entrar a clase, secciones y footer
   teacher/              pantallas y piezas de la vista del profe (mapa de calor, personajes de estado…)
   student/              pantalla del alumno: ficha, hoja de bloques, panel de Python, hoja de explicar, pistas (hints.tsx), personaje con estados (mood-avatar.tsx)
+  wrapped/              Codey Wrapped: las 9 tarjetas (cards.tsx), el escenario (deck.tsx), profe (presenter.tsx), alumno (audience.tsx), foto (photo.ts)
   brand/                isotipo y logo
   smooth-scroll.tsx     Lenis en todas las páginas
 public/blockly-media/   sprites de Blockly copiados de node_modules (sin peticiones externas)
@@ -151,6 +155,11 @@ lib/
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
   teacher/*.ts(x)       datos de las pantallas del profe: provider + polling, aggregate.ts (funciones puras y tests)
+  wrapped/compute.ts    Codey Wrapped: TODAS las cifras, deterministas y puras (con tests)
+  wrapped/copy.ts       Codey Wrapped: prompt, comprobaciones y plantillas de los textos (sin E/S)
+  wrapped/generate.ts   generateWrappedCopy(): una sola llamada a la IA; si falla, plantillas marcadas
+  wrapped/load.ts, view.ts  lectura de la BD y tarjetas por espectador (nombres ocultos en el servidor)
+  avatar.ts             avatarFor(): mismo nombre, mismo personaje (cliente y servidor)
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
 scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
@@ -163,6 +172,7 @@ supabase/
   migrations/0003_class_hints.sql  pistas del profe a toda la clase (aplicada)
   migrations/0004_personal_hints.sql  class_hints.student_id: pista del profe a un alumno (aplicada)
   migrations/0005_announcements.sql  anuncios generales del profe a la clase (aplicada)
+  migrations/0006_session_wrapped.sql  Wrapped de la sesión: cierre, paso del profe, ajustes y texto de la IA (aplicada el 28/11/2026)
   seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
@@ -180,6 +190,8 @@ vercel.json             región de las funciones (dub1, junto a Supabase)
 
 1. `npm run db:seed`: deja `DEMO01` como recién cargada (25 alumnos
    simulados, sesión de Bucles activa), vacía `SMOKE1`, `TEAMUP` y la caché.
+   Hazlo **poco antes** de la demo: los tiempos del seed son relativos al
+   momento en que se carga, y el Wrapped los usa (duración, Last-Second Hero).
 2. `SMOKE_BASE_URL=https://codey-alpha.vercel.app SMOKE_TEACHER_PIN=… npm run smoke`:
    26 comprobaciones de punta a punta contra producción (17 del alumno y 9 del
    profe). Tienen que salir todas en verde.
@@ -456,8 +468,67 @@ una de esas rutas no responde con el formato de la API (por ejemplo, porque
 no existe), en desarrollo se usan `evaluationFixture` y `explanationFixture`
 (marcados "Sample feedback") y en producción se avisa de que esa parte no está
 lista. Para maquetar sin base de datos:
-`/student?preview=join|waiting|session|solved` (solo con `next dev`; usa
-siempre los fixtures).
+`/student?preview=join|waiting|session|solved|wrapped` (solo con `next dev`;
+usa siempre los fixtures; con `wrapped`, `&step=N` elige la tarjeta).
+
+## Codey Wrapped (resumen de fin de sesión)
+
+Al cerrar la sesión, la clase entera ve **el mismo resumen tipo Spotify
+Wrapped a la vez**: el profe lo proyecta y lo avanza como diapositivas, y cada
+alumno lo sigue en su portátil con el polling de 3 s de la pantalla de espera.
+No es un informe: es una dinámica para reírse juntos. Propuesta aprobada por
+el equipo el 28/11/2026; **queda fuera de `docs/PLAN.md`** (congelado).
+
+**Las 9 tarjetas** (una sin datos se salta sola): intro con todos los
+avatares · la clase en cifras absurdas (bloques apilados frente a una tabla
+fija de alturas, "0 lines of code typed") · la kriptonita (el malentendido que
+más alumnos tuvieron) · el blooper del día, anónimo · Telepatía (dos alumnos
+que montaron el mismo programa incorrecto, por separado, minutos de
+diferencia) · los premios (Speedrunner, Last-Second Hero, Never Gives Up,
+Comeback Kid, Lone Wolf; uno por alumno) · el muro de títulos (uno por
+alumno) · el superpoder de la clase · la foto de grupo (descargable en PNG).
+
+**Reglas que cumple el código:**
+
+- **Los números son reales:** todos salen de `lib/wrapped/compute.ts`, puro y
+  determinista (`lib/wrapped/compute.test.ts`). La IA solo escribe los textos
+  en **una** llamada (`generateStructured`) y no ve ningún nombre: los alumnos
+  son `s1`, `s2`… con sus estadísticas; los programas de los alumnos van entre
+  etiquetas y escapados (regla 8d).
+- **Cada texto se comprueba** (`lib/wrapped/copy.ts`): ni líneas de la
+  solución (regla 6), ni cifras que la pantalla no muestre, ni nombres, ni
+  títulos que señalen pistas, tamaño o fallos; títulos únicos. Lo que falla
+  pasa a la plantilla de ese campo, **marcada** en la tarjeta. Si la IA no
+  responde, todo son plantillas y la tarjeta dice "the AI was unavailable"
+  (regla 7).
+- **Los errores son de la clase:** el blooper nunca dice de quién es y nunca
+  contiene una línea de la solución de ningún problema de la sesión ni un
+  nombre de la clase. Premios y títulos, siempre positivos.
+- **El profe decide:** antes de proyectar ve una vista previa (orden de las
+  tarjetas, textos de la IA, títulos), puede cambiar o quitar el blooper y
+  ocultar todos los nombres (el servidor ya no los envía; los avatares se
+  mantienen y cada alumno se ve marcado como "You").
+
+**Flujo:** "Close session" → `/teacher/wrapped/[sessionId]` (vista previa;
+los alumnos ven "Your class Wrapped is coming") → "Start the Wrapped" (pantalla
+completa; flechas, espacio o el botón Next; `F` alterna pantalla completa) →
+"Finish" (los alumnos vuelven a la espera). Desde el panel de sesión, "Open the
+last class Wrapped" lo reabre durante un día. Para los alumnos el Wrapped
+caduca a las 2 horas aunque el profe no lo termine.
+
+**Datos:** solo una tabla nueva, `session_wrapped` (migración `0006`): hora de
+cierre, tarjeta actual, ajustes del profe y el texto de la IA en caché. El
+resto se calcula de `evaluations`, `student_progress`, `diagnoses`,
+`class_hints` y el hash normalizado de `lib/ai/normalize.ts`.
+
+**Desarrollo sin base de datos:** `/student?preview=wrapped&step=N` (N de -1 a
+8) y, con `NEXT_PUBLIC_TEACHER_DATA=sample`, `/teacher/wrapped/sample-session`.
+Usan `wrappedFixture` (textos "(sample)").
+
+**Probado** de punta a punta el 28/11/2026 contra una copia temporal de la
+nueva clase demo (después borrada) con la IA real: textos en ~8 s, las 9
+tarjetas, puntero del alumno, nombres ocultos sin fugas, pasos sincronizados,
+blooper quitado y fin del Wrapped.
 
 ## Banco de problemas
 
@@ -738,11 +809,14 @@ validan con los esquemas de `lib/contracts.ts` y devuelven su tipo exacto.
 | Ruta | Qué hace |
 | --- | --- |
 | `GET /api/topics` | Los 3 temas ordenados por `position` (`TopicsData`). |
-| `GET /api/classes` | Cada clase con su número de alumnos y su sesión activa, si la hay (`ClassesData`), para elegir clase o volver a una sesión en marcha como la de DEMO01. Tres consultas en paralelo, sin una por clase. |
+| `GET /api/classes` | Cada clase con su número de alumnos, su sesión activa, si la hay, y su último Wrapped del último día (`lastWrapped`) (`ClassesData`), para elegir clase, volver a una sesión en marcha como la de DEMO01 o reabrir el Wrapped. Cuatro consultas en paralelo, sin una por clase. |
 | `GET /api/classes/[id]/students` | Los alumnos de la clase, el más reciente primero (`ClassStudentsData`). El panel lo consulta cada 3 s mientras no hay sesión: la **sala de espera**. |
 | `POST /api/classes` `{ name }` | Crea la clase con un código de 6 caracteres sin `0/O` ni `1/I` (se lee en voz alta y desde el proyector). Si el código ya existe, reintenta con otro (hasta 5 veces). Responde 201 con `CreateClassData`. |
 | `POST /api/sessions` `{ classId, topicId }` | Abre la sesión: `selectProblems()` elige 3–5 problemas del banco del tema con la memoria de la clase. 409 si la clase ya tiene una sesión activa (se comprueba antes de llamar a la IA). La IA va antes de cualquier escritura; si falla al guardar los problemas, se borra la sesión. Responde 201 con `SessionSummary`. |
-| `POST /api/sessions/[id]/close` | Cierra la sesión. Idempotente: cerrar una sesión ya cerrada devuelve lo mismo (un doble clic no da error). |
+| `POST /api/sessions/[id]/close` | Cierra la sesión y abre su **Wrapped** (fila en `session_wrapped`, todavía en vista previa). Idempotente: cerrar una sesión ya cerrada devuelve lo mismo (un doble clic no da error). |
+| `GET /api/sessions/[id]/wrapped` | El Wrapped de una sesión **cerrada** (`WrappedData`), para el profe o un alumno de esa clase (409 si sigue abierta). La primera llamada del profe escribe los textos con la IA y quedan en caché; los alumnos nunca llaman a la IA. Con los nombres ocultos, no salen del servidor. `maxDuration = 60`. |
+| `PATCH /api/sessions/[id]/wrapped` `{ hideNames?, blooperChoice? }` | Ajustes del profe: ocultar todos los nombres, otro blooper o ninguno (`-1`). Sube `revision` para que los alumnos recarguen. |
+| `POST /api/sessions/[id]/wrapped/step` `{ step, finished? }` | El profe muestra otra tarjeta (los alumnos la siguen) o termina el Wrapped (los alumnos vuelven a la espera). |
 | `GET /api/sessions/[id]/heatmap` | `HeatmapData` de la sesión con `buildHeatmapData()` de `lib/heatmap.ts`, el mismo que usan las recomendaciones. Sin IA; lo consulta el panel cada 3 s. |
 | `POST /api/sessions/[id]/topic` `{ topicId }` | Cambia de tema **sin cerrar la sesión**, con las reglas puras de `lib/teacher/topic-switch.ts` (`npm run test:topic-switch`): mismo tema → nada; tema que ya tiene problemas en la sesión → solo `topic_id`, sin IA; tema nuevo → `selectProblems()` elige y los problemas van detrás de los que ya hay. La IA va antes de cualquier escritura: si falla, no cambia nada. 409 con la sesión cerrada. |
 | `POST /api/sessions/[id]/class-hints/draft` `{ problemId, studentId? }` | La IA redacta **una** pista para toda la clase a partir de las líneas que más falla y de sus malentendidos (con `studentId`, una pista personal con las líneas de ese alumno) (`lib/ai/class-hint.ts`). No se guarda ni se envía: es el punto de partida que el profe edita. Pasa la guarda anti-solución (líneas y fragmentos de lo que la clase falla; en explicar, que no copie la explicación de referencia) con un reintento; si vuelve a fallar, 502 y el profe la escribe. |
@@ -829,9 +903,14 @@ con `is_simulated = true`):
     `for i in range(1, n + 1):` aparece en rojo para 12 de 25;
   - 6 alumnos con `accumulator_reset_in_loop`: la línea `total = 0`, en rojo
     para 6;
-  - 5 alumnos sin errores, que ya van por el factorial y la explicación;
-  - 3 alumnos a medias;
-  - 3 alumnos encallados, con 3 fallos seguidos y 2 pistas cada uno.
+  - 5 alumnos que van por delante, ya en el factorial y la explicación (dos
+    tras unos fallos: Never Gives Up y Comeback Kid del Wrapped);
+  - 2 alumnos a medias y 1 que resuelve la suma como última respuesta de la
+    sesión, unos minutos después de cargar el seed (Last-Second Hero);
+  - 3 alumnos encallados, con 3 fallos seguidos y 2 pistas cada uno;
+  - historial para el **Wrapped**: intentos anteriores sin filas de mapa de
+    calor (dos bloopers anónimos sin ninguna línea de la solución) y 11
+    alumnos con el mismo programa incorrecto (Telepatía).
 
 El seed crea además **`SMOKE1`**, una clase vacía con una sesión activa de
 Bucles (`loops-sum-to-n`, `loops-factorial` y `loops-explain-accumulator`).

@@ -975,6 +975,49 @@ en segundos, sin muros de texto:
   llegar, cada bloque sube escalonado 60ms. Al pedirla otra vez, la anterior
   queda al 45 % hasta que llega la nueva.
 
+### Codey Wrapped (fin de sesión)
+
+`components/wrapped/`. El resumen tipo Spotify Wrapped que ven a la vez el
+proyector y los portátiles al cerrar la sesión. Es la única pantalla de Codey
+en modo espectáculo: **cada tarjeta es un campo de color a sangre** de la
+paleta de personajes, con un dato enorme y los personajes como reparto. La
+dirección está en `.impeccable/surfaces/app-teacher-wrapped.md`.
+
+- **Campos:** intro en tinta (todos los colores de avatar se ven sobre ella),
+  cifras en `sun`, kriptonita en `plum` con texto blanco, blooper en
+  `pastel-lavender`, Telepatía en `pastel-sky`, premios en `rose`, muro de
+  títulos en `canvas-app`, superpoder en el color de su tema (`--topic-on`
+  para el texto) y foto de grupo en `ground`. Ningún campo es tomate ni verde,
+  y ninguno coincide con un color de avatar que tenga que verse encima.
+- **Tipografía:** Figtree a escala de pantalla (peso 620, tracking -0,045em,
+  tamaños con `vw` y `vh` para que 1280×720 y 1440×900 lean igual); JetBrains
+  Mono solo en el programa del blooper.
+- **Cromo:** arriba, una barra segmentada (un segmento por tarjeta) y la línea
+  "Codey Wrapped · clase", con píldoras de borde para "Simulated class" y para
+  los textos de plantilla. Abajo, una píldora flotante que invierte el campo
+  (`--w-ink` de fondo): los controles del profe (atrás, n / total, Next o
+  Finish, Hide names, Save photo, End) o "Following your teacher" del alumno.
+- **Piezas:** el blooper en una hoja blanca de radio 24px inclinada -2°; la
+  Telepatía como dos tarjetas blancas con la silueta del programa en barras de
+  colores (nunca el código) sobre los dos personajes; los premios como
+  tarjetas blancas inclinadas con el personaje del ganador grande y el premio
+  como sticker (píldora inclinada, JetBrains Mono en mayúsculas, borde de
+  tinta e icono de trazo) pegado a sus pies; un personaje acompaña también al
+  blooper (preocupado, asomando tras la hoja) y al superpoder; el
+  muro como cuadrícula de baldosas blancas de radio 18px, la del alumno que
+  mira en tinta con "You".
+- **Movimiento** (`wrapped.css`, prefijo `w-`): cada tarjeta nueva entra con
+  una cortina de `clip-path` (sube al avanzar, baja al volver) y luego tiene
+  su momento propio: el reparto cae del cielo con muelle (intro), las cifras
+  cuentan hacia arriba y la torre de bloques se construye, la hoja del blooper
+  aterriza y se tambalea, los dos personajes de Telepatía se encuentran con
+  un destello, los premios se pegan como pegatinas, el muro cae en cascada y
+  la foto salta. Con `prefers-reduced-motion`, todo instantáneo.
+- **Vista previa del profe:** pantalla de trabajo en `ground` con el estilo
+  del dashboard: orden de tarjetas con su color, blooper con "Show another" y
+  "Leave it out", textos de la IA y títulos, "Hide every name" y el botón
+  primario "Start the Wrapped".
+
 ### Movimiento (dashboard del profe)
 
 Una curva para todo, `--ease-calm` (`cubic-bezier(0.22, 1, 0.36, 1)`, en

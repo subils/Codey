@@ -16,6 +16,10 @@ import {
   type SendClassHintInput,
   type TopicId,
   type TopicsData,
+  type WrappedData,
+  type WrappedSettingsInput,
+  type WrappedStepData,
+  type WrappedStepInput,
 } from "@/lib/contracts";
 import { apiRequest } from "@/lib/teacher/api-client";
 
@@ -39,6 +43,10 @@ export type TeacherDataSource = {
   sendAnnouncement(sessionId: string, text: string): Promise<SendAnnouncementData>;
   createRecommendation(sessionId: string): Promise<CreateRecommendationData>;
   chooseTopic(recommendationId: string, chosenTopicId: TopicId): Promise<ChooseTopicData>;
+  /** The Wrapped of a closed session (the first call writes its texts with the AI). */
+  getWrapped(sessionId: string, signal?: AbortSignal): Promise<WrappedData>;
+  updateWrapped(sessionId: string, input: WrappedSettingsInput): Promise<WrappedData>;
+  stepWrapped(sessionId: string, input: WrappedStepInput): Promise<WrappedStepData>;
 };
 
 export const apiSource: TeacherDataSource = {
@@ -59,4 +67,7 @@ export const apiSource: TeacherDataSource = {
   createRecommendation: (sessionId) => apiRequest(API.recommendations(sessionId), { method: "POST" }),
   chooseTopic: (recommendationId, chosenTopicId) =>
     apiRequest(API.recommendation(recommendationId), { method: "PATCH", body: { chosenTopicId } }),
+  getWrapped: (sessionId, signal) => apiRequest(API.wrapped(sessionId), { signal }),
+  updateWrapped: (sessionId, input) => apiRequest(API.wrapped(sessionId), { method: "PATCH", body: input }),
+  stepWrapped: (sessionId, input) => apiRequest(API.wrappedStep(sessionId), { method: "POST", body: input }),
 };

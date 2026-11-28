@@ -19,6 +19,10 @@ import {
   type StudentRef,
   type Topic,
   type TopicId,
+  type WrappedData,
+  type WrappedSettingsInput,
+  type WrappedStepData,
+  type WrappedStepInput,
 } from "@/lib/contracts";
 import { TeacherApiError, errorMessage, isAbort } from "@/lib/teacher/api-client";
 import { apiSource, type TeacherDataSource } from "@/lib/teacher/data-source";
@@ -76,6 +80,10 @@ export type TeacherActions = {
   requestRecommendation: () => Promise<Recommendation>;
   /** Records the teacher's choice, then moves the session to that topic. */
   applyRecommendation: (topicId: TopicId) => Promise<void>;
+  /** Wrapped of a closed session (any session id: it does not need the active one). */
+  getWrapped: (sessionId: string, signal?: AbortSignal) => Promise<WrappedData>;
+  updateWrapped: (sessionId: string, input: WrappedSettingsInput) => Promise<WrappedData>;
+  stepWrapped: (sessionId: string, input: WrappedStepInput) => Promise<WrappedStepData>;
 };
 
 const TeacherDataContext = createContext<TeacherData | null>(null);
@@ -104,6 +112,9 @@ function lazySampleSource(): TeacherDataSource {
     sendAnnouncement: async (sessionId, text) => (await get()).sendAnnouncement(sessionId, text),
     createRecommendation: async (sessionId) => (await get()).createRecommendation(sessionId),
     chooseTopic: async (recommendationId, topicId) => (await get()).chooseTopic(recommendationId, topicId),
+    getWrapped: async (sessionId, signal) => (await get()).getWrapped(sessionId, signal),
+    updateWrapped: async (sessionId, input) => (await get()).updateWrapped(sessionId, input),
+    stepWrapped: async (sessionId, input) => (await get()).stepWrapped(sessionId, input),
   };
 }
 
@@ -270,6 +281,14 @@ export function TeacherDataProvider({ children }: { children: ReactNode }) {
         } finally {
           refresh();
         }
+      },
+      getWrapped: (id, signal) => source.getWrapped(id, signal),
+      updateWrapped: (id, input) => source.updateWrapped(id, input),
+      async stepWrapped(id, input) {
+        const control = await source.stepWrapped(id, input);
+        // Finishing it changes what the class list says about the last Wrapped.
+        if (input.finished) reloadClasses();
+        return control;
       },
     };
   }, [source, sessionId, selectedClass, recommendation, refresh, reloadClasses]);

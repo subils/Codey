@@ -1,0 +1,234 @@
+/*
+ * Codey Wrapped: the end-of-session recap (DESIGN.md "Wrapped").
+ * Every card is a full-bleed colour field from the character palette; one
+ * giant fact; Codey's characters as the cast. Motion: a clip-path curtain
+ * wipes each new field in, then the card plays its own moment. Under
+ * prefers-reduced-motion everything is instant.
+ */
+
+.w-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: var(--w-field, #0b63f3);
+  color: var(--w-ink, #fff);
+  font-feature-settings: "tnum" 1;
+}
+
+.w-stage ::selection {
+  background: var(--w-ink);
+  color: var(--w-field);
+}
+
+/* One layer per card: the new one wipes in over the old one. */
+.w-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--w-field);
+  color: var(--w-ink);
+  padding: clamp(20px, 3.2vw, 56px) clamp(20px, 5vw, 88px) clamp(88px, 12vh, 128px);
+}
+
+.w-layer[data-enter="next"] {
+  animation: w-curtain-up 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.w-layer[data-enter="back"] {
+  animation: w-curtain-down 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes w-curtain-up {
+  from { clip-path: inset(100% 0 0 0 round 48px 48px 0 0); }
+  to { clip-path: inset(0 0 0 0 round 0); }
+}
+@keyframes w-curtain-down {
+  from { clip-path: inset(0 0 100% 0 round 0 0 48px 48px); }
+  to { clip-path: inset(0 0 0 0 round 0); }
+}
+
+/* Text arrives from a soft blur, staggered with --d (ms). */
+.w-in {
+  animation: w-rise 820ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--d, 0) * 1ms + 180ms);
+}
+@keyframes w-rise {
+  from { opacity: 0; transform: translateY(28px); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+/* Intro: the cast pours in from above, each with a small spring. */
+.w-drop {
+  animation: w-drop 900ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--d, 0) * 1ms + 260ms);
+}
+@keyframes w-drop {
+  from { opacity: 0; transform: translateY(-60vh) rotate(var(--r, 0deg)); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: translateY(0) rotate(var(--r, 0deg)); }
+}
+
+/* Numbers: the toy-brick tower builds from the floor. */
+.w-brick {
+  animation: w-brick 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc(var(--d, 0) * 1ms + 300ms);
+}
+@keyframes w-brick {
+  from { opacity: 0; transform: translateY(-40px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Blooper: the program sheet lands and wobbles once. */
+.w-land {
+  animation: w-land 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 260ms;
+}
+@keyframes w-land {
+  0% { opacity: 0; transform: translateY(-80px) rotate(-9deg) scale(1.04); }
+  55% { opacity: 1; transform: translateY(0) rotate(1.5deg); }
+  75% { transform: rotate(-3.5deg); }
+  100% { transform: rotate(-2deg); }
+}
+
+/* Telepathy: the two characters glide to meet; the link draws between them. */
+.w-meet-left {
+  animation: w-meet-left 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 260ms;
+}
+.w-meet-right {
+  animation: w-meet-right 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 380ms;
+}
+@keyframes w-meet-left {
+  from { opacity: 0; transform: translateX(-30vw) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes w-meet-right {
+  from { opacity: 0; transform: translateX(30vw) rotate(12deg); }
+  to { opacity: 1; transform: none; }
+}
+.w-spark {
+  animation: w-spark 1.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: 1500ms;
+}
+@keyframes w-spark {
+  0% { opacity: 0; transform: scale(0.2) rotate(-30deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+/* Awards: stickers slap onto the field. */
+.w-slap {
+  animation: w-slap 640ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--d, 0) * 1ms + 320ms);
+}
+@keyframes w-slap {
+  from { opacity: 0; transform: scale(1.5) rotate(calc(var(--r, 0deg) * -2)); }
+  to { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); }
+}
+
+/* Titles wall: tiles flip up in a cascade. */
+.w-tile {
+  animation: w-tile 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--d, 0) * 1ms + 280ms);
+}
+@keyframes w-tile {
+  from { opacity: 0; transform: perspective(700px) rotateX(-70deg) translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Superpower and photo: the cast hops. */
+.w-hop {
+  animation: w-hop 1.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--d, 0) * 1ms + 400ms);
+}
+@keyframes w-hop {
+  0% { opacity: 0; transform: translateY(40px) scale(0.8); }
+  35% { opacity: 1; transform: translateY(-18px) scale(1.04); }
+  55% { transform: translateY(0) scale(0.98, 1.02); }
+  70% { transform: translateY(-7px); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* Waiting for the teacher: the cast breathes. */
+.w-breathe {
+  animation: w-breathe 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+@keyframes w-breathe {
+  0%, 100% { transform: scale(1) rotate(var(--r, 0deg)); }
+  50% { transform: scale(1.06) rotate(var(--r, 0deg)); }
+}
+
+.w-ping {
+  position: relative;
+}
+.w-ping::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  animation: w-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes w-ping {
+  from { opacity: 0.7; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+
+/* Progress: one segment per card, Wrapped style. */
+.w-progress > span {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--w-ink) 22%, transparent);
+}
+.w-progress > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--w-ink);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.w-progress > span[data-done="true"]::after {
+  transform: scaleX(1);
+}
+
+.w-stage :focus-visible {
+  outline: 3px solid var(--w-ink);
+  outline-offset: 3px;
+}
+
+/* Backstage shimmer while the AI writes. */
+.w-shimmer {
+  background: linear-gradient(90deg, #ece6e2 0%, #f6f2ef 50%, #ece6e2 100%);
+  background-size: 200% 100%;
+  animation: w-shimmer 1.4s linear infinite;
+}
+@keyframes w-shimmer {
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w-layer[data-enter],
+  .w-in,
+  .w-drop,
+  .w-brick,
+  .w-land,
+  .w-meet-left,
+  .w-meet-right,
+  .w-spark,
+  .w-slap,
+  .w-tile,
+  .w-hop,
+  .w-breathe,
+  .w-shimmer,
+  .w-ping::after {
+    animation: none !important;
+  }
+  .w-land { transform: rotate(-2deg); }
+  .w-progress > span::after { transition: none; }
+}

@@ -1,12 +1,13 @@
 /* Teacher view (owner: Alex). Spec: docs/PLAN.md (phases 3 and 4) and lib/contracts.ts. */
 
-import type { ClassesData, HeatmapData, SessionSummary } from "@/lib/contracts";
+import type { ClassesData, HeatmapData, SessionSummary, WrappedCard, WrappedData } from "@/lib/contracts";
 import {
   classesFixture,
   classHintDraftFixture,
   heatmapFixture,
   recommendationFixture,
   topicsFixture,
+  wrappedFixture,
 } from "@/lib/contracts.fixtures";
 import { TeacherApiError } from "@/lib/teacher/api-client";
 import type { TeacherDataSource } from "@/lib/teacher/data-source";
@@ -36,6 +37,25 @@ export function createSampleSource(): TeacherDataSource {
   let heatmap: HeatmapData = heatmapFixture;
   let open = true;
   let recommendation = recommendationFixture;
+  // The sample Wrapped starts in the teacher's preview, like a fresh one.
+  let wrapped: WrappedData = { ...wrappedFixture, control: { ...wrappedFixture.control, step: -1 } };
+
+  /** The fixture with the teacher's settings applied (names hidden, blooper skipped). */
+  const wrappedView = (): WrappedData => {
+    const hide = wrapped.control.hideNames;
+    const strip = <T extends { name: string | null }>(p: T): T => (hide ? { ...p, name: null } : p);
+    const choice = wrapped.backstage?.blooperChoice ?? 0;
+    const option = wrapped.backstage?.bloopers[choice];
+    const cards = wrappedFixture.cards.flatMap((card): WrappedCard[] => {
+      if (card.kind === "blooper") return option ? [{ ...card, ...option }] : [];
+      if (card.kind === "intro" || card.kind === "photo") return [{ ...card, people: card.people.map(strip) }];
+      if (card.kind === "telepathy") return [{ ...card, pair: [strip(card.pair[0]), strip(card.pair[1])] as typeof card.pair }];
+      if (card.kind === "awards") return [{ ...card, awards: card.awards.map((a) => ({ ...a, person: strip(a.person) })) }];
+      if (card.kind === "titles") return [{ ...card, entries: card.entries.map((e) => ({ ...e, person: strip(e.person) })) }];
+      return [card];
+    });
+    return { ...wrapped, cards };
+  };
 
   const classes = (): ClassesData =>
     classesFixture.map((c) => ({
@@ -43,6 +63,7 @@ export function createSampleSource(): TeacherDataSource {
       activeSession: open
         ? { id: heatmap.session.id, topicId: heatmap.session.topic.id, createdAt: heatmap.session.createdAt }
         : null,
+      lastWrapped: open ? null : { sessionId: heatmap.session.id, closedAt: wrappedFixture.closedAt },
     }));
 
   const summary = (): SessionSummary => heatmap.session;
@@ -124,6 +145,25 @@ export function createSampleSource(): TeacherDataSource {
       await wait();
       recommendation = { ...recommendation, chosenTopicId };
       return recommendation;
+    },
+    async getWrapped() {
+      await wait(1200);
+      return wrappedView();
+    },
+    async updateWrapped(_sessionId, input) {
+      await wait();
+      const control = { ...wrapped.control, revision: wrapped.control.revision + 1 };
+      if (input.hideNames !== undefined) control.hideNames = input.hideNames;
+      const backstage = wrapped.backstage && input.blooperChoice !== undefined
+        ? { ...wrapped.backstage, blooperChoice: input.blooperChoice }
+        : wrapped.backstage;
+      wrapped = { ...wrapped, control, backstage };
+      return wrappedView();
+    },
+    async stepWrapped(_sessionId, input) {
+      await wait(120);
+      wrapped = { ...wrapped, control: { ...wrapped.control, step: input.step, finished: input.finished ?? wrapped.control.finished } };
+      return wrapped.control;
     },
   };
 }

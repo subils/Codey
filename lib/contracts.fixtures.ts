@@ -1,3 +1,4 @@
+import { avatarFor } from "@/lib/avatar";
 import {
   deriveStudentState,
   type ClassesData,
@@ -16,6 +17,8 @@ import {
   type StudentRef,
   type StudentSessionData,
   type TopicsData,
+  type WrappedData,
+  type WrappedPerson,
 } from "@/lib/contracts";
 
 /*
@@ -62,6 +65,7 @@ export const classesFixture: ClassesData = [
     joinCode: "DEMO01",
     studentCount: STUDENTS.length,
     activeSession: { id: "sample-session", topicId: "loops", createdAt: "2026-11-28T15:35:00.000Z" },
+    lastWrapped: null,
   },
 ];
 
@@ -272,6 +276,7 @@ export const recommendationFixture: Recommendation = {
 export const studentSessionFixture: StudentSessionData = {
   student: { id: "sample-student-0", name: "Ana M." },
   class: { name: "Demo class · 1st Bachillerato" },
+  wrapped: null,
   session: {
     id: "sample-session",
     topic: { id: "loops", name: "Loops", position: 3 },
@@ -340,4 +345,124 @@ export const explanationFixture: ExplanationData = {
     { index: 4, rating: "correct", feedback: "(sample) Yes, it shows the final total once the loop ends." },
   ],
   solved: false,
+};
+
+// ---------------------------------------------------------------------------
+// Wrapped of the sample session (GET /api/sessions/[id]/wrapped). Numbers are
+// shaped like DEMO01; every text that would come from the AI says (sample).
+// ---------------------------------------------------------------------------
+
+const wp = (i: number, you = false): WrappedPerson => ({
+  ref: `p${i + 1}`,
+  name: NAMES[i],
+  avatar: avatarFor(NAMES[i]),
+  you,
+});
+const SAMPLE_TITLES = [
+  "Loop Whisperer", "The Calm One", "Block Architect", "Comeback Kid", "Variable Collector", "Range Ranger",
+  "Steady Builder", "Persistence Pro", "Quiet Solver", "The Finisher", "Clean Builder", "Code Whisperer",
+  "Self-Starter", "Master Stacker", "Smooth Operator", "Lone Explorer", "The Explainer", "Full Clear",
+  "Iteration Fan", "Line Reader", "First-Try Fan", "Problem Crusher", "Block Collector", "Loop Apprentice", "Codey Regular",
+];
+
+export const wrappedFixture: WrappedData = {
+  sessionId: "sample-session",
+  className: "Demo class · 1st Bachillerato",
+  closedAt: "2026-11-28T16:17:00.000Z",
+  simulated: true,
+  copySource: "ai",
+  control: { step: 0, finished: false, hideNames: false, revision: 1 },
+  cards: [
+    { kind: "intro", className: "Demo class · 1st Bachillerato", topics: ["loops"], people: NAMES.map((_, i) => wp(i, i === 0)) },
+    {
+      kind: "numbers",
+      minutes: 42,
+      attempts: 186,
+      blocks: 1204,
+      notYet: 64,
+      solved: 41,
+      linesTyped: 0,
+      stack: { meters: 12.04, comparedTo: "the school", taller: true },
+      quip: "And not one line typed by hand. Codey forgives every miss. (sample)",
+      generic: false,
+    },
+    {
+      kind: "kryptonite",
+      topicId: "loops",
+      concept: "range",
+      studentCount: 12,
+      participants: 25,
+      headline: "Your common nemesis: range (sample)",
+      line: "Half the room swore range(1, 5) reaches 5. It stops at 4. (sample)",
+      generic: false,
+    },
+    {
+      kind: "blooper",
+      topicId: "loops",
+      problemTitle: "Sum from 1 to n",
+      lines: ["n = 5", "for i in range(1, 1):", "    print(i)"],
+      comment: "Someone wrote a loop that never loops. Bold. (sample)",
+      generic: false,
+    },
+    {
+      kind: "telepathy",
+      topicId: "loops",
+      problemTitle: "Sum from 1 to n",
+      pair: [wp(1), wp(8)],
+      at: "2026-11-28T15:52:00.000Z",
+      gapSeconds: 14,
+      others: 9,
+      silhouette: [
+        { indent: 0, length: 5 },
+        { indent: 0, length: 9 },
+        { indent: 0, length: 21 },
+        { indent: 1, length: 17 },
+        { indent: 0, length: 12 },
+      ],
+      quip: "Same blocks, same order, no copying. Great minds build alike. (sample)",
+      generic: false,
+    },
+    {
+      kind: "awards",
+      awards: [
+        { kind: "speedrunner", person: wp(20), detail: "Solved “Sum from 1 to n” in 2:04" },
+        { kind: "last_second_hero", person: wp(23), detail: "Solved “Sum from 1 to n” right before the bell" },
+        { kind: "never_gives_up", person: wp(19), detail: "6 tries on “Multiplication table”, and solved it" },
+        { kind: "comeback_kid", person: wp(18), detail: "2 misses in a row, then “Factorial” with no hints" },
+        { kind: "lone_wolf", person: wp(17), detail: "4 problems solved, zero hints" },
+      ],
+    },
+    {
+      kind: "titles",
+      entries: NAMES.map((_, i) => ({ person: wp(i, i === 0), title: SAMPLE_TITLES[i] })),
+      generic: false,
+    },
+    {
+      kind: "superpower",
+      topicId: "loops",
+      accuracyPct: 86,
+      linesChecked: 142,
+      bestProblem: { title: "Factorial", solved: 5, attempted: 5 },
+      line: "Loops are yours now. Next class, we level up. (sample)",
+      generic: false,
+    },
+    { kind: "photo", className: "Demo class · 1st Bachillerato", topics: ["loops"], people: NAMES.map((_, i) => wp(i, i === 0)), date: "2026-11-28T16:17:00.000Z" },
+  ],
+  backstage: {
+    bloopers: [
+      {
+        topicId: "loops",
+        problemTitle: "Sum from 1 to n",
+        lines: ["n = 5", "for i in range(1, 1):", "    print(i)"],
+        comment: "Someone wrote a loop that never loops. Bold. (sample)",
+      },
+      {
+        topicId: "loops",
+        problemTitle: "Sum from 1 to n",
+        lines: ["n = 5", "for i in range(5, 1):", "    total = i", "print(i)"],
+        comment: "A countdown that forgot how to count. (sample)",
+      },
+    ],
+    blooperChoice: 0,
+  },
 };

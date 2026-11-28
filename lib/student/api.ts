@@ -8,6 +8,7 @@ import {
   type JoinData,
   type JoinInput,
   type StudentSessionData,
+  type WrappedData,
 } from "@/lib/contracts";
 
 /*
@@ -73,6 +74,11 @@ export function joinClass(input: JoinInput) {
 
 export function getStudentSession() {
   return call<StudentSessionData>(API.studentSession);
+}
+
+/** The class Wrapped the teacher is showing (never triggers the AI). */
+export function getWrapped(sessionId: string) {
+  return call<WrappedData>(API.wrapped(sessionId));
 }
 
 const isDev = process.env.NODE_ENV === "development";

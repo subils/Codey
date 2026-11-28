@@ -1,4 +1,5 @@
 import {
+  type WrappedData,
   HINT_STREAK_THRESHOLD,
   type StudentProblem,
   type EvaluationData,
@@ -9,7 +10,7 @@ import {
   type JoinInput,
   type StudentSessionData,
 } from "@/lib/contracts";
-import { evaluationFixture, explanationFixture, studentSessionFixture } from "@/lib/contracts.fixtures";
+import { evaluationFixture, explanationFixture, studentSessionFixture, wrappedFixture } from "@/lib/contracts.fixtures";
 
 import type { CallResult } from "./api";
 
@@ -21,7 +22,7 @@ import type { CallResult } from "./api";
  * never reaches a production bundle as live data.
  */
 
-export const PREVIEW_STATES = ["join", "waiting", "session", "solved"] as const;
+export const PREVIEW_STATES = ["join", "waiting", "session", "solved", "wrapped"] as const;
 export type PreviewState = (typeof PREVIEW_STATES)[number];
 
 export function isPreviewState(value: string | null): value is PreviewState {
@@ -65,6 +66,11 @@ const BANK_EXTRA: StudentProblem[] = [
 
 export function previewSession(state: PreviewState): StudentSessionData {
   const base = studentSessionFixture;
+  if (state === "wrapped") {
+    // `?step=N` picks the card (-1: the teacher is still previewing it).
+    const step = Number(new URLSearchParams(window.location.search).get("step") ?? "0");
+    return { ...base, session: null, wrapped: { sessionId: "sample-session", step: Number.isFinite(step) ? step : 0, revision: 1 } };
+  }
   if (state === "waiting" || state === "join" || !base.session) return { ...base, session: null };
   const problems = [...base.session.problems, ...BANK_EXTRA].sort((a, b) => a.position - b.position);
   return {
@@ -77,6 +83,11 @@ export function previewSession(state: PreviewState): StudentSessionData {
           : problems,
     },
   };
+}
+
+/** The sample Wrapped as a student sees it (no backstage). */
+export function previewWrapped(): WrappedData {
+  return { ...wrappedFixture, backstage: null };
 }
 
 /** Mirrors the messages of POST /api/join for the codes the demo uses. */

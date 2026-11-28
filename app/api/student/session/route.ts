@@ -5,6 +5,7 @@ import {
   type StudentSessionData,
   type Topic,
   type TopicId,
+  type WrappedPointer,
 } from "@/lib/contracts";
 import { routeError } from "@/lib/route-errors";
 import { clearStudentSession, getStudentId } from "@/lib/session";
@@ -29,6 +30,29 @@ type ClassHintRow = { problem_id: string; student_id: string | null; text: strin
 type HintRow = { problem_id: string; text: string; created_at: string };
 type ProgressRow = { problem_id: string; solved: boolean; wrong_streak: number; hints_shown: number };
 
+/** A Wrapped older than this is over even if the teacher never finished it. */
+const WRAPPED_LIFETIME_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * The Wrapped the class is watching right now: the latest one of the class,
+ * not finished and closed recently. Students follow its step with the 3 s
+ * polling of the waiting screen.
+ */
+async function liveWrapped(classId: string): Promise<WrappedPointer | null> {
+  const { data, error } = await getSupabase()
+    .from("session_wrapped")
+    .select("session_id, step, revision, finished, closed_at, sessions!inner(class_id)")
+    .eq("sessions.class_id", classId)
+    .gte("closed_at", new Date(Date.now() - WRAPPED_LIFETIME_MS).toISOString())
+    .order("closed_at", { ascending: false })
+    .limit(1)
+    .returns<{ session_id: string; step: number; revision: number; finished: boolean }[]>();
+  if (error) throw error;
+  const latest = data[0];
+  if (!latest || latest.finished) return null;
+  return { sessionId: latest.session_id, step: latest.step, revision: latest.revision };
+}
+
 /**
  * GET /api/student/session
  * The active session of the student's class and its problems. NEVER returns
@@ -38,6 +62,8 @@ type ProgressRow = { problem_id: string; solved: boolean; wrong_streak: number; 
  * the class to another topic, the worksheet follows. Each problem carries the
  * hints the teacher sent on it (to the class, or to this student only) and
  * Codey's own hints for this student, oldest first.
+ * Without an active session, `wrapped` points to the Wrapped the teacher is
+ * showing (if any), so the waiting screen turns into it.
  */
 export async function GET() {
   try {
@@ -69,7 +95,9 @@ export async function GET() {
       .eq("status", "active")
       .maybeSingle<SessionRow>();
     if (sessionError) throw sessionError;
-    if (!session || !session.topics) return ok<StudentSessionData>({ ...base, session: null });
+    if (!session || !session.topics) {
+      return ok<StudentSessionData>({ ...base, session: null, wrapped: await liveWrapped(student.class_id) });
+    }
 
     const [
       { data: rows, error: problemsError },
@@ -156,7 +184,7 @@ export async function GET() {
 
     const topic: Topic = session.topics;
     const announcements = announcementRows.map((a) => ({ id: a.id, text: a.text, createdAt: a.created_at }));
-    return ok<StudentSessionData>({ ...base, session: { id: session.id, topic, problems, announcements } });
+    return ok<StudentSessionData>({ ...base, session: { id: session.id, topic, problems, announcements }, wrapped: null });
   } catch (error) {
     return routeError(error, "student/session");
   }

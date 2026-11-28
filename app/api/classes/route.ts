@@ -14,6 +14,10 @@ import { getSupabase } from "@/lib/supabase/server";
 
 type ClassRow = { id: string; name: string; join_code: string };
 type ActiveSessionRow = { id: string; class_id: string; topic_id: TopicId; created_at: string };
+type WrappedRow = { session_id: string; closed_at: string; sessions: { class_id: string } | null };
+
+/** The teacher can reopen a Wrapped up to a day after closing the session. */
+const WRAPPED_REOPEN_MS = 24 * 60 * 60 * 1000;
 
 /** No 0/O or 1/I: the code is read aloud and copied from a projector. */
 const JOIN_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -33,7 +37,8 @@ function newJoinCode(): string {
 /**
  * GET /api/classes
  * Every class with its student count and its active session, if any, so the
- * teacher can pick a class or reopen a running session (e.g. DEMO01).
+ * teacher can pick a class or reopen a running session (e.g. DEMO01), and
+ * its latest Wrapped of the last day, so it can be reopened.
  */
 export async function GET() {
   try {
@@ -41,8 +46,8 @@ export async function GET() {
     if (denied) return denied;
 
     const db = getSupabase();
-    // Three queries in parallel, whatever the number of classes or students.
-    const [classes, students, sessions] = await Promise.all([
+    // Four queries in parallel, whatever the number of classes or students.
+    const [classes, students, sessions, wrapped] = await Promise.all([
       db
         .from("classes")
         .select("id, name, join_code")
@@ -54,10 +59,17 @@ export async function GET() {
         .select("id, class_id, topic_id, created_at")
         .eq("status", "active")
         .returns<ActiveSessionRow[]>(),
+      db
+        .from("session_wrapped")
+        .select("session_id, closed_at, sessions(class_id)")
+        .gte("closed_at", new Date(Date.now() - WRAPPED_REOPEN_MS).toISOString())
+        .order("closed_at", { ascending: false })
+        .returns<WrappedRow[]>(),
     ]);
     if (classes.error) throw classes.error;
     if (students.error) throw students.error;
     if (sessions.error) throw sessions.error;
+    if (wrapped.error) throw wrapped.error;
 
     const studentCount = new Map<string, number>();
     for (const { class_id } of students.data) {
@@ -65,6 +77,12 @@ export async function GET() {
     }
     // At most one active session per class (unique index in the schema).
     const activeSession = new Map(sessions.data.map((session) => [session.class_id, session]));
+    // Newest first: the first one seen per class is its latest Wrapped.
+    const lastWrapped = new Map<string, WrappedRow>();
+    for (const row of wrapped.data) {
+      const classId = row.sessions?.class_id;
+      if (classId && !lastWrapped.has(classId)) lastWrapped.set(classId, row);
+    }
 
     // The automated-test class (npm run smoke) goes last, so the dashboard
     // never opens on it by default during a demo.
@@ -82,6 +100,9 @@ export async function GET() {
           studentCount: studentCount.get(cls.id) ?? 0,
           activeSession: session
             ? { id: session.id, topicId: session.topic_id, createdAt: session.created_at }
+            : null,
+          lastWrapped: lastWrapped.has(cls.id)
+            ? { sessionId: lastWrapped.get(cls.id)!.session_id, closedAt: lastWrapped.get(cls.id)!.closed_at }
             : null,
         };
       }),
@@ -118,7 +139,7 @@ export async function POST(request: Request) {
       if (error) throw error;
 
       return ok<CreateClassData>(
-        { id: data.id, name: data.name, joinCode: data.join_code, studentCount: 0, activeSession: null },
+        { id: data.id, name: data.name, joinCode: data.join_code, studentCount: 0, activeSession: null, lastWrapped: null },
         201,
       );
     }

@@ -8,6 +8,8 @@ import { JoinCode, StudentName, type StudentSessionData } from "@/lib/contracts"
 import { getStudentSession, joinClass, type CallResult } from "@/lib/student/api";
 import type { PreviewState } from "@/lib/student/preview";
 
+import { WrappedAudience } from "@/components/wrapped/audience";
+
 import { AnnouncementBanner } from "./announcement";
 import { ArrowRight, Character, Offline, Retry, Spinner, avatarFor } from "./visuals";
 import { Worksheet } from "./worksheet";
@@ -61,7 +63,7 @@ export function StudentApp() {
     let state: PreviewState | null = null;
     if (process.env.NODE_ENV === "development") {
       const value = new URLSearchParams(window.location.search).get("preview");
-      if (value === "join" || value === "waiting" || value === "session" || value === "solved") state = value;
+      if (value === "join" || value === "waiting" || value === "session" || value === "solved" || value === "wrapped") state = value;
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the URL on mount
     setPreview(state);
@@ -153,8 +155,11 @@ export function StudentApp() {
         />
       )}
       {view.kind === "error" && <ErrorScreen message={view.message} offline={view.offline} onRetry={() => void load()} />}
-      {view.kind === "ready" && view.data.session === null && (
+      {view.kind === "ready" && view.data.session === null && !view.data.wrapped && (
         <WaitingScreen data={view.data} returning={returning} onSwitch={() => setView({ kind: "join" })} />
+      )}
+      {view.kind === "ready" && view.data.session === null && view.data.wrapped && (
+        <WrappedAudience pointer={view.data.wrapped} studentName={view.data.student.name} preview={Boolean(preview)} />
       )}
       {view.kind === "ready" && view.data.session !== null && (
         <Worksheet

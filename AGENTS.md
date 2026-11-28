@@ -94,6 +94,9 @@ es la fuente de verdad del alcance.**
 14. Alcance cerrado: el de `docs/PLAN.md` (3 temas, banco preparado, tipos
     `blocks` y `explain`, sin RAG). Nada fuera del alcance sin preguntar al
     equipo. Si algo no está claro, se pregunta en vez de suponer.
+    Ampliación aprobada por el equipo (28/11/2026): **Codey Wrapped**, el
+    resumen de fin de sesión (README, sección "Codey Wrapped"). Sus cifras
+    salen siempre de `lib/wrapped/compute.ts`; la IA solo escribe los textos.
 15. **`docs/` está congelado** (versión final del 28/11/2026): ningún agente
     modifica `docs/PLAN.md` ni `docs/ROADMAP.md`. Si algo no encaja con ellos,
     se avisa al equipo; no se edita.

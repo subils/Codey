@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 
+import type { Shape } from "@/lib/avatar";
 import type { TopicId } from "@/lib/contracts";
 
 /*
@@ -127,7 +128,7 @@ export const PersonIcon = ({ className }: { className?: string }) => (
 // --------------------------------------------------------------- characters
 
 export type Mood = "calm" | "attentive" | "worried" | "confused" | "solved";
-export type Shape = "circle" | "flower" | "hexagon" | "squircle" | "stack" | "quarter";
+export type { Shape } from "@/lib/avatar";
 
 export function Body({ shape, color }: { shape: Shape; color: string }) {
   switch (shape) {
@@ -230,23 +231,8 @@ export function Character({
   );
 }
 
-const AVATARS: { shape: Shape; color: string }[] = [
-  { shape: "stack", color: "#B48ADB" },
-  { shape: "circle", color: "#FFA6D5" },
-  { shape: "squircle", color: "#19A7FF" },
-  { shape: "quarter", color: "#FFC40D" },
-  { shape: "flower", color: "#FF6FB5" },
-  { shape: "hexagon", color: "#0B63F3" },
-  { shape: "circle", color: "#FF9E0C" },
-  { shape: "squircle", color: "#9A62C8" },
-];
-
-/** Same name → same character, Kahoot style. */
-export function avatarFor(name: string) {
-  let hash = 0;
-  for (const ch of name.trim().toLowerCase()) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATARS[hash % AVATARS.length];
-}
+/** Same name → same character (lib/avatar.ts, shared with the server). */
+export { avatarFor } from "@/lib/avatar";
 
 export function Spinner({ className = "size-[14px]" }: { className?: string }) {
   return (
