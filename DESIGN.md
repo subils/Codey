@@ -399,3 +399,70 @@ alumnos afectados.
   titulares (el "ORGANIZE" de `03`): el titular se sostiene solo.
 - **Don't** usar degradados en el texto ni cristal o desenfoque como adorno.
 - **Don't** usar emoji como iconos: iconos de trazo de una sola librería.
+
+## Landing sections
+
+Secciones bajo el hero (`app/page.tsx`, todo sobre blanco), en
+`components/landing/`. CSS propio en `landing-sections.css` con prefijo `ls-`:
+la regla de Turbopack de `next.config.ts` procesa todo `*.css` como global, así
+que los CSS Modules **no** se aíslan en este proyecto. Datos de demo en
+`sample-class.ts`: el problema real `loops-sum-to-n` del banco (mismas líneas,
+estilo `total = total + i`) con recuentos sintéticos de 25 alumnos, siempre
+etiquetados "Sample class". Iconos de trazo propios en `icons.tsx` (16×16,
+trazo 1,5, redondeado).
+
+- **How it works** (`how-it-works.tsx`, `id="how-it-works"`), composición de
+  `03`: titular centrado de 2 líneas (Figtree 560, de 2,25 a 3,5rem, tracking
+  -0,04em), subtítulo de una línea en `ink-soft` y 3 tarjetas pastel de 430px
+  de alto (radio 24px, separación 24px, fila de 1136px como máximo; en una
+  columna de 440px como máximo por debajo de 1024px). Campos: lavanda
+  `#CBD2F8→#B6C0F2`, cielo `#BCE2F8→#9DD2F2`, menta `#D3F0DA→#BEE6C7`. Abajo,
+  papel rasgado con grano (`card-paint.tsx`, feTurbulence +
+  feDisplacementMap) y nubes blancas en la de cielo. Los fragmentos de UI
+  (`hiw-fragments.tsx`) están dibujados para una tarjeta de 362px, centrados y
+  recortados por los bordes: selector de tema (Loops elegido) y los 4
+  problemas que eligió la IA del banco con su motivo; bloques tipo Scratch
+  (Variables `#19A7FF`, Loops `#FF7A00`) con un bloque marcado mal, el Python
+  en vivo y la pista tras 3 fallos seguidos; tabla del mapa de calor que se
+  sale por la derecha. A la derecha de la sección, una nube de semitono hecha
+  con CSS (`ls-halftone-cloud`).
+- **Topics** (`topics.tsx`), composición de `02`: titular a la izquierda
+  (sangrado 68px respecto a la primera tarjeta) y subtítulo de 2 líneas. Debajo,
+  un carril horizontal con scroll snap que sangra por la derecha: tarjetas de
+  380×490 (78vw en móvil, radio 24px, separación 20px) y la 4.ª, "More soon",
+  cortada en el borde. El fondo pintado (`painted-field.tsx`) son manchas
+  desplazadas por turbulencia, 64 pinceladas, trama de lienzo y una sombra
+  inferior para el texto. Cada tema va en su familia de color. Glifos blancos
+  propios (116px): Variables = bloque cayendo en una ranura, Conditionals =
+  rombo de decisión que se bifurca, Loops = ciclo con flecha.
+- **The teacher decides** (`teacher-decides.tsx`, componente de cliente):
+  panel `#ECE7FB` de radio 2rem (1,5rem en móvil), con un margen de 0,75rem.
+  - Texto con la leyenda del mapa de calor y una ventana de producto: líneas
+    seleccionables con `aria-pressed`, detalle de la línea en `aria-live` y
+    barras que crecen al entrar en pantalla.
+  - Recomendación de la IA ("Reinforce `range` end values — 12 of 25
+    students") y dos decisiones: "Reinforce Loops" y "Move on to
+    Conditionals". Al elegir, aparece el estado "You decided the next class",
+    con la opción "Change decision" y el foco devuelto.
+  - Dos columnas desde 1280px.
+- **Footer** (`landing-footer.tsx` + `footer-cluster.tsx`, `id="contact"`),
+  diseño de `05`: panel de papel gris con radio de 2rem y un margen de 0,75rem.
+  - Racimo SVG propio de 1200×520, cortado por arriba (`xMidYMax slice`,
+    300px de alto como mínimo). Formas con relleno, rayas de cera, halo de papel
+    `#F6F6F4` y contorno de lápiz `#141414` con grano.
+  - Debajo, la marca "Codey" en `#90908E`, el titular negro `#0B0B09`, el
+    subtítulo `#676765` y la CTA `#0B0B0B` (56px de alto, radio de 14px,
+    enlaza a `/student`). Después, una fila mínima con `CodeyMark`, "Built at
+    HackEPS 2026 · JetBrains challenge" y los enlaces.
+  - **Colores muestreados de `05`** (k-means por forma):
+
+    | Elemento | Colores |
+    | --- | --- |
+    | Papel | `#E8E8E6` (tonos `#E4E4E2` y `#ECECEA`); fondo exterior de la referencia `#F7F7F7` |
+    | Naranja rojizo | `#F84E03`, con rayas mostaza `#F7A813` |
+    | Mostaza | `#EEB20B`, con rayas negras `#180B00` o naranjas `#EE7C04` |
+    | Negro | `#010000`, con rayas mostaza `#E3AB1E` o lila `#D8A6D9` |
+    | Lila/rosa | `#E1ABE4`, con rayas verde oscuro `#174538`, menta `#B3CED5` o naranja `#E56149` |
+    | Verde oscuro | `#01472A`, con lazo lila `#C6A0CE` o motas menta `#ABD2CD` |
+    | Menta | `#B0D2D2`, con rayas `#104B36` o naranja `#E45615` |
+    | Trazos de la estrella | `#E6DFD8` (aproximado) |
