@@ -79,6 +79,8 @@ app/
   api/health/route.ts   GET /api/health → comprueba la conexión con Supabase
   layout.tsx, page.tsx
 lib/
+  ai/normalize.ts       normaliza programas Python: atajo exacto y hash de la caché
+  ai/guard.ts           guarda antisolución: descarta pistas con una línea de la solución
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   env.ts                requireEnv(): lectura perezosa de variables de servidor
