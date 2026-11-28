@@ -35,31 +35,31 @@ colors:
   heat-right: "#12A957"
 typography:
   display-serif:
-    fontFamily: "Onest, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "4.5rem"
     fontWeight: 400
     lineHeight: 0.95
     letterSpacing: "-0.02em"
   display-sans:
-    fontFamily: "Onest, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "3.5rem"
     fontWeight: 700
     lineHeight: 1.05
     letterSpacing: "-0.03em"
   heading:
-    fontFamily: "Onest, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "Onest, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.55
     letterSpacing: "0em"
   small:
-    fontFamily: "Onest, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.4
@@ -206,18 +206,18 @@ color plano y una cara negra. Sin sombras, sin degradados, sin contorno.
 
 ## Typography
 
-**Onest en toda la página** (landing y app), decisión del equipo del
-28/11/2026. Es una sans geométrica de peso variable: el titular del hero usa
-un peso intermedio (560) con tracking muy cerrado, como Mathey. **JetBrains
-Mono** se reserva para el código Python (bloques, mapa de calor, código a
-explicar) y los stickers.
+**Figtree en toda la página** (landing y app): sans geométrica y amable, de
+peso variable. El titular del hero usa un peso intermedio (560) con tracking
+muy cerrado. **JetBrains Mono** se reserva para el código Python (bloques,
+mapa de calor, código a explicar) y los stickers. (Se probó Onest el
+28/11/2026 y el equipo volvió a Figtree.)
 
 ### Hierarchy
 
 - **Display** (`display-sans`): titular del hero, de 2,9 a 5,75rem (5,6vw), con
   peso 560, tracking de -0,045em e interlineado 1.
 - **Display serif** (`display-serif`): en desuso. Se mantiene la clave por
-  compatibilidad, pero también es Onest.
+  compatibilidad, pero también es Figtree.
 - **Heading** (`heading`): títulos de tarjeta y de pantalla de la app.
 - **Body** (`body`): texto corrido, con un máximo de 65 caracteres por línea.
 - **Small** (`small`): etiquetas, chips y metadatos.
@@ -226,7 +226,7 @@ explicar) y los stickers.
 
 ### Named Rules
 
-**The One Face Rule.** La interfaz solo usa Onest. Una segunda familia solo
+**The One Face Rule.** La interfaz solo usa Figtree. Una segunda familia solo
 entra para el código (JetBrains Mono).
 
 ## Layout
@@ -236,18 +236,27 @@ entra para el código (JetBrains Mono).
   es un panel redondeado (`rounded.xl`) sobre el suelo, con la ilustración en
   la mitad superior y el titular, el subtítulo y el CTA en la inferior. Los
   stickers caen inclinados en el borde inferior del primer viewport.
-- **Hero construido (`components/landing/hero.tsx`):** el paisaje, la
-  navegación y el texto de `06`, **enmarcados como el hero de Mathey**
-  (mathey-fme.vercel.app). Es una tarjeta con un margen blanco de 12px (8px
-  en móvil) y esquinas de 22px (16px en móvil), así que la imagen nunca toca
-  el borde de la ventana. Dentro van:
-  - una navegación en píldora de 820×56, con enlaces de 15px en peso medio y
-    tinta al 60 %, y un botón oscuro "Log in" de 40px;
-  - una insignia translúcida de 30px y el titular;
-  - un subtítulo de 2 líneas de 19px, la CTA en píldora blanca de 46px más
-    una CTA de texto, y una píldora de cristal "SCROLL" de 38px.
-  **The Normal Proportions Rule:** tamaños de producto maduro, ni de juguete
-  ni diminutos. La referencia de escala es Mathey.
+- **Hero construido (`components/landing/hero.tsx`):** el paisaje y el texto
+  de `06` en una tarjeta como la de Catalis: margen blanco de 0,75rem y radio
+  de 2rem (1,5rem por debajo de 992px), con una insignia translúcida, el
+  titular, un subtítulo de 2 líneas, la CTA en píldora blanca más una CTA de
+  texto, y la píldora de cristal "SCROLL".
+- **Navbar (`components/landing/navbar.tsx`):** réplica atributo a atributo
+  de catalis-temlis.webflow.io. Es fija y está formada por una franja blanca
+  de 0,75rem y una "muesca" blanca centrada (padding de 0,5rem, separación de
+  2rem, radio inferior de 1,5rem) unida a la franja por dos esquinas invertidas
+  de 24px.
+  - Enlaces de 0,875rem con padding de 0,5rem 1,5rem, en #4c4c4c al 80 %;
+    pasan a opacidad 1 en 0,3s y el actual va en #131313 seminegrita.
+  - Botón en píldora #1d1d1d (0,75rem 1,25rem, texto de 1rem). Al pasar el
+    ratón, el texto rueda hacia arriba y el botón crece a 1,05 (500ms
+    `outQuad`).
+  - Al cargar, cada elemento pasa de escala 0 a 1, escalonado desde el centro
+    en 0,5s (`sine.out`).
+  - Por debajo de 992px aparece una hamburguesa blanca de 2,5rem que se
+    convierte en X y abre un panel redondeado. Por debajo de 768px se ocultan
+    las esquinas y la muesca ocupa el 75 % del ancho.
+  - Logo: el bloque en C en un disco oscuro, a la altura del botón.
 - **Secciones:** titular centrado, subtítulo en tinta suave y una fila
   de 3 tarjetas pastel (`03`), con mucho aire entre secciones (`spacing.2xl`).
 - **App del profe (`08`):** barra lateral blanca de 260px, lienzo central y
@@ -326,7 +335,8 @@ Es el **bloque en C** de Scratch: el bloque que envuelve el código de un
 bucle o de un `if`, con su muesca de encaje. Se lee como la C de Codey, y el
 bloque naranja que lleva dentro es el código que se repite. La silueta usa el
 color del texto (tinta sobre claro, blanco sobre oscuro) y solo el bloque
-interior es naranja. Va junto a la palabra "Codey" en Onest seminegrita. Está
+interior es naranja. En la navbar va solo, en un disco oscuro (`CodeyBadge`), como el logo de
+Catalis; también existe con la palabra "Codey". Está
 en `components/brand/codey-mark.tsx`. Nada de `</>` ni de llaves.
 
 ### Personajes de estado (signature)

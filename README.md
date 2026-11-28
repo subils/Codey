@@ -104,15 +104,17 @@ La línea visual está en [`DESIGN.md`](DESIGN.md) y sale de las referencias de
 `design/inspo/`: la landing copia su composición casi al 100 % y el dashboard
 sigue `08-dashboard-app`. Los tokens ya están en `app/globals.css` y se usan
 con Tailwind (`bg-ground`, `text-ink-soft`, `bg-topic-loops`, `rounded-card`,
-`font-mono`, `shadow-soft`…). Tipografía: **Onest** en toda la página y
+`font-mono`, `shadow-soft`…). Tipografía: **Figtree** en toda la página y
 JetBrains Mono solo para el código. El logo es el bloque en C de Scratch
 (`components/brand/codey-mark.tsx`).
 
 ### Landing
 
 Todo lo que se ve en la página está en **inglés**. `/` es el hero de
-`design/inspo/06` (de momento, solo el hero), enmarcado como el hero de Mathey:
-una tarjeta redondeada con un margen blanco alrededor. El fondo `public/landing/hero-landscape.jpg`
+`design/inspo/06` (de momento, solo el hero) en una tarjeta redondeada con margen
+blanco, y la navbar es una réplica de catalis-temlis.webflow.io: muesca blanca
+fija con esquinas invertidas, entrada escalonada, botón con texto que rueda y
+menú hamburguesa por debajo de 992px. El fondo `public/landing/hero-landscape.jpg`
 (1536×1024) es el paisaje del diseño original "Havens Hero Page" (Edogbo
 Joshua, Behance, proyecto 241923673): la foto limpia no está publicada en
 ningún sitio, así que se reconstruyó desde la exportación de 1440px y el

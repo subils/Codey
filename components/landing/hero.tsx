@@ -3,17 +3,15 @@ import Link from "next/link";
 
 import heroLandscape from "@/public/landing/hero-landscape.jpg";
 
-import { Navbar } from "./navbar";
-
 /**
- * Landing hero: design/inspo/06's landscape, nav and copy, framed like the
- * Mathey hero (an inset card with a white margin around it, so the image
- * never touches the window edge).
+ * Landing hero: design/inspo/06's landscape and copy, framed like the
+ * Catalis hero (section padding 0.75rem, card radius 2rem / 1.5rem below
+ * 992px). The fixed navbar's white notch sits on top of the card.
  */
 export function Hero() {
   return (
-    <div className="bg-white p-2 sm:p-3">
-      <section className="relative isolate flex h-[calc(100svh-16px)] min-h-[600px] flex-col items-center overflow-hidden rounded-[16px] text-[#16161d] sm:h-[calc(100svh-24px)] sm:min-h-[640px] sm:rounded-[22px]">
+    <div className="bg-white p-3">
+      <section className="relative isolate flex h-[calc(100svh-1.5rem)] min-h-[43.5rem] flex-col items-center overflow-hidden rounded-[1.5rem] text-[#16161d] lg:min-h-[48.5rem] lg:rounded-[2rem]">
         <Image
           src={heroLandscape}
           alt=""
@@ -24,8 +22,6 @@ export function Hero() {
           quality={85}
           className="-z-10 object-cover object-[50%_58%]"
         />
-
-        <Navbar />
 
         <div className="flex w-full flex-col items-center px-5 pt-[max(150px,17vh)] text-center sm:pt-[max(170px,19vh)]">
           <p className="flex h-[30px] items-center gap-[7px] rounded-full bg-white/75 px-[14px] text-[13px] font-medium tracking-[-0.01em] text-[#16161d]/80 shadow-[0_1px_2px_rgb(20_20_30/0.05)] backdrop-blur-sm">

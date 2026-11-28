@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Onest } from "next/font/google";
+import { Figtree, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-// Onest for every page (landing and app). JetBrains Mono only for Python code.
-const onest = Onest({
-  variable: "--font-onest",
+// Figtree for every page (landing and app). JetBrains Mono only for Python code.
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
-  weight: "variable",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${onest.variable} ${jetbrainsMono.variable} h-full`}>
+    <html lang="en" className={`${figtree.variable} ${jetbrainsMono.variable} h-full`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
