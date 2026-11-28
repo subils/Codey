@@ -8,6 +8,7 @@ import { buildClassHintPrompt, checkClassHint, MAX_DRAFT_LENGTH, type ClassHintI
 const line = (wrong: number, missing = 0) => ({ wrong, missing, partial: 0, correct: 25 - wrong - missing });
 
 const sumToN: ClassHintInput = {
+  audience: "class",
   type: "blocks",
   statement: "Given n = 5, compute the sum of all numbers from 1 to n (1 + 2 + 3 + 4 + 5) and print it.",
   codeLines: ["n = 5", "total = 0", "for i in range(1, n + 1):", "    total = total + i", "print(total)"],
@@ -19,6 +20,7 @@ const sumToN: ClassHintInput = {
 };
 
 const explain: ClassHintInput = {
+  audience: "class",
   type: "explain",
   statement: "Explain what this program does, line by line.",
   codeLines: ["n = 4", "total = 0", "for i in range(n):", "    total = total + i", "print(total)"],

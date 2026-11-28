@@ -202,6 +202,7 @@ const classHintsFixture: ClassHint[] = [
   {
     id: "sample-class-hint-1",
     problemId: "loops-sum-to-n",
+    studentId: null,
     text: "(sample) Before you run it, say out loud the last number your loop visits. Is it the one you want?",
     source: "ai",
     createdAt: "2026-11-28T15:52:00.000Z",
@@ -280,7 +281,20 @@ export const studentSessionFixture: StudentSessionData = {
         position: 3,
         variables: ["n", "total", "i"],
         progress: { solved: false, wrongStreak: 1, hintsShown: 0 },
-        classHints: [{ text: classHintsFixture[0].text, createdAt: classHintsFixture[0].createdAt }],
+        classHints: [
+          { text: classHintsFixture[0].text, createdAt: classHintsFixture[0].createdAt, personal: false },
+          {
+            text: "(sample) Nice start! Check where your total begins: is it inside or outside the loop?",
+            createdAt: "2026-11-28T15:55:00.000Z",
+            personal: true,
+          },
+        ],
+        hints: [
+          {
+            text: "(sample) Count which numbers the loop visits when n = 5. Does it ever reach 5?",
+            createdAt: "2026-11-28T15:50:00.000Z",
+          },
+        ],
       },
       {
         id: "loops-explain-accumulator",
@@ -292,6 +306,7 @@ export const studentSessionFixture: StudentSessionData = {
         codeLines: ["n = 4", "total = 0", "for i in range(n):", "    total = total + i", "print(total)"],
         progress: { solved: false, wrongStreak: 0, hintsShown: 0 },
         classHints: [],
+        hints: [],
       },
     ],
   },

@@ -19,9 +19,10 @@ type ProblemRow = {
 };
 
 /**
- * POST /api/sessions/[id]/class-hints/draft { problemId }
+ * POST /api/sessions/[id]/class-hints/draft { problemId, studentId? }
  * The AI drafts one hint for the whole class from the lines it fails most on
- * this problem and the misconceptions seen. NOT stored and NOT sent: the
+ * this problem and the misconceptions seen; with `studentId`, a personal hint
+ * from that student's own lines and misconceptions. NOT stored and NOT sent: the
  * teacher edits it and sends it with POST /class-hints. Passes the
  * anti-solution guard (lib/ai/class-hint.ts); if two drafts leak, 502 and
  * the teacher writes their own.
@@ -38,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (body === null) return fail("Send the problem as JSON.", 400);
     const parsed = ClassHintDraftInput.safeParse(body);
     if (!parsed.success) return fail(firstIssue(parsed.error), 400);
-    const { problemId } = parsed.data;
+    const { problemId, studentId } = parsed.data;
 
     const [heatmap, problemRes] = await Promise.all([
       buildHeatmapData(id),
@@ -54,23 +55,38 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const problem = problemRes.data;
     if (!onHeatmap || !problem) return fail("That problem is not part of this session.", 404);
 
-    const targeted = heatmap.misconceptions.filter((m) => problem.target_misconceptions.includes(m.code));
+    const student = studentId ? heatmap.students.find((s) => s.id === studentId) : undefined;
+    if (studentId && !student) return fail("That student is not in this class.", 404);
+    const own = student?.problems.find((p) => p.problemId === problemId);
+
+    const seen = student
+      ? heatmap.misconceptions.filter((m) => m.students.some((s) => s.id === student.id))
+      : heatmap.misconceptions;
+    const targeted = seen.filter((m) => problem.target_misconceptions.includes(m.code));
+    const sentHere = heatmap.classHints.filter(
+      (h) => h.problemId === problemId && (h.studentId === null || h.studentId === studentId),
+    );
     const input: ClassHintInput = {
+      audience: student ? "student" : "class",
       type: problem.type,
       statement: problem.statement,
       codeLines: (problem.type === "blocks" ? problem.solution_lines : problem.code_lines) ?? [],
       referenceExplanations: problem.reference_explanations ?? [],
-      lines: onHeatmap.lines,
-      attempted: onHeatmap.attempted,
-      misconceptions: (targeted.length > 0 ? targeted : heatmap.misconceptions).map((m) => ({
+      lines: own
+        ? own.lines.map((status) => ({
+            wrong: status === "wrong" ? 1 : 0,
+            missing: status === "missing" ? 1 : 0,
+            partial: status === "partial" ? 1 : 0,
+            correct: status === "correct" ? 1 : 0,
+          }))
+        : onHeatmap.lines,
+      attempted: student ? 1 : onHeatmap.attempted,
+      misconceptions: (targeted.length > 0 ? targeted : seen).map((m) => ({
         code: m.code,
         description: m.description,
         studentCount: m.students.length,
       })),
-      previousHints: heatmap.classHints
-        .filter((h) => h.problemId === problemId)
-        .reverse()
-        .map((h) => h.text),
+      previousHints: sentHere.reverse().map((h) => h.text),
     };
 
     const text = await generateClassHintDraft(input);

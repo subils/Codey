@@ -32,7 +32,7 @@ El plan completo, con las decisiones y las fases, está en
    Settings → API* copia la URL y la clave `service_role` (o la nueva clave
    secreta `sb_secret_…`). Ejecuta en orden las migraciones de
    `supabase/migrations/` (`0001_init.sql`, `0002_hardening.sql`,
-   `0003_class_hints.sql`) en el SQL Editor y después `supabase/seed.sql`.
+   `0003_class_hints.sql`, `0004_personal_hints.sql`) en el SQL Editor y después `supabase/seed.sql`.
 3. **Variables:** `cp .env.example .env.local` y rellena los valores (ver tabla).
    `.env.local` está en `.gitignore`: nunca se sube.
 4. **Arrancar:** `npm run dev` y abre <http://localhost:3000/api/health>. Debe
@@ -153,6 +153,7 @@ supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
   migrations/0002_hardening.sql  revoca permisos de anon/authenticated (aplicada)
   migrations/0003_class_hints.sql  pistas del profe a toda la clase (aplicada)
+  migrations/0004_personal_hints.sql  class_hints.student_id: pista del profe a un alumno (aplicada)
   seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
@@ -535,7 +536,7 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 | --- | --- |
 | `POST /api/teacher/login` | Valida el PIN en tiempo constante, añade un pequeño retardo si falla y pone la cookie del profe. |
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
-| `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con los problemas del tema actual, su progreso y las pistas que el profe mandó a la clase. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
+| `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con los problemas del tema actual, su progreso, las pistas que el profe mandó (a la clase o solo a él, `personal`) y las pistas de Codey para ese alumno (`hints`). **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
 | `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
 | `POST /api/sessions/[id]/recommendations` | (Profe) La IA lee la clase (mapa de calor + memoria de toda la clase) y propone qué reforzar, ejercicios del banco y temas siguientes, cada uno con su porqué. Cada llamada guarda una recomendación nueva. |
 | `PATCH /api/recommendations/[id]` | (Profe) La decisión del profe: `{ chosenTopicId }`, cualquier tema, no solo los propuestos. |
@@ -653,8 +654,8 @@ validan con los esquemas de `lib/contracts.ts` y devuelven su tipo exacto.
 | `POST /api/sessions/[id]/close` | Cierra la sesión. Idempotente: cerrar una sesión ya cerrada devuelve lo mismo (un doble clic no da error). |
 | `GET /api/sessions/[id]/heatmap` | `HeatmapData` de la sesión con `buildHeatmapData()` de `lib/heatmap.ts`, el mismo que usan las recomendaciones. Sin IA; lo consulta el panel cada 3 s. |
 | `POST /api/sessions/[id]/topic` `{ topicId }` | Cambia de tema **sin cerrar la sesión**, con las reglas puras de `lib/teacher/topic-switch.ts` (`npm run test:topic-switch`): mismo tema → nada; tema que ya tiene problemas en la sesión → solo `topic_id`, sin IA; tema nuevo → `selectProblems()` elige y los problemas van detrás de los que ya hay. La IA va antes de cualquier escritura: si falla, no cambia nada. 409 con la sesión cerrada. |
-| `POST /api/sessions/[id]/class-hints/draft` `{ problemId }` | La IA redacta **una** pista para toda la clase a partir de las líneas que más falla y de sus malentendidos (`lib/ai/class-hint.ts`). No se guarda ni se envía: es el punto de partida que el profe edita. Pasa la guarda anti-solución (líneas y fragmentos de lo que la clase falla; en explicar, que no copie la explicación de referencia) con un reintento; si vuelve a fallar, 502 y el profe la escribe. |
-| `POST /api/sessions/[id]/class-hints` `{ problemId, text, source }` | El profe envía la pista a todos los alumnos de la sesión (tabla `class_hints`). 400 si contiene una línea de la solución que no esté ya en el enunciado. Responde 201 con `ClassHint`. |
+| `POST /api/sessions/[id]/class-hints/draft` `{ problemId, studentId? }` | La IA redacta **una** pista para toda la clase a partir de las líneas que más falla y de sus malentendidos (con `studentId`, una pista personal con las líneas de ese alumno) (`lib/ai/class-hint.ts`). No se guarda ni se envía: es el punto de partida que el profe edita. Pasa la guarda anti-solución (líneas y fragmentos de lo que la clase falla; en explicar, que no copie la explicación de referencia) con un reintento; si vuelve a fallar, 502 y el profe la escribe. |
+| `POST /api/sessions/[id]/class-hints` `{ problemId, studentId?, text, source }` | El profe envía la pista a todos los alumnos de la sesión o, con `studentId`, solo a ese alumno (mensaje personal; tabla `class_hints`, migración `0004`). 400 si contiene una línea de la solución que no esté ya en el enunciado. Responde 201 con `ClassHint`. |
 
 Las consultas comunes (entrada de `selectProblems`, guardar los problemas,
 leer el `SessionSummary` y el estado de la sesión) están en

@@ -236,10 +236,15 @@ export type ClassStudent = StudentRef & {
   problems: StudentProblemProgress[];
 };
 
-/** A hint the teacher sent to the whole class on one problem. */
+/**
+ * A hint the teacher sent on one problem: to the whole class (`studentId`
+ * null) or to one student (a personal message, `studentId` set).
+ */
 export type ClassHint = {
   id: string;
   problemId: string;
+  /** null = the whole class; otherwise only that student sees it. */
+  studentId: string | null;
   text: string;
   source: ClassHintSource;
   createdAt: string;
@@ -259,7 +264,7 @@ export type HeatmapData = {
    * their state from `deriveStudentState`. Sorted by name.
    */
   students: ClassStudent[];
-  /** Hints sent to the class in this session, newest first. */
+  /** Hints the teacher sent in this session (class-wide and personal), newest first. */
   classHints: ClassHint[];
   /** Server time of the snapshot (ISO). */
   generatedAt: string;
@@ -277,18 +282,21 @@ export type ChangeTopicInput = z.infer<typeof ChangeTopicInput>;
 export type ChangeTopicData = SessionSummary;
 
 // POST /api/sessions/[id]/class-hints/draft --------------------------------------------
-// The AI drafts a class-wide hint from the lines the class fails most on this
-// problem and its misconceptions. NOT stored and NOT sent: the teacher edits
-// it and sends it with POST /class-hints. Passes the anti-solution guard.
-export const ClassHintDraftInput = z.object({ problemId: ProblemId });
+// The AI drafts a hint from the lines the class fails most on this problem and
+// its misconceptions; with `studentId`, a personal hint from that student's
+// own lines. NOT stored and NOT sent: the teacher edits it and sends it with
+// POST /class-hints. Passes the anti-solution guard.
+export const ClassHintDraftInput = z.object({ problemId: ProblemId, studentId: Uuid.optional() });
 export type ClassHintDraftInput = z.infer<typeof ClassHintDraftInput>;
 export type ClassHintDraftData = { problemId: string; text: string };
 
 // POST /api/sessions/[id]/class-hints --------------------------------------------------
-// Sends a hint to every student of the session. Rejected (400, clear message)
-// if it contains a line of the solution.
+// Sends a hint to every student of the session, or with `studentId` to that
+// student only. Rejected (400, clear message) if it contains a line of the
+// solution.
 export const SendClassHintInput = z.object({
   problemId: ProblemId,
+  studentId: Uuid.optional(),
   text: z
     .string()
     .trim()
@@ -378,8 +386,13 @@ type StudentProblemBase = {
   difficulty: number;
   position: number;
   progress: { solved: boolean; wrongStreak: number; hintsShown: number };
-  /** Hints the teacher sent to the whole class on this problem, oldest first. */
-  classHints: { text: string; createdAt: string }[];
+  /**
+   * Hints the teacher sent on this problem, oldest first: to the whole class,
+   * or to this student only (`personal: true`).
+   */
+  classHints: { text: string; createdAt: string; personal: boolean }[];
+  /** Codey's own hints for this student on this problem (after 3 blocks in a row), oldest first. */
+  hints: { text: string; createdAt: string }[];
 };
 
 export type StudentBlocksProblem = StudentProblemBase & {

@@ -47,6 +47,7 @@ const BANK_EXTRA: StudentProblem[] = [
     variables: ["n", "i"],
     progress: fresh,
     classHints: [],
+    hints: [],
   },
   {
     id: "loops-factorial",
@@ -58,6 +59,7 @@ const BANK_EXTRA: StudentProblem[] = [
     variables: ["n", "factorial", "i"],
     progress: fresh,
     classHints: [],
+    hints: [],
   },
 ];
 

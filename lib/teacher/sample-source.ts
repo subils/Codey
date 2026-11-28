@@ -89,6 +89,7 @@ export function createSampleSource(): TeacherDataSource {
       const hint = {
         id: `sample-class-hint-${heatmap.classHints.length + 1}`,
         problemId: input.problemId,
+        studentId: input.studentId ?? null,
         text: input.text,
         source: input.source,
         createdAt: new Date().toISOString(),

@@ -25,6 +25,7 @@ type SessionProblemRow = {
     code_lines: string[] | null;
   } | null;
 };
+type ClassHintRow = { problem_id: string; student_id: string | null; text: string; created_at: string };
 type HintRow = { problem_id: string; text: string; created_at: string };
 type ProgressRow = { problem_id: string; solved: boolean; wrong_streak: number; hints_shown: number };
 
@@ -35,7 +36,8 @@ type ProgressRow = { problem_id: string; solved: boolean; wrong_streak: number; 
  * the solution (blocks) or the code to explain (explain).
  * Only the problems of the session's current topic: when the teacher moves
  * the class to another topic, the worksheet follows. Each problem carries the
- * hints the teacher sent to the class on it (oldest first).
+ * hints the teacher sent on it (to the class, or to this student only) and
+ * Codey's own hints for this student, oldest first.
  */
 export async function GET() {
   try {
@@ -72,6 +74,7 @@ export async function GET() {
     const [
       { data: rows, error: problemsError },
       { data: progressRows, error: progressError },
+      { data: classHintRows, error: classHintsError },
       { data: hintRows, error: hintsError },
     ] = await Promise.all([
       db
@@ -88,21 +91,35 @@ export async function GET() {
         .returns<ProgressRow[]>(),
       db
         .from("class_hints")
+        .select("problem_id, student_id, text, created_at")
+        .eq("session_id", session.id)
+        .or(`student_id.is.null,student_id.eq.${student.id}`)
+        .order("created_at")
+        .returns<ClassHintRow[]>(),
+      db
+        .from("hints")
         .select("problem_id, text, created_at")
         .eq("session_id", session.id)
+        .eq("student_id", student.id)
         .order("created_at")
         .returns<HintRow[]>(),
     ]);
     if (problemsError) throw problemsError;
     if (progressError) throw progressError;
+    if (classHintsError) throw classHintsError;
     if (hintsError) throw hintsError;
 
-    const hintsByProblem = new Map<string, { text: string; createdAt: string }[]>();
-    for (const h of hintRows) {
-      const list = hintsByProblem.get(h.problem_id) ?? [];
-      list.push({ text: h.text, createdAt: h.created_at });
-      hintsByProblem.set(h.problem_id, list);
-    }
+    const group = <T,>(rows: { problem_id: string }[], pick: (row: never) => T) => {
+      const map = new Map<string, T[]>();
+      for (const row of rows) map.set(row.problem_id, [...(map.get(row.problem_id) ?? []), pick(row as never)]);
+      return map;
+    };
+    const teacherHints = group(classHintRows, (h: ClassHintRow) => ({
+      text: h.text,
+      createdAt: h.created_at,
+      personal: h.student_id !== null,
+    }));
+    const codeyHints = group(hintRows, (h: HintRow) => ({ text: h.text, createdAt: h.created_at }));
 
     const progressByProblem = new Map(progressRows.map((p) => [p.problem_id, p]));
 
@@ -120,7 +137,8 @@ export async function GET() {
           wrongStreak: progress?.wrong_streak ?? 0,
           hintsShown: progress?.hints_shown ?? 0,
         },
-        classHints: hintsByProblem.get(p.id) ?? [],
+        classHints: teacherHints.get(p.id) ?? [],
+        hints: codeyHints.get(p.id) ?? [],
       };
       return p.type === "blocks"
         ? [{ ...common, type: "blocks" as const, variables: deriveVariables(p.solution_lines ?? []) }]

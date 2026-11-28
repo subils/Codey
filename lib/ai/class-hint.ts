@@ -14,6 +14,8 @@ import type { ClassHintDraftOutput, ProblemType } from "@/lib/contracts";
 export const MAX_DRAFT_LENGTH = 280;
 
 export type ClassHintInput = {
+  /** Who reads it: the whole class, or one student (a personal hint). */
+  audience: "class" | "student";
   type: ProblemType;
   statement: string;
   /**
@@ -52,6 +54,8 @@ const RETRY_NOTES: Record<ClassHintRetry, string> = {
 const flat = (text: string) => text.replace(/[\r\n]+/g, " ");
 const pct = (n: number, of: number) => (of > 0 ? `${Math.round((n / of) * 100)}%` : "0%");
 
+const STUDENT_NOTE = `This hint goes to ONE student, not the whole class: the results below are that student's own lines (1 = this line is wrong or missing for them). Write to them as "you", warmly, about their own mistake.`;
+
 export function buildClassHintPrompt(input: ClassHintInput, retry: ClassHintRetry | null = null) {
   const lineLabel = input.type === "blocks" ? "Reference solution (secret)" : "Code the students explain";
   const parts = [
@@ -79,7 +83,8 @@ export function buildClassHintPrompt(input: ClassHintInput, retry: ClassHintRetr
     input.previousHints.length > 0 ? input.previousHints.map((h) => `- ${flat(h)}`).join("\n") : "(none)",
   );
   if (retry) parts.push("", RETRY_NOTES[retry]);
-  return { system: SYSTEM_PROMPT, user: parts.join("\n") };
+  const system = input.audience === "student" ? `${SYSTEM_PROMPT}\n\n${STUDENT_NOTE}` : SYSTEM_PROMPT;
+  return { system, user: parts.join("\n") };
 }
 
 export type ClassHintCheck = { ok: true; text: string } | { ok: false; reason: ClassHintRetry };
