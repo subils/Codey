@@ -141,9 +141,12 @@ por `_` se ignoran).
 
 Convenciones del banco:
 
-- Los datos de entrada van en el enunciado ("Dado n = 5…") y en las primeras
+- Todo lo que llega a la página va en inglés: títulos, enunciados, textos de
+  los `print`, nombres de variables y descripciones de los malentendidos.
+- Los datos de entrada van en el enunciado ("Given n = 5…") y en las primeras
   líneas de la solución (`n = 5`), con valores inventados entre 1 y 10. Sin
-  `input()`.
+  `input()`. Los nombres de variables los fija la solución (la paleta de
+  Blockly los trae ya creados).
 - Estilo: `total = total + i`, nunca `+=`. Solo variables, `if`/`else` y
   bucles `for`/`while`; de 3 a 6 líneas por problema.
 - Cada problema sale de un ejercicio real y lo cita en el campo opcional
