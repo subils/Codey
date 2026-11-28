@@ -1,6 +1,7 @@
 /* Teacher view (owner: Alex). Spec: docs/PLAN.md (phases 3 and 4) and lib/contracts.ts. */
 
 import type {
+  ClassHint,
   ClassStudent,
   HeatmapData,
   HeatmapLine,
@@ -231,4 +232,81 @@ export function topicVerdict(
   if (!current || !recommended) return null;
   if (recommended.position === current.position) return "stay";
   return recommended.position > current.position ? "advance" : "review";
+}
+
+// ---------------------------------------------------------------------------
+// Hints the teacher sent
+// ---------------------------------------------------------------------------
+
+/**
+ * Hints of the session filtered by problem and/or audience, newest first (as
+ * the API sends them). `studentId: null` keeps only class-wide hints; a
+ * student id keeps that student's personal hints.
+ */
+export function hintsFor(
+  hints: readonly ClassHint[],
+  filter: { problemId?: string; studentId?: string | null } = {},
+): ClassHint[] {
+  return hints.filter(
+    (h) =>
+      (filter.problemId === undefined || h.problemId === filter.problemId) &&
+      (filter.studentId === undefined || h.studentId === filter.studentId),
+  );
+}
+
+export function hintCounts(hints: readonly ClassHint[]): { classWide: number; personal: number } {
+  const personal = hints.filter((h) => h.studentId !== null).length;
+  return { classWide: hints.length - personal, personal };
+}
+
+// ---------------------------------------------------------------------------
+// Readable names for what the AI returns
+// ---------------------------------------------------------------------------
+
+/** "if_body_indentation" → "If body indentation"; "range" → "Range". */
+export function humanizeCode(code: string): string {
+  const words = code.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+const TOPIC_PREFIX = /^(variables|conditionals|loops)-/;
+const PROBLEM_ID = /`?\b(?:variables|conditionals|loops)-[a-z0-9]+(?:-[a-z0-9]+)*\b`?/g;
+
+type Titled = Pick<SessionProblem, "id" | "title">;
+
+/**
+ * A problem title for an id. Uses the session's title when the problem is in
+ * it; otherwise turns the bank id into words ("variables-explain-distance" →
+ * "Distance"), never the raw id.
+ */
+export function problemTitleFor(problemId: string, problems: readonly Titled[]): string {
+  const known = problems.find((p) => p.id === problemId);
+  if (known) return known.title;
+  return humanizeCode(problemId.replace(TOPIC_PREFIX, "").replace(/^explain-/, "")) || "A problem from the bank";
+}
+
+/** Bank ids of explain problems carry "explain" (the type is only known for session problems). */
+export function looksLikeExplain(problemId: string): boolean {
+  return /(^|-)explain(-|$)/.test(problemId);
+}
+
+/**
+ * Replaces the identifiers the AI may leak into its prose (misconception
+ * codes such as range_end_inclusive, problem ids such as loops-sum-to-n)
+ * with words the teacher reads. Only known codes and the bank's id pattern
+ * are replaced, so Python in the text (total = 0) stays as it is.
+ */
+export function readableText(
+  text: string,
+  names: { codes: ReadonlyMap<string, string>; problems: readonly Titled[] },
+): string {
+  let out = text;
+  for (const [code, label] of names.codes) {
+    out = out.split(`\`${code}\``).join(label).replace(new RegExp(`\\b${escapeRegExp(code)}\\b`, "g"), label);
+  }
+  return out.replace(PROBLEM_ID, (id) => `“${problemTitleFor(id.replace(/`/g, ""), names.problems)}”`);
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

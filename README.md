@@ -305,29 +305,44 @@ sin la cookie del profe, vuelve al login. La composición sigue la referencia
 derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
 
 - **Students** (`/teacher/students`): todos los alumnos con su personaje de
-  estado (*stuck* arriba y *not started* al final). Al abrir un alumno se ve su
-  mapa de calor en cada problema. Sin sesión activa, una **sala de espera**
-  con los alumnos que ya han entrado (se actualiza cada 3 s) y el botón para
-  elegir tema.
+  estado (*stuck* arriba y *not started* al final) y un botón **Hint** en cada
+  fila (en tinta si el alumno está atascado) que abre su página con la pista
+  personal preparada en el problema que más le cuesta (`#hint-<problemId>`).
+  Al abrir un alumno se ve su mapa de calor en cada problema. Sin sesión
+  activa, una **sala de espera** con los alumnos que ya han entrado (se
+  actualiza cada 3 s) y el botón para elegir tema.
+- **Alumno** (`/teacher/students/[id]`): si está atascado, un aviso "Carla is
+  stuck on …" con **Send Carla a hint**; si no, el mismo botón en la
+  cabecera. Cada problema que ha intentado tiene al pie **Hint for Carla**
+  (pista personal) y lo que ya le llegó en ese problema; abajo, todas las
+  pistas personales que se le enviaron.
 - **Problema** (`/teacher/problems/[id]`): el mapa de calor medio de la clase
-  (al pulsar una línea roja salen los alumnos que la fallan), quién lo ha hecho
-  y el panel de **pista a toda la clase** (borrador de la IA o escrita por el
-  profe; nada se envía sin pulsar "Send to all students").
+  (al pulsar una línea roja salen los alumnos que la fallan, con apertura
+  animada), quién lo ha hecho (cada fila con su botón **Hint** para una pista
+  personal) y el panel **Hint to the whole class** (`#class-hint`, también
+  con el botón "Hint to the class" de la cabecera), con el historial de
+  pistas del problema etiquetadas "Whole class" o "To <alumno>".
+- **Pistas** (`components/teacher/hint-composer.tsx`): a la clase o a un
+  alumno, siempre igual: **Draft with AI** (la IA redacta; con `studentId`,
+  desde las líneas de ese alumno) o **Write my own**, se edita y solo sale al
+  pulsar "Send to all N students" o "Send to <nombre>". `actions.draftClassHint(problemId, studentId?)`
+  y `actions.sendClassHint({ …, studentId? })` del provider pasan el
+  `studentId` a la API (y la fuente de ejemplo lo imita).
 - **Topics** (`/teacher/topics`): las 3 tarjetas, con el tema de ahora y el de
   antes. En cada tema, sus problemas en la sesión y **SELECT TOPIC**, que cambia
   de tema sin cerrar la sesión (o la crea si no hay).
-- **Overall performance** (`/teacher/overview`): todos los problemas con su
-  tema y la recomendación de la IA (stay, advance o review), que el profe aplica
-  o ignora.
+- **Overall performance** (`/teacher/overview`): cifras de la sesión (con las
+  pistas enviadas, de clase y personales), la recomendación de la IA (stay,
+  advance o review), que el profe aplica o ignora, y todos los problemas con
+  su tema; al final, **Hints you sent** con todo el historial.
 
 Mapa de calor: del 14 % del color al color pleno según la parte de la clase,
 así que una línea que acierta todo el mundo es verde vivo (texto en tinta,
-contraste ≥ 4,5:1).
-
-Movimiento: una curva y tres duraciones, alturas que se abren sin saltos,
-campos que crecen con el texto y panel de sesión que entra y sale
-deslizándose; todo se apaga con `prefers-reduced-motion` (detalle en
-`DESIGN.md`, "Movimiento (dashboard del profe)").
+contraste ≥ 4,5:1). Movimiento: una curva y tres duraciones, alturas que se
+abren sin saltos, campos que crecen con el texto y panel de sesión que entra
+y sale deslizándose; todo se apaga con `prefers-reduced-motion` (detalle en
+`DESIGN.md`, secciones "Pistas del profe" y "Movimiento (dashboard del
+profe)").
 
 Datos: `lib/teacher/teacher-data-provider.tsx` pide `GET /api/sessions/[id]/heatmap`
 cada 3 s una sola vez para todas las pantallas (sin caché, se pausa con la
@@ -339,7 +354,7 @@ también en desarrollo. Para maquetar sin base de datos ni IA, pon
 clase de tests `SMOKE1` va siempre la última de la lista, para que el panel
 nunca se abra en ella durante una demo. La clase elegida en el desplegable se
 recuerda en ese navegador (`localStorage`), también al recargar. `lib/teacher/aggregate.ts` tiene las lecturas
-puras del mapa de calor (medias, escala de color, vista de alumno, tema anterior, veredicto) y
+puras del mapa de calor (medias, escala de color, vista de alumno, tema anterior, veredicto, pistas por problema y alumno, nombres legibles para lo que devuelve la IA) y
 sus tests: `npm test`.
 
 ## Pantalla del alumno (`/student`)

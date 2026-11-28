@@ -32,7 +32,8 @@ export type TeacherDataSource = {
   createSession(classId: string, topicId: TopicId): Promise<CreateSessionData>;
   changeTopic(sessionId: string, topicId: TopicId): Promise<ChangeTopicData>;
   closeSession(sessionId: string): Promise<CloseSessionData>;
-  draftClassHint(sessionId: string, problemId: string): Promise<ClassHintDraftData>;
+  /** AI draft for the whole class, or with `studentId` a personal draft from that student's own lines. */
+  draftClassHint(sessionId: string, problemId: string, studentId?: string): Promise<ClassHintDraftData>;
   sendClassHint(sessionId: string, input: SendClassHintInput): Promise<SendClassHintData>;
   createRecommendation(sessionId: string): Promise<CreateRecommendationData>;
   chooseTopic(recommendationId: string, chosenTopicId: TopicId): Promise<ChooseTopicData>;
@@ -46,8 +47,11 @@ export const apiSource: TeacherDataSource = {
   createSession: (classId, topicId) => apiRequest(API.sessions, { method: "POST", body: { classId, topicId } }),
   changeTopic: (sessionId, topicId) => apiRequest(API.sessionTopic(sessionId), { method: "POST", body: { topicId } }),
   closeSession: (sessionId) => apiRequest(API.closeSession(sessionId), { method: "POST" }),
-  draftClassHint: (sessionId, problemId) =>
-    apiRequest(API.classHintDraft(sessionId), { method: "POST", body: { problemId } }),
+  draftClassHint: (sessionId, problemId, studentId) =>
+    apiRequest(API.classHintDraft(sessionId), {
+      method: "POST",
+      body: studentId ? { problemId, studentId } : { problemId },
+    }),
   sendClassHint: (sessionId, input) => apiRequest(API.classHints(sessionId), { method: "POST", body: input }),
   createRecommendation: (sessionId) => apiRequest(API.recommendations(sessionId), { method: "POST" }),
   chooseTopic: (recommendationId, chosenTopicId) =>

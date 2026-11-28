@@ -769,6 +769,34 @@ Pocas animaciones, todas con propósito y todas desactivadas con
 - **rise:** pista, resuelto y comentarios suben 8px desde un desenfoque de
   2px en 0,45s.
 
+### Pistas del profe (dashboard)
+
+Mandar una pista a un alumno o a toda la clase tiene que ser evidente. Un
+solo componente, `HintComposer` (`components/teacher/hint-composer.tsx`), con
+dos botones de inicio: **"Draft with AI"** (la IA redacta desde las líneas que
+falla la clase o, si es personal, ese alumno) y **"Write my own"**. Al elegir
+uno se abre en altura el editor: etiqueta, "Discard", el campo que crece con
+el texto, una línea fija para errores, progreso y contador, y el botón
+primario **"Send to all N students"** o **"Send to Carla"**. Mientras la IA
+redacta, tres barras con brillo (`t-shimmer`) ocupan el campo y el texto
+aparece con un fundido de color; nada sale sin pulsar enviar. Tras enviar, el
+editor se cierra y queda la línea "Sent to … at 16:52" con un check verde.
+
+- **A un alumno:** botón "Hint" (píldora de 32px con bombilla) en cada fila
+  de Students (relleno de tinta si el alumno está atascado) y de "Students
+  who tried it" en un problema, que abre el editor debajo de la fila; en la
+  página del alumno, un aviso "Carla is stuck on …" con el botón primario
+  "Send Carla a hint", "Send Carla a hint" en la cabecera si no está
+  atascado, y "Hint for Carla" al pie de cada problema.
+- **A la clase:** tarjeta "Hint to the whole class" con un disco de tinta y
+  el icono de tres cabezas, botón "Hint to the class" en la cabecera del
+  problema y "Send a hint" al pie de cada tarjeta de problema.
+- **Historial** (`HintHistory`): filas en `surface-sunk` al 60 %, radio 14px.
+  Delante, el disco de tinta con tres cabezas ("Whole class") o el personaje
+  del alumno ("To Carla B."); luego problema, hora y "AI draft, sent by you"
+  o "Your words", y el texto. Una pista nueva sube con `t-reveal`; las que ya
+  estaban no se mueven.
+
 ### Movimiento (dashboard del profe)
 
 Una curva para todo, `--ease-calm` (`cubic-bezier(0.22, 1, 0.36, 1)`, en
