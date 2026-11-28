@@ -10,7 +10,9 @@
     "bank:check": "tsx scripts/check-bank.ts",
     "seed:build": "tsx scripts/build-seed.ts",
     "test:blockly": "tsx scripts/test-blockly.ts",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts",
+    "db:sql": "tsx scripts/db-sql.ts",
+    "db:seed": "tsx scripts/db-sql.ts supabase/seed.sql"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

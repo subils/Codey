@@ -48,7 +48,8 @@ El plan completo, con las decisiones y las fases, está en
 | `OPENAI_API_KEY` | IA del producto. **Secreta, solo producto** | `lib/openai.ts` |
 | `OPENAI_MODEL` | Modelo de chat para Structured Outputs. Usamos `gpt-5.5` (≈2 s por diagnóstico con `reasoning_effort: "low"`) | `lib/openai.ts` |
 | `TEACHER_PIN` | PIN de acceso del profesor | `POST /api/teacher/login` |
-| `SESSION_SECRET` | Firma las cookies de sesión (HMAC). **Secreta**, aleatoria | `lib/session.ts` |
+| `SESSION_SECRET` | Firma las cookies de sesión (HMAC). **Secreta**, aleatoria, 32+ caracteres | `lib/session.ts` |
+| `SUPABASE_DB_URL` | Opcional, solo local: conexión Postgres para `npm run db:seed` / `db:sql`. **Secreta** | `scripts/db-sql.ts` |
 
 Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 
@@ -114,6 +115,7 @@ lib/
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
 scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
+scripts/db-sql.ts       npm run db:seed / db:sql → ejecuta SQL con psql (SUPABASE_DB_URL)
 scripts/smoke.ts        npm run smoke → test de humo del lado del alumno contra la API (clase SMOKE1)
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
@@ -462,12 +464,18 @@ ya hace `registerCodeyBlocks()`.
 
 ### Ejecutar SQL sin el SQL Editor
 
-Con `psql` y la contraseña de la base de datos (pídela por un canal privado,
-nunca por git ni por un xat con agentes), a través del pooler de sesión:
+Con `psql` instalado (`brew install libpq`) y `SUPABASE_DB_URL` en
+`.env.local`. Es la cadena de conexión del *session pooler* (host
+`aws-1-eu-west-1.pooler.supabase.com`, usuario `postgres.ojaaxzjrulebjfudkamd`).
+La contraseña es secreta: pídela por un canal privado.
 
-```
-PGPASSWORD='…' psql "host=aws-1-eu-west-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ojaaxzjrulebjfudkamd sslmode=require" -f supabase/seed.sql
-```
+- `npm run db:seed` recarga `supabase/seed.sql`: deja `DEMO01` y `SMOKE1`
+  como recién creadas y vacía la caché de evaluaciones. Úsalo justo antes de
+  una demo.
+- `npm run db:sql -- <archivo.sql>` ejecuta cualquier archivo, por ejemplo una
+  migración nueva.
+
+El script nunca muestra la cadena de conexión.
 
 ## Seed y clase demo
 
