@@ -87,6 +87,9 @@ app/
   api/evaluations       POST /api/evaluations (alumno, IA)
   api/explanations      POST /api/explanations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
+  api/topics            GET /api/topics (profe)
+  api/classes           GET y POST /api/classes (profe)
+  api/sessions          POST /api/sessions (profe, IA), [id]/close y [id]/heatmap
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
 lib/
@@ -108,6 +111,8 @@ lib/
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
   practice.ts           lógica común de evaluations/explanations (contexto, catálogo, memoria)
   heatmap.ts            buildHeatmapData(): HeatmapData de una sesión (sin IA)
+  teacher/sessions.ts   consultas comunes de las sesiones del profe (entrada de selectProblems, SessionSummary)
+  teacher/topic-switch.ts  reglas puras del cambio de tema sin cerrar la sesión
   blockly/              motor de Blockly: bloques, generador, paleta, estados
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
@@ -115,11 +120,13 @@ lib/
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
 scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
+scripts/test-topic-switch.ts  npm run test:topic-switch → prueba lib/teacher/topic-switch.ts
 scripts/db-sql.ts       npm run db:seed / db:sql → ejecuta SQL con psql (SUPABASE_DB_URL)
 scripts/smoke.ts        npm run smoke → test de humo del lado del alumno contra la API (clase SMOKE1)
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
   migrations/0002_hardening.sql  revoca permisos de anon/authenticated (aplicada)
+  migrations/0003_class_hints.sql  pistas del profe a toda la clase (pendiente de revisión, sin aplicar)
   seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
@@ -451,6 +458,39 @@ Probadas contra `DEMO01`:
 - PIN incorrecto, 401;
 - ninguna respuesta de alumno contiene la solución, el razonamiento de la IA
   ni los malentendidos.
+
+## Teacher view · API
+
+Rutas del profe (dueño: David; las pantallas son de Alex, en su propia
+sección). Todas empiezan con `requireTeacher()` (401 sin cookie de profe),
+validan con los esquemas de `lib/contracts.ts` y devuelven su tipo exacto.
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /api/topics` | Los 3 temas ordenados por `position` (`TopicsData`). |
+| `GET /api/classes` | Cada clase con su número de alumnos y su sesión activa, si la hay (`ClassesData`), para elegir clase o volver a una sesión en marcha como la de DEMO01. Tres consultas en paralelo, sin una por clase. |
+| `POST /api/classes` `{ name }` | Crea la clase con un código de 6 caracteres sin `0/O` ni `1/I` (se lee en voz alta y desde el proyector). Si el código ya existe, reintenta con otro (hasta 5 veces). Responde 201 con `CreateClassData`. |
+
+| `POST /api/sessions` `{ classId, topicId }` | Abre la sesión: `selectProblems()` elige 3–5 problemas del banco del tema con la memoria de la clase. 409 si la clase ya tiene una sesión activa (se comprueba antes de llamar a la IA). La IA va antes de cualquier escritura; si falla al guardar los problemas, se borra la sesión. Responde 201 con `SessionSummary`. |
+| `POST /api/sessions/[id]/close` | Cierra la sesión. Idempotente: cerrar una sesión ya cerrada devuelve lo mismo (un doble clic no da error). |
+| `GET /api/sessions/[id]/heatmap` | `HeatmapData` de la sesión con `buildHeatmapData()` de `lib/heatmap.ts`, el mismo que usan las recomendaciones. Sin IA; lo consulta el panel cada 3 s. |
+
+Las consultas comunes (entrada de `selectProblems`, guardar los problemas,
+leer el `SessionSummary`) están en `lib/teacher/sessions.ts`, para que el
+cambio de tema las reutilice.
+
+**Preparado, a la espera de los contratos de la fase 0:**
+
+- `lib/teacher/topic-switch.ts`: reglas puras del cambio de tema sin cerrar la
+  sesión (solo una sesión activa, otro tema, los problemas nuevos van detrás
+  de los que ya hay y sin repetir). `npm run test:topic-switch`. Falta la ruta
+  `POST /api/sessions/[id]/topic`, que necesita su entrada en `lib/contracts.ts`.
+- `supabase/migrations/0003_class_hints.sql`: tabla de pistas a toda la clase,
+  limitada a problemas de la sesión y con `source` (`teacher` o `ai_draft`).
+  **Sin aplicar** hasta que la revise subils.
+
+Pendiente de los contratos: el borrador de pista con IA, el envío de la pista
+y `classHints` en la ruta del alumno (con el OK de subils).
 
 ## Motor de Blockly
 
