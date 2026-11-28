@@ -98,6 +98,8 @@ lib/
   ai/select-problems.ts selectProblems(): the AI picks 3-5 bank problems with a reason (one retry, no fixed fallback)
   ai/recommendation.ts  recommendation without I/O: schema (real codes, ids, topics), prompt (counts only, no names), validation
   ai/recommend.ts      recommend(): reading of the class and options with reasons for the teacher (one retry)
+  ai/explanation-evaluation.ts  explain-code evaluation without I/O: schema, prompt, validation, reference guard, student view
+  ai/evaluate-explanations.ts   evaluateExplanations(): rates each explained line with feedback (one retry)
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
