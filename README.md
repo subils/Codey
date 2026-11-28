@@ -106,6 +106,7 @@ lib/
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
   practice.ts           lógica común de evaluations/explanations (contexto, catálogo, memoria)
+  heatmap.ts            buildHeatmapData(): HeatmapData de una sesión (sin IA)
   blockly/              motor de Blockly: bloques, generador, paleta, estados
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
@@ -271,6 +272,8 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
 | `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con sus problemas y su progreso. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
 | `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
+| `POST /api/sessions/[id]/recommendations` | (Profe) La IA lee la clase (mapa de calor + memoria de toda la clase) y propone qué reforzar, ejercicios del banco y temas siguientes, cada uno con su porqué. Cada llamada guarda una recomendación nueva. |
+| `PATCH /api/recommendations/[id]` | (Profe) La decisión del profe: `{ chosenTopicId }`, cualquier tema, no solo los propuestos. |
 | `POST /api/explanations` | Puntúa la explicación de cada línea (correct / partial / wrong) con feedback que guía sin dar la explicación correcta; detalle debajo. |
 
 **`POST /api/evaluations`** (`maxDuration = 60`) une la lógica de IA de Palou
@@ -335,6 +338,22 @@ Probada contra `DEMO01` con la IA real:
 
 La lógica común de las dos rutas (alumno → sesión activa → problema de la
 sesión, catálogo y memoria) está en `lib/practice.ts`.
+
+**Mapa de calor compartido** (`lib/heatmap.ts`): `buildHeatmapData(sessionId)`
+devuelve el `HeatmapData` del contrato, solo con consultas en paralelo y sin
+IA. Incluye:
+
+- por línea, los alumnos que aciertan, fallan, a medias o a los que les falta,
+  y quiénes fallan;
+- los malentendidos diagnosticados en la sesión que siguen sin resolver, con
+  `seenBefore` si el alumno ya los traía;
+- los alumnos encallados (racha ≥ 2 o ≥ 2 pistas) y los adelantados (≥ 60 %
+  de los problemas resueltos).
+
+Lo usan las recomendaciones. La ruta `GET /api/sessions/[id]/heatmap` (de
+Alex) puede llamarlo directamente. Con `DEMO01` refleja los patrones del seed:
+la línea del `range` fallada por 12 de 25, 3 alumnos encallados y 5
+adelantados.
 
 Probadas contra `DEMO01`:
 
