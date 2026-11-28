@@ -5,8 +5,8 @@ import type { ProblemPickOutput, ProblemType, SessionStatus, SessionSummary, Top
 import { getSupabase } from "@/lib/supabase/server";
 
 /*
- * Shared by the teacher session routes (POST /api/sessions, and the topic
- * switch once its contract lands): load what the AI needs to pick problems,
+ * Shared by the teacher session routes (POST /api/sessions, the topic
+ * switch and the class hints): load what the AI needs to pick problems,
  * store its picks and read a session back as the contract's SessionSummary.
  * Queries only; the AI call itself is selectProblems() (lib/ai).
  */
@@ -28,8 +28,7 @@ type SummaryRow = {
   topics: Topic | null;
   session_problems: {
     position: number;
-    reason: string;
-    problems: { id: string; type: ProblemType; title: string } | null;
+    problems: { id: string; type: ProblemType; title: string; topic_id: TopicId } | null;
   }[];
 };
 
@@ -156,7 +155,7 @@ export async function loadSessionSummary(sessionId: string): Promise<SessionSumm
   const { data, error } = await getSupabase()
     .from("sessions")
     .select(
-      "id, status, created_at, classes(id, name, join_code), topics(id, name, position), session_problems(position, reason, problems(id, type, title))",
+      "id, status, created_at, classes(id, name, join_code), topics(id, name, position), session_problems(position, problems(id, type, title, topic_id))",
     )
     .eq("id", sessionId)
     .maybeSingle<SummaryRow>();
@@ -171,8 +170,46 @@ export async function loadSessionSummary(sessionId: string): Promise<SessionSumm
     class: { id: data.classes.id, name: data.classes.name, joinCode: data.classes.join_code },
     problems: [...data.session_problems]
       .sort((a, b) => a.position - b.position)
-      .flatMap(({ position, reason, problems: p }) =>
-        p ? [{ id: p.id, type: p.type, title: p.title, position, reason }] : [],
+      .flatMap(({ position, problems: p }) =>
+        p ? [{ id: p.id, type: p.type, title: p.title, position, topicId: p.topic_id }] : [],
       ),
+  };
+}
+
+export type SessionState = {
+  id: string;
+  status: SessionStatus;
+  classId: string;
+  topicId: TopicId;
+  /** Problems already in the session, any topic. Positions start at 1. */
+  problems: { problemId: string; topicId: TopicId; position: number }[];
+};
+
+/**
+ * A session with the problems it already has (topic switch, class hints).
+ * Null if it does not exist.
+ */
+export async function loadSessionState(sessionId: string): Promise<SessionState | null> {
+  const { data, error } = await getSupabase()
+    .from("sessions")
+    .select("id, status, class_id, topic_id, session_problems(problem_id, position, problems(topic_id))")
+    .eq("id", sessionId)
+    .maybeSingle<{
+      id: string;
+      status: SessionStatus;
+      class_id: string;
+      topic_id: TopicId;
+      session_problems: { problem_id: string; position: number; problems: { topic_id: TopicId } | null }[];
+    }>();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    id: data.id,
+    status: data.status,
+    classId: data.class_id,
+    topicId: data.topic_id,
+    problems: data.session_problems.flatMap((p) =>
+      p.problems ? [{ problemId: p.problem_id, topicId: p.problems.topic_id, position: p.position }] : [],
+    ),
   };
 }

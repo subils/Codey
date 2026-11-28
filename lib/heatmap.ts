@@ -4,6 +4,7 @@ import {
   HINT_STREAK_THRESHOLD,
   deriveStudentState,
   type AheadStudent,
+  type ClassHint,
   type ClassStudent,
   type HeatmapData,
   type HeatmapProblem,
@@ -221,6 +222,22 @@ export async function buildHeatmapData(sessionId: string): Promise<HeatmapData |
 
   const activeStudents = new Set([...lineRows.map((r) => r.student_id), ...progress.map((r) => r.student_id)]).size;
 
+  // Hints the teacher sent to the class (migration 0003), newest first.
+  const { data: hintRows, error: hintsError } = await db
+    .from("class_hints")
+    .select("id, problem_id, text, source, created_at")
+    .eq("session_id", sessionId)
+    .order("created_at", { ascending: false })
+    .returns<{ id: string; problem_id: string; text: string; source: ClassHint["source"]; created_at: string }[]>();
+  if (hintsError) throw hintsError;
+  const classHints: ClassHint[] = hintRows.map((h) => ({
+    id: h.id,
+    problemId: h.problem_id,
+    text: h.text,
+    source: h.source,
+    createdAt: h.created_at,
+  }));
+
   return {
     session: {
       id: session.id,
@@ -236,8 +253,7 @@ export async function buildHeatmapData(sessionId: string): Promise<HeatmapData |
     stuck,
     ahead,
     students: classStudents,
-    // Class-wide hints need their table (pending migration, David's column).
-    classHints: [],
+    classHints,
     generatedAt: new Date().toISOString(),
   };
 }

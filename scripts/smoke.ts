@@ -1,7 +1,8 @@
 /**
- * Smoke test of the student side: `npm run smoke`.
+ * Smoke test of the API: `npm run smoke`.
  *
  *   SMOKE_BASE_URL=https://codey-alpha.vercel.app npm run smoke
+ *   SMOKE_TEACHER_PIN=… npm run smoke     # also the teacher side
  *
  * Talks ONLY to the public HTTP API (fetch + a tiny cookie jar): never to
  * Supabase, never reads .env.local. Always joins the test class SMOKE1 (seeded
@@ -12,7 +13,13 @@
  * workspace and turned into `lines` with generateProgram(), so the test also
  * exercises the real generator. Two AI calls per run: one blocks evaluation
  * (made unique per run so it never comes from the cache) and one set of
- * explanations. Exit code 1 if any check fails.
+ * explanations.
+ *
+ * Teacher side (only with SMOKE_TEACHER_PIN): login, topics, classes, the
+ * SMOKE1 heatmap, a class hint (rejected if it leaks a solution line, an AI
+ * draft, then sent and seen by the student) and the topic switch there and
+ * back (AI only the first time SMOKE1 visits Conditionals). Exit code 1 if
+ * any check fails.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,12 +32,19 @@ import {
   API,
   deriveVariables,
   type EvaluationData,
+  type ChangeTopicData,
+  type ClassesData,
+  type ClassHintDraftData,
   type ExplanationData,
+  type HeatmapData,
   type JoinData,
+  type SendClassHintData,
   type StudentSessionData,
+  type TopicsData,
 } from "../lib/contracts";
 
 const BASE_URL = (process.env.SMOKE_BASE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+const TEACHER_PIN = process.env.SMOKE_TEACHER_PIN ?? "";
 const JOIN_CODE = "SMOKE1";
 const UNKNOWN_CODE = "ZZ9QX0";
 const TIMEOUT_MS = 70_000;
@@ -441,6 +455,10 @@ async function main() {
     }
   });
 
+
+  if (TEACHER_PIN) await teacherChecks();
+  else console.log("\n(teacher side skipped: set SMOKE_TEACHER_PIN to run it)");
+
   finish(started);
 }
 
@@ -461,3 +479,80 @@ main().catch((error) => {
   console.error("✗ smoke test crashed:", error);
   process.exitCode = 1;
 });
+
+// ------------------------------------------------------------------ teacher
+
+async function teacherChecks() {
+  console.log("\nTeacher side");
+  const login = await check("POST /api/teacher/login → teacher cookie", async () => {
+    expectOk(await call("POST", API.teacherLogin, { pin: TEACHER_PIN }));
+    expect(jar.has("codey_teacher"), "no codey_teacher cookie");
+    return true;
+  });
+  if (!login) return;
+
+  await check("GET /api/topics → variables, conditionals, loops", async () => {
+    const topics = expectOk(await call<TopicsData>("GET", API.topics));
+    expect(topics.map((t) => t.id).join() === "variables,conditionals,loops", `got ${topics.map((t) => t.id)}`);
+  });
+
+  const sessionId = await check(`GET /api/classes → ${JOIN_CODE} with an active session`, async () => {
+    const classes = expectOk(await call<ClassesData>("GET", API.classes));
+    const smoke = classes.find((c) => c.joinCode === JOIN_CODE);
+    expect(smoke?.activeSession, `${JOIN_CODE} has no active session`);
+    return smoke.activeSession.id;
+  });
+  if (!sessionId) return;
+
+  // Start from Loops (a previous run may have stopped on another topic).
+  await call("POST", API.sessionTopic(sessionId), { topicId: "loops" });
+
+  await check("GET heatmap → this run's student is active, every student listed", async () => {
+    const heatmap = expectOk(await call<HeatmapData>("GET", API.heatmap(sessionId)));
+    expect(heatmap.session.topic.id === "loops", `topic ${heatmap.session.topic.id}`);
+    expect(heatmap.students.some((s) => s.name === studentName), "this run's student is missing from students");
+    note(`${heatmap.activeStudents} active, ${heatmap.classHints.length} class hints so far`);
+  });
+
+  await check("POST class-hints with a solution line → 400", async () => {
+    const leaking = sumProblem.solutionLines.find((l) => secretLines.includes(l.trim())) ?? sumProblem.solutionLines[2];
+    expectFail(
+      await call("POST", API.classHints(sessionId), { problemId: SUM, text: `Try this: ${leaking.trim()}`, source: "teacher" }),
+      400,
+    );
+  });
+
+  await check("POST class-hints/draft → AI draft without the solution", async () => {
+    const r = await call<ClassHintDraftData>("POST", API.classHintDraft(sessionId), { problemId: SUM });
+    const data = expectOk(r);
+    expect(data.problemId === SUM && data.text.trim().length > 0, "empty draft");
+    expectNoLeak(r, []);
+    note(JSON.stringify(data.text));
+  });
+
+  const hintText = `(smoke ${runStamp}) Which numbers does your loop visit when n = 5?`;
+  await check("POST class-hints → 201, the student sees it", async () => {
+    const r = await call<SendClassHintData>("POST", API.classHints(sessionId), { problemId: SUM, text: hintText, source: "teacher" });
+    expect(r.status === 201 && r.body?.success, `expected 201, got ${short(r)}`);
+    const session = expectOk(await call<StudentSessionData>("GET", API.studentSession)).session;
+    const sum = session?.problems.find((p) => p.id === SUM);
+    expect(sum?.classHints.at(-1)?.text === hintText, "the student does not see the class hint");
+  });
+
+  await check("POST topic conditionals → the class moves, the student follows", async () => {
+    const summary = expectOk(await call<ChangeTopicData>("POST", API.sessionTopic(sessionId), { topicId: "conditionals" }));
+    expect(summary.topic.id === "conditionals", `topic ${summary.topic.id}`);
+    const session = expectOk(await call<StudentSessionData>("GET", API.studentSession)).session;
+    expect(session?.topic.id === "conditionals", "student still on the old topic");
+    expect(session.problems.length >= 1 && session.problems.every((p) => p.id.startsWith("conditionals-")), "student problems are not Conditionals");
+    note(`${session.problems.length} Conditionals problems`);
+  });
+
+  await check("POST topic loops → back, no AI (problems already in the session)", async () => {
+    const r = await call<ChangeTopicData>("POST", API.sessionTopic(sessionId), { topicId: "loops" });
+    expect(expectOk(r).topic.id === "loops", "not back on Loops");
+    if (r.ms > FAST_MS) warn(`slow for a switch without AI: ${fmt(r.ms)}`);
+    const session = expectOk(await call<StudentSessionData>("GET", API.studentSession)).session;
+    expect(session?.problems.map((p) => p.id).join() === [SUM, FACTORIAL, EXPLAIN].join(), "Loops problems changed");
+  });
+}

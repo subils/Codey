@@ -30,5 +30,9 @@ jobs:
         run: npm run bank:check
       - name: Blockly engine (bank solutions regenerate exactly)
         run: npm run test:blockly
+      - name: Teacher heatmap readings
+        run: npm test
+      - name: Topic switch rules
+        run: npm run test:topic-switch
       - name: Build
         run: npm run build

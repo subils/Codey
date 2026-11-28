@@ -707,6 +707,15 @@ Tarjeta de tinta (`hint-card`) con texto blanco: "Hint" con el icono de
 bombilla y el texto de la pista al 90 % de opacidad. Llega con la animación
 `rise`. Es la única superficie oscura dentro de una hoja.
 
+### Nota del profe
+
+La pista que el profe manda a toda la clase va debajo del enunciado, no en
+el panel: una nota `pastel-lavender` (borde lleno y fondo al 35 %, radio
+14px) con "FROM YOUR TEACHER" en versalitas de 12,5px en tinta suave y el
+texto a 16px en tinta. Solo se ve la última; si hay más, la etiqueta dice
+cuántas. Es clara a propósito, para no confundirse con la pista de la IA
+(tarjeta de tinta).
+
 ### Tarjeta de resuelto
 
 Campo `solved-field` con la flor rosa (`rose`, cara de resuelto) de 56px,

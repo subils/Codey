@@ -372,12 +372,8 @@ type StudentProblemBase = {
   difficulty: number;
   position: number;
   progress: { solved: boolean; wrongStreak: number; hintsShown: number };
-  /**
-   * Hints the teacher sent to the whole class on this problem, oldest first.
-   * Optional until GET /api/student/session (subils) reads them from the
-   * class_hints table (migration 0003); then it becomes required.
-   */
-  classHints?: { text: string; createdAt: string }[];
+  /** Hints the teacher sent to the whole class on this problem, oldest first. */
+  classHints: { text: string; createdAt: string }[];
 };
 
 export type StudentBlocksProblem = StudentProblemBase & {

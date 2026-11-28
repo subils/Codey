@@ -21,7 +21,7 @@ import { Worksheet } from "./worksheet";
  */
 
 const WAITING_POLL_MS = 3000;
-const SESSION_POLL_MS = 15000;
+const SESSION_POLL_MS = 10000;
 
 type View =
   | { kind: "loading" }
@@ -100,7 +100,8 @@ export function StudentApp() {
     void load();
   }, [preview, load]);
 
-  // Waiting: poll every 3 s. Session: poll slowly to notice a closed session.
+  // Waiting: poll every 3 s. Session: every 10 s, to pick up a closed session,
+  // a topic change or a hint the teacher sent to the class.
   const waiting = view.kind === "ready" && view.data.session === null;
   const inSession = view.kind === "ready" && view.data.session !== null;
   useEffect(() => {

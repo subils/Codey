@@ -1,5 +1,5 @@
 -- Codey · pistas del profe a toda la clase (guía Alex + David, fase 3)
--- PENDIENTE DE REVISIÓN DE SUBILS: no aplicar hasta que la apruebe.
+-- Revisada y aplicada por subils el 28/11/2026.
 --
 -- Una pista de clase la envía el profe sobre un problema de la sesión, a todos
 -- los alumnos a la vez (a diferencia de `hints`, que es de un alumno y la
