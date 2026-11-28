@@ -108,7 +108,7 @@ app/
 components/
   landing/              landing: navbar, hero, caja para entrar a clase, secciones y footer
   teacher/              pantallas y piezas de la vista del profe (mapa de calor, personajes de estado…)
-  student/              pantalla del alumno: ficha, hoja de bloques, panel de Python, hoja de explicar
+  student/              pantalla del alumno: ficha, hoja de bloques, panel de Python, hoja de explicar, pistas (hints.tsx), personaje con estados (mood-avatar.tsx)
   brand/                isotipo y logo
   smooth-scroll.tsx     Lenis en todas las páginas
 public/blockly-media/   sprites de Blockly copiados de node_modules (sin peticiones externas)
@@ -346,21 +346,47 @@ Mono solo para el Python. La dirección elegida (la ficha por páginas) está en
 - **Esperar:** si no hay sesión activa (`session: null`), un personaje que
   respira y un aviso que se actualiza solo (consulta cada 3 s).
 - **La ficha:** la sesión es una columna que avanza por páginas
-  (`scroll-snap`): una portada con el tema y la lista de problemas, y una hoja
-  por problema. A la izquierda, una barra con una pestaña por hoja (tipo y
-  resuelto); arriba, tema, clase y cuántos van resueltos. Si el alumno ya
-  había empezado, se abre en el primer problema pendiente.
+  (`scroll-snap`): una portada compacta (banda y baldosa con el arte del tema
+  de `components/brand/topic-art.tsx`, saludo y la lista de problemas con sus
+  pistas) y una hoja por problema. A la izquierda, una barra con una pestaña
+  por hoja (tipo, resuelto y una bombilla si llegó una pista que aún no ha
+  visto); arriba, tema, clase y cuántos van resueltos. Si el alumno ya había
+  empezado, se abre en el primer problema pendiente.
+- **Moverse entre problemas:** pestañas, "Start/Continue with problem N",
+  las filas de la portada, "Next problem" y Av Pág / Re Pág (fuera de campos
+  de texto y de Blockly). Scroll suave de la columna (instantáneo con reduced
+  motion); la pestaña activa (`aria-current="step"`) marca el destino desde el
+  primer momento, el Blockly de la hoja se monta al llegar y, si se llegó con
+  un botón, el foco pasa al título de la hoja. En el raíl, ↑ ↓ Inicio Fin
+  mueven el foco entre pestañas.
+- **El personaje del alumno** (abajo del raíl) reacciona a la hoja en vista:
+  tranquilo trabajando, preocupado con 2 bloques mal seguidos (o una
+  explicación con "Not yet"), atascado cuando Codey acaba de mandar una
+  pista, contento si el problema está resuelto y de celebración si están
+  todos. Cambia con transiciones suaves (instantáneas con reduced motion).
 - **Bloques:** enunciado y variables arriba; Blockly (motor de `lib/blockly`,
   paleta del tema a la izquierda) y el Python en vivo al lado, con el mismo
   estilo que el banco. Las variables del problema vienen fijadas, sin crear ni
   renombrar. Tras cada cambio (1,2 s de espera) se evalúa: cada bloque
   y su línea se marcan bien, mal ("Not right yet") o sobrante ("Not needed");
-  las respuestas que llegan tarde se descartan. La pista aparece cuando la API
-  la devuelve (3 bloques mal seguidos). Los bloques se guardan en el
+  las respuestas que llegan tarde se descartan. Los bloques se guardan en el
   `localStorage` del portátil, por alumno y problema.
-- **Explicar:** el código línea a línea con un campo por línea y, tras
-  "Check my explanations", una nota por línea (Right, Almost, Not yet). Los
-  borradores también se guardan en el portátil.
+- **Pistas:** arriba de la columna derecha de cada hoja de bloques (y bajo el
+  enunciado en las de explicar), siempre visibles y persistentes: se
+  construyen con `problem.hints` (las de Codey, tras 3 bloques mal seguidos) y
+  `problem.classHints` (las del profe) más la que acaba de devolver
+  `POST /api/evaluations`, así que sobreviven a una recarga. La más reciente
+  se ve entera y las anteriores con "‹ 2 of 3 ›". Tres estilos: la de Codey
+  en tarjeta de tinta, la del profe a toda la clase en lavanda claro y la
+  personal ("Just for you · from your teacher") en lavanda pleno. Una pista
+  nueva (de la evaluación o del refresco de la sesión) entra animada, con la
+  etiqueta "New". Debajo, un aviso de racha con tres puntos: con 2 bloques mal
+  seguidos dice "One more miss and Codey sends a hint.". Nunca muestran la
+  solución.
+- **Explicar:** el código línea a línea con un campo por línea (crece con el
+  texto; Intro salta a la línea siguiente) y, tras "Check my explanations",
+  una nota por línea (Right, Almost, Not yet). Los borradores también se
+  guardan en el portátil.
 - **Estados:** cargando, error al cargar, evaluando, pista, resuelto (y
   "Solved earlier" si se resolvió en otro portátil) y sin conexión (aviso
   abajo; lo pendiente se evalúa al volver la conexión).
