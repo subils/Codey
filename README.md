@@ -87,13 +87,11 @@ app/
   api/evaluations       POST /api/evaluations (alumno, IA)
   api/explanations      POST /api/explanations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
-  api/classes, api/topics, api/sessions/**   vista del profe: EN CURSO (Alex), responden 501
   teacher/login         /teacher/login: PIN del profe
-  teacher/(dashboard)   vista del profe (Alex, EN CURSO): Students, Topics, Overall performance
-components/teacher/     pantallas y piezas de la vista del profe (mapa de calor, personajes de estado…)
-lib/teacher/            datos del profe: provider + polling, aggregate.ts (funciones puras y tests)
+  teacher/(dashboard)   pantallas del profe (Alex, EN CURSO): Students, Topics, Overall performance
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
+components/teacher/     pantallas y piezas de la vista del profe (mapa de calor, personajes de estado…)
 lib/
   ai/normalize.ts       normalizes Python programs: exact shortcut and cache hash
   ai/guard.ts           anti-solution guard: rejects hints that reveal the solution
@@ -117,6 +115,7 @@ lib/
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
+  teacher/*.ts(x)       pantallas del profe (Alex): provider + polling, aggregate.ts (funciones puras y tests)
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
 scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
@@ -222,7 +221,10 @@ organización para usar recursos de terceros. Los enlaces "How it works" y
 (`/teacher`) la está haciendo Alex (rama `alex/teacher-view`) y sus ficheros
 llevan un aviso para que ningún agente la termine por su cuenta.
 
-## Vista del profe (en curso)
+## Teacher view · screens
+
+Pantallas del profe (dueño: Alex, en curso). Las rutas de la API son de
+David y van en su propia sección, "Teacher view · API".
 
 `/teacher/login` pide el PIN. El layout `app/teacher/(dashboard)` es la guarda:
 sin la cookie del profe, vuelve al login. La composición sigue la referencia
@@ -247,7 +249,7 @@ Datos: `lib/teacher/teacher-data-provider.tsx` pide `GET /api/sessions/[id]/heat
 cada 3 s una sola vez para todas las pantallas (sin caché, se pausa con la
 pestaña oculta y conserva el último dato si falla una petición). Es el **único
 sitio** que elige entre datos de ejemplo y la API: en desarrollo usa los
-fixtures (aviso "Sample data" en la barra lateral) hasta que las rutas del profe
+fixtures (aviso "Sample data" en la barra lateral) hasta que las rutas de David
 estén en `main`; con `NEXT_PUBLIC_TEACHER_DATA=api` usa la API real. En
 producción siempre usa la API. `lib/teacher/aggregate.ts` tiene las lecturas
 puras del mapa de calor (medias, vista de alumno, tema anterior, veredicto) y
@@ -500,7 +502,7 @@ IA. Incluye:
   `0003`).
 
 Lo usan las recomendaciones. La ruta `GET /api/sessions/[id]/heatmap` (de
-Alex) puede llamarlo directamente. Con `DEMO01` refleja los patrones del seed:
+David) puede llamarlo directamente. Con `DEMO01` refleja los patrones del seed:
 la línea del `range` fallada por 12 de 25, 3 alumnos encallados y 5
 adelantados.
 
