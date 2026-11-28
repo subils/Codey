@@ -242,6 +242,16 @@ entra para el código (JetBrains Mono).
   titular, un subtítulo de 2 líneas, la CTA en píldora blanca más una CTA de
   texto, y una flecha ↓ que flota suavemente como indicador de scroll. Las
   flechas de las CTA son ↗, como la de "Enter code".
+- **Caja para entrar a clase (`components/landing/hero-join.tsx`):** al
+  pulsar "Join a class" o "Enter code", la píldora pasa de 46px de alto a 64px
+  y hasta 460px de ancho (650ms, curva con un poco de rebote). Dentro hay un
+  input de 19px y un botón #1d1d1d ("Enter" y después "Join"). Debajo hay una
+  pista en una cápsula translúcida, como la insignia. Al abrirse, seis
+  personajes salen de detrás de la caja, escalonados 55ms y con rebote
+  (`cubic-bezier(0.34,1.56,0.64,1)`), y luego flotan. En escritorio quedan a
+  los lados, sin tapar el subtítulo; en móvil, en una fila debajo. Con un
+  error la caja tiembla y las caras pasan a `stuck`; al entrar, a `happy` y el
+  botón se pone verde.
 - **Navbar (`components/landing/navbar.tsx`):** basada en
   catalis-temlis.webflow.io. Es fija y está formada por una franja blanca de
   0,75rem y una "muesca" blanca centrada (radio inferior de 1,5rem) unida a la
@@ -259,7 +269,8 @@ entra para el código (JetBrains Mono).
     con un `translate` de toda la barra (sin layout); con reduced motion va
     sin suavizado.
   - CTA **"Enter code"** (en Codey se empieza introduciendo el código de
-    clase): píldora #1d1d1d con flecha ↗. Al pasar el ratón, el texto rueda
+    clase): píldora #1d1d1d con flecha ↗. No navega: sube hasta el hero y
+    abre la caja para entrar a clase. Al pasar el ratón, el texto rueda
     hacia arriba y la píldora crece a 1,05 (500ms `outQuad`). Está hecha con
     utilidades de Tailwind, sin CSS global.
   - Al cargar, cada elemento pasa de escala 0 a 1, escalonado desde el centro

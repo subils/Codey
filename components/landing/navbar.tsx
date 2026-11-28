@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
 import { CodeyBadge } from "@/components/brand/codey-mark";
+import { openHeroJoin } from "@/components/landing/hero-join";
 
 /*
  * Navbar modelled on catalis-temlis.webflow.io: a fixed white strip plus a
@@ -112,7 +113,11 @@ function ArrowUpRight({ className }: { className?: string }) {
   );
 }
 
-/** Pill button whose label rolls up on hover while the pill scales to 1.05. */
+/**
+ * Pill button whose label rolls up on hover while the pill scales to 1.05.
+ * It does not navigate: it scrolls back to the hero and opens the join box
+ * there (hero-join.tsx).
+ */
 function EnterCodeButton({ className = "", onClick }: { className?: string; onClick?: () => void }) {
   const label = (
     <>
@@ -121,9 +126,12 @@ function EnterCodeButton({ className = "", onClick }: { className?: string; onCl
     </>
   );
   return (
-    <Link
-      href="/student"
-      onClick={onClick}
+    <button
+      type="button"
+      onClick={() => {
+        onClick?.();
+        openHeroJoin();
+      }}
       className={`group relative flex h-11 flex-none items-center justify-center overflow-hidden rounded-full bg-[#1d1d1d] px-[18px] text-[15px] font-medium tracking-[-0.01em] text-white transition-[scale,background-color] duration-500 ${OUT_QUAD} hover:scale-105 hover:bg-black focus-visible:scale-105 ${className}`}
     >
       <span className="relative block">
@@ -139,7 +147,7 @@ function EnterCodeButton({ className = "", onClick }: { className?: string; onCl
           {label}
         </span>
       </span>
-    </Link>
+    </button>
   );
 }
 

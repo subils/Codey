@@ -1,12 +1,13 @@
 import Image from "next/image";
-import Link from "next/link";
 
+import { HeroJoin } from "@/components/landing/hero-join";
 import heroLandscape from "@/public/landing/hero-landscape.jpg";
 
 /**
  * Landing hero: design/inspo/06's landscape and copy, framed like the
  * Catalis hero (section padding 0.75rem, card radius 2rem / 1.5rem below
- * 992px). The fixed navbar's white notch sits on top of the card.
+ * 992px). The fixed navbar's white notch sits on top of the card. The
+ * "Join a class" CTA opens the join box in place (hero-join.tsx).
  */
 export function Hero() {
   return (
@@ -29,7 +30,7 @@ export function Hero() {
           </p>
 
           <h1 className="mt-[26px] text-[clamp(2.9rem,5.6vw,5.75rem)] leading-[1] font-[560] tracking-[-0.045em] text-balance">
-            Code with clarity.
+            Code with clarity
           </h1>
 
           <p className="mt-[20px] text-[clamp(16px,1.3vw,19px)] leading-[1.55] tracking-[-0.01em] text-[#16161d]/80 text-pretty sm:whitespace-nowrap">
@@ -37,23 +38,7 @@ export function Hero() {
             <br className="hidden sm:block" /> Your teacher sees how the class is doing, live.
           </p>
 
-          <div className="mt-[40px] flex flex-wrap items-center justify-center gap-x-[32px] gap-y-4">
-            <Link
-              href="/student"
-              className="flex h-[46px] items-center gap-[8px] rounded-full bg-white px-[22px] text-[15.5px] font-medium tracking-[-0.01em] shadow-[0_1px_1px_rgb(20_20_30/0.06),0_10px_24px_-8px_rgb(20_20_30/0.32)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-px hover:shadow-[0_1px_1px_rgb(20_20_30/0.06),0_14px_28px_-8px_rgb(20_20_30/0.36)]"
-            >
-              Join a class
-              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-[14px]">
-                <path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </Link>
-            <Link
-              href="/teacher"
-              className="text-[15.5px] font-medium tracking-[-0.01em] transition-opacity duration-200 hover:opacity-65"
-            >
-              I&apos;m a teacher
-            </Link>
-          </div>
+          <HeroJoin />
         </div>
 
         <a

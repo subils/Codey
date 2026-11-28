@@ -217,6 +217,15 @@ works, Topics, For teachers, Contact) llevan a las secciones reales de la
 landing y marcan la que está a la vista. Al hacer scroll, la franja blanca se
 pliega y la muesca sube hasta el borde, como en Catalis.
 
+**Entrar a clase desde la landing** (`components/landing/hero-join.tsx`): "Join
+a class" no cambia de página. La píldora crece hasta un input grande con su
+botón y los personajes de `class-characters.tsx` salen de detrás con rebote.
+Primero se pide el código (validado con `JoinCode`), después el nombre
+(`StudentName`). Luego hace `POST /api/join`, que pone la cookie, y lleva a
+`/student`. Si el código no existe, vuelve al paso del código; con un error,
+la caja tiembla y las caras ponen cara de confusión. "Enter code" de la navbar
+sube hasta el hero y abre la caja. Escape o un clic fuera la cierran.
+
 **Smooth scroll en todas las páginas:** `components/smooth-scroll.tsx` (Lenis,
 la misma configuración que Faktu) se monta en `app/layout.tsx`. Convierte los
 enlaces `#id`/`/#id` en un scroll animado, y el logo en `/` vuelve arriba. El

@@ -29,6 +29,23 @@ const CLICK_SCROLL_OPTS = {
   easing: (t: number) => 1 - Math.pow(1 - t, 3),
 };
 
+/** The running Lenis instance (null under reduced motion or before mount). */
+let activeLenis: Lenis | null = null;
+
+/**
+ * Smoothly scrolls the page to the top, then calls `done`. Uses Lenis when it
+ * runs and the native scroll otherwise, so callers do not care which.
+ */
+export function scrollToTop(done?: () => void) {
+  if (window.scrollY < 2) return done?.();
+  if (activeLenis) {
+    activeLenis.scrollTo(0, { ...CLICK_SCROLL_OPTS, onComplete: () => done?.() });
+    return;
+  }
+  window.scrollTo({ top: 0 });
+  done?.();
+}
+
 function sectionHash(href: string): string | null {
   if (href.startsWith("#") && href !== "#") return href;
   if (href.startsWith("/#") && href !== "/#") return href.slice(1);
@@ -55,6 +72,7 @@ export function SmoothScroll() {
       prevent: hasOwnScroll,
     });
     lenisRef.current = lenis;
+    activeLenis = lenis;
 
     let frame = 0;
     const raf = (time: number) => {
@@ -96,6 +114,7 @@ export function SmoothScroll() {
       document.removeEventListener("click", onClick, true);
       cancelAnimationFrame(frame);
       lenisRef.current = null;
+      activeLenis = null;
       lenis.destroy();
     };
   }, []);
