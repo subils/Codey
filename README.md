@@ -90,6 +90,8 @@ lib/
   ai/evaluate-blocks.ts evaluateBlocks(): exact shortcut or AI (one retry)
   ai/hint.ts            hints without I/O: schema, prompt and checks (guard, length, block)
   ai/generate-hint.ts   generateHint(): English hint; if it leaks, regenerated once; if it leaks again, no hint
+  ai/problem-selection.ts  problem selection without I/O: schema (topic ids only), prompt, validation
+  ai/select-problems.ts selectProblems(): the AI picks 3-5 bank problems with a reason (one retry, no fixed fallback)
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
