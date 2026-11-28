@@ -36,28 +36,67 @@ const CLOSED_HEIGHT = 46;
 const OPEN_HEIGHT = 64;
 
 /**
- * Characters around the open box, in px from its centre. Desktop: at the
- * sides, clear of the subtitle above. Phones (mx/my): a row under the hint;
- * the ones without mx stay hidden there.
+ * Small characters scattered round the box while the code is typed, peeking
+ * from behind its edges (they sit under it). `left` is a % of the box width,
+ * so the composition follows the box on phones; `top` is px from its top edge
+ * (the box is 64px tall). Kept off the subtitle above and the hint below.
  */
-const FACES: {
-  shape: Shape;
-  color: string;
-  mood: Mood;
-  size: number;
-  x: number;
-  y: number;
-  r: number;
-  mx?: number;
-  my?: number;
-}[] = [
-  { shape: "flower", color: "#FFA6D5", mood: "happy", size: 58, x: -304, y: -16, r: -12, mx: -118, my: 128 },
-  { shape: "hexagon", color: "#FF9E0C", mood: "focused", size: 54, x: 302, y: -14, r: 10, mx: 118, my: 126 },
-  { shape: "triangle", color: "#FFC40D", mood: "calm", size: 40, x: -262, y: 50, r: 8, mx: -40, my: 136 },
-  { shape: "square", color: "#9A62C8", mood: "happy", size: 42, x: 266, y: 52, r: -10, mx: 40, my: 134 },
-  { shape: "circle", color: "#19A7FF", mood: "focused", size: 34, x: -378, y: 34, r: -6 },
-  { shape: "dome", color: "#0B63F3", mood: "calm", size: 34, x: 376, y: 30, r: 6 },
+const FACES: { shape: Shape; color: string; mood: Mood; size: number; left: number; top: number; r: number }[] = [
+  { shape: "flower", color: "#FFA6D5", mood: "happy", size: 30, left: 3, top: -5, r: -14 },
+  { shape: "triangle", color: "#FFC40D", mood: "calm", size: 22, left: 23, top: -11, r: 10 },
+  { shape: "circle", color: "#19A7FF", mood: "focused", size: 18, left: 44, top: -10, r: 0 },
+  { shape: "hexagon", color: "#FF9E0C", mood: "focused", size: 26, left: 71, top: -9, r: 12 },
+  { shape: "square", color: "#9A62C8", mood: "happy", size: 28, left: 98.5, top: 6, r: 14 },
+  { shape: "dome", color: "#0B63F3", mood: "calm", size: 22, left: 101, top: 56, r: -8 },
+  { shape: "quarter", color: "#FF7A00", mood: "happy", size: 22, left: -1, top: 54, r: 8 },
 ];
+
+const POP = "cubic-bezier(0.34, 1.56, 0.64, 1)";
+
+/**
+ * One character: pops in (scale + turn, staggered) when shown and floats
+ * gently while visible. Inline styles and the Web Animations API only, so it
+ * does not depend on global CSS.
+ */
+function PeekingFace({ face, index, show, mood }: { face: (typeof FACES)[number]; index: number; show: boolean; mood: Mood }) {
+  const floatRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const el = floatRef.current;
+    if (!el || !show || reducedMotion()) return;
+    const anim = el.animate([{ translate: "0 -2px" }, { translate: "0 2.5px" }], {
+      duration: 2200 + (index % 3) * 420,
+      delay: index * 130,
+      direction: "alternate",
+      iterations: Infinity,
+      easing: "cubic-bezier(0.45, 0, 0.55, 1)",
+    });
+    return () => anim.cancel();
+  }, [show, index]);
+
+  const delay = 140 + index * 50;
+  const style: CSSProperties = {
+    position: "absolute",
+    left: `${face.left}%`,
+    top: face.top,
+    width: face.size,
+    height: face.size,
+    translate: "-50% -50%",
+    scale: show ? "1" : "0",
+    rotate: show ? `${face.r}deg` : `${face.r - 30}deg`,
+    opacity: show ? 1 : 0,
+    transition: show
+      ? `scale 520ms ${POP} ${delay}ms, rotate 620ms ${POP} ${delay}ms, opacity 160ms linear ${delay}ms`
+      : "scale 180ms ease-in, rotate 180ms ease-in, opacity 140ms linear 40ms",
+  };
+  return (
+    <span style={style}>
+      <span ref={floatRef} className="block size-full drop-shadow-[0_3px_5px_rgb(20_20_30/0.2)]">
+        <Character shape={face.shape} color={face.color} mood={mood} className="size-full" />
+      </span>
+    </span>
+  );
+}
 
 function ArrowUpRight({ className }: { className?: string }) {
   return (
@@ -200,7 +239,7 @@ export function HeroJoin() {
     }
   }
 
-  const mood: Mood | null = error ? "stuck" : step === "done" ? "happy" : null;
+  const showFaces = open && step === "code";
   const isName = step !== "code";
   const busy = step === "joining" || step === "done";
 
@@ -213,28 +252,10 @@ export function HeroJoin() {
     <div ref={rootRef} className="relative mt-[40px] flex flex-col items-center">
       <div className="flex items-center justify-center">
         <div className="relative">
-          {/* characters popping out from behind the box */}
-          <div aria-hidden="true" data-open={open} className="join-faces pointer-events-none absolute top-1/2 left-1/2">
+          {/* characters peeking from behind the box, only while typing the code */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             {FACES.map((f, i) => (
-              <span
-                key={f.shape}
-                className="join-face"
-                data-mobile={f.mx === undefined ? "off" : "on"}
-                style={
-                  {
-                    "--s": `${f.size}px`,
-                    "--x": `${f.x}px`,
-                    "--y": `${f.y}px`,
-                    "--mx": `${f.mx ?? 0}px`,
-                    "--my": `${f.my ?? 0}px`,
-                    "--r": `${f.r}deg`,
-                    "--d": `${120 + i * 55}ms`,
-                    "--f": `${2.4 + (i % 3) * 0.45}s`,
-                  } as CSSProperties
-                }
-              >
-                <Character shape={f.shape} color={f.color} mood={mood ?? f.mood} className="size-full" />
-              </span>
+              <PeekingFace key={f.shape} face={f} index={i} show={showFaces} mood={error ? "stuck" : f.mood} />
             ))}
           </div>
 

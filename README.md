@@ -219,7 +219,8 @@ pliega y la muesca sube hasta el borde, como en Catalis.
 
 **Entrar a clase desde la landing** (`components/landing/hero-join.tsx`): "Join
 a class" no cambia de página. La píldora crece hasta un input grande con su
-botón y los personajes de `class-characters.tsx` salen de detrás con rebote.
+botón. Mientras se escribe el código, personajes pequeños de
+`class-characters.tsx` la rodean asomando por detrás de los bordes.
 Primero se pide el código (validado con `JoinCode`), después el nombre
 (`StudentName`). Luego hace `POST /api/join`, que pone la cookie, y lleva a
 `/student`. Si el código no existe, vuelve al paso del código; con un error,

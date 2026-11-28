@@ -246,12 +246,14 @@ entra para el código (JetBrains Mono).
   pulsar "Join a class" o "Enter code", la píldora pasa de 46px de alto a 64px
   y hasta 460px de ancho (650ms, curva con un poco de rebote). Dentro hay un
   input de 19px y un botón #1d1d1d ("Enter" y después "Join"). Debajo hay una
-  pista en una cápsula translúcida, como la insignia. Al abrirse, seis
-  personajes salen de detrás de la caja, escalonados 55ms y con rebote
-  (`cubic-bezier(0.34,1.56,0.64,1)`), y luego flotan. En escritorio quedan a
-  los lados, sin tapar el subtítulo; en móvil, en una fila debajo. Con un
-  error la caja tiembla y las caras pasan a `stuck`; al entrar, a `happy` y el
-  botón se pone verde.
+  pista en una cápsula translúcida, como la insignia. Solo mientras se
+  escribe el código, siete personajes pequeños (18-30px) rodean la caja de
+  forma desordenada, girados y asomando por detrás de sus bordes. Aparecen
+  escalonados 50ms, con escala y giro con rebote
+  (`cubic-bezier(0.34,1.56,0.64,1)`), y luego flotan. Su posición va en % del
+  ancho de la caja, así que la composición la sigue en móvil. Se hace con
+  estilos inline y la Web Animations API, sin CSS global. Con un error la caja
+  tiembla y las caras pasan a `stuck`; al entrar, el botón se pone verde.
 - **Navbar (`components/landing/navbar.tsx`):** basada en
   catalis-temlis.webflow.io. Es fija y está formada por una franja blanca de
   0,75rem y una "muesca" blanca centrada (radio inferior de 1,5rem) unida a la
