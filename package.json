@@ -9,7 +9,8 @@
     "lint": "eslint",
     "bank:check": "tsx scripts/check-bank.ts",
     "seed:build": "tsx scripts/build-seed.ts",
-    "test:blockly": "tsx scripts/test-blockly.ts"
+    "test:blockly": "tsx scripts/test-blockly.ts",
+    "test": "tsx --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
