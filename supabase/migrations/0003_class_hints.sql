@@ -12,8 +12,9 @@ create table public.class_hints (
   id          uuid primary key default gen_random_uuid(),
   session_id  uuid not null references public.sessions (id) on delete cascade,
   problem_id  text not null references public.problems (id),
-  text        text not null check (char_length(btrim(text)) between 1 and 300),
-  source      text not null check (source in ('teacher', 'ai_draft')),
+  -- Mismos valores que CLASS_HINT_MAX_LENGTH y CLASS_HINT_SOURCES (lib/contracts.ts).
+  text        text not null check (char_length(btrim(text)) between 1 and 400),
+  source      text not null check (source in ('ai', 'teacher')),
   created_at  timestamptz not null default now(),
   -- Solo problemas de la propia sesión.
   foreign key (session_id, problem_id)

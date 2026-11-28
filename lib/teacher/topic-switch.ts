@@ -4,40 +4,41 @@ import type { ProblemPickOutput, SessionStatus, TopicId } from "@/lib/contracts"
  * Pure part of the topic switch (POST /api/sessions/[id]/topic, Alex + David
  * guide, phase 2): the teacher moves the class to another topic WITHOUT
  * closing the session, so the heatmap, the progress and the memory of the
- * morning stay in one place. The new topic's problems are appended after the
- * ones already in the session. No database or AI here, so it is testable
- * with `npm run test:topic-switch`.
+ * morning stay in one place. Rules, as in the ChangeTopicInput contract:
+ *   1. same topic as now → nothing changes (200 with the session);
+ *   2. the topic already has problems in the session → only topic_id, no AI;
+ *   3. new topic → the AI picks among the topic's problems not in the session
+ *      yet, appended after the last position, then topic_id.
+ * No database or AI here, so it is testable with `npm run test:topic-switch`.
  */
 
 export type SwitchableSession = {
   status: SessionStatus;
   topicId: TopicId;
-  /** Problems already in the session, any topic. */
-  problems: readonly { problemId: string; position: number }[];
+  /** Problems already in the session, any topic. Positions start at 1. */
+  problems: readonly { problemId: string; topicId: TopicId; position: number }[];
 };
 
 export type TopicSwitchPlan =
-  | { ok: false; status: 409; error: string }
-  | {
-      ok: true;
-      /** Position of the first appended problem. */
-      firstPosition: number;
-      /** Ids the AI must not pick again (they are already in the session). */
-      alreadyInSession: string[];
-    };
+  | { kind: "rejected"; status: 409; error: string }
+  /** Rule 1: already on this topic. */
+  | { kind: "unchanged" }
+  /** Rule 2: the topic has problems in the session; only update topic_id. */
+  | { kind: "switch_only" }
+  /** Rule 3: ask the AI, then append its picks from `firstPosition`. */
+  | { kind: "append"; firstPosition: number; alreadyInSession: string[] };
 
-/** Whether the switch can happen, and where the new problems start. */
 export function planTopicSwitch(session: SwitchableSession, newTopicId: TopicId): TopicSwitchPlan {
   if (session.status !== "active") {
-    return { ok: false, status: 409, error: "This session is closed. Open a new one instead." };
+    return { kind: "rejected", status: 409, error: "This session is closed. Open a new one instead." };
   }
-  if (session.topicId === newTopicId) {
-    return { ok: false, status: 409, error: "The session is already on this topic." };
-  }
+  if (session.topicId === newTopicId) return { kind: "unchanged" };
+  if (session.problems.some((p) => p.topicId === newTopicId)) return { kind: "switch_only" };
+
   const positions = session.problems.map((p) => p.position);
   return {
-    ok: true,
-    firstPosition: positions.length > 0 ? Math.max(...positions) + 1 : 0,
+    kind: "append",
+    firstPosition: positions.length > 0 ? Math.max(...positions) + 1 : 1,
     alreadyInSession: session.problems.map((p) => p.problemId),
   };
 }

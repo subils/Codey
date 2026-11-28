@@ -1,7 +1,7 @@
 /**
  * Topic switch test: `npm run test:topic-switch`.
- * Checks the pure rules of lib/teacher/topic-switch.ts: when a session can
- * change topic, where the new problems start and which picks are stored.
+ * Checks the pure rules of lib/teacher/topic-switch.ts (same as the
+ * ChangeTopicInput contract): unchanged, switch only, or append new problems.
  */
 import { appendablePicks, planTopicSwitch, type SwitchableSession } from "../lib/teacher/topic-switch";
 
@@ -14,47 +14,62 @@ const check = (label: string, cond: boolean, detail = "") => {
   }
 };
 
-const loops: SwitchableSession = {
+// A morning that started on variables and moved to loops.
+const session: SwitchableSession = {
   status: "active",
   topicId: "loops",
   problems: [
-    { problemId: "loops-sum-to-n", position: 0 },
-    { problemId: "loops-countdown", position: 1 },
-    { problemId: "loops-factorial", position: 2 },
+    { problemId: "variables-sum-two", topicId: "variables", position: 1 },
+    { problemId: "variables-swap", topicId: "variables", position: 2 },
+    { problemId: "loops-sum-to-n", topicId: "loops", position: 3 },
   ],
 };
 
 // --- planTopicSwitch -----------------------------------------------------------------
 {
-  const plan = planTopicSwitch(loops, "conditionals");
-  check("active session can switch to another topic", plan.ok);
-  if (plan.ok) {
-    check("new problems start after the last position", plan.firstPosition === 3, `got ${plan.firstPosition}`);
+  const plan = planTopicSwitch(session, "loops");
+  check("rule 1: same topic → unchanged", plan.kind === "unchanged", JSON.stringify(plan));
+}
+{
+  const plan = planTopicSwitch(session, "variables");
+  check("rule 2: topic already in the session → switch only, no AI", plan.kind === "switch_only", JSON.stringify(plan));
+}
+{
+  const plan = planTopicSwitch(session, "conditionals");
+  check("rule 3: new topic → append", plan.kind === "append", JSON.stringify(plan));
+  if (plan.kind === "append") {
+    check("new problems start after the last position", plan.firstPosition === 4, `got ${plan.firstPosition}`);
     check(
       "problems already in the session are excluded",
-      JSON.stringify(plan.alreadyInSession) === JSON.stringify(["loops-sum-to-n", "loops-countdown", "loops-factorial"]),
+      JSON.stringify(plan.alreadyInSession) === JSON.stringify(["variables-sum-two", "variables-swap", "loops-sum-to-n"]),
     );
   }
 }
 {
-  const plan = planTopicSwitch(loops, "loops");
-  check("same topic is rejected with 409", !plan.ok && plan.status === 409);
+  const plan = planTopicSwitch({ ...session, status: "closed" }, "conditionals");
+  check("closed session is rejected with 409", plan.kind === "rejected" && plan.status === 409);
 }
 {
-  const plan = planTopicSwitch({ ...loops, status: "closed" }, "variables");
-  check("closed session is rejected with 409", !plan.ok && plan.status === 409);
+  const plan = planTopicSwitch({ ...session, status: "closed" }, "loops");
+  check("closed session is rejected even on the same topic", plan.kind === "rejected");
 }
 {
-  const plan = planTopicSwitch({ ...loops, problems: [] }, "variables");
-  check("empty session starts at position 0", plan.ok && plan.firstPosition === 0);
+  const plan = planTopicSwitch({ ...session, problems: [] }, "variables");
+  check("empty session starts at position 1", plan.kind === "append" && plan.firstPosition === 1);
 }
 {
-  // Positions with gaps (e.g. after a previous switch): continue after the max.
+  // Positions with gaps: continue after the highest one.
   const plan = planTopicSwitch(
-    { ...loops, problems: [{ problemId: "a", position: 0 }, { problemId: "b", position: 7 }] },
+    {
+      ...session,
+      problems: [
+        { problemId: "a", topicId: "loops", position: 1 },
+        { problemId: "b", topicId: "loops", position: 7 },
+      ],
+    },
     "variables",
   );
-  check("positions continue after the highest one", plan.ok && plan.firstPosition === 8);
+  check("positions continue after the highest one", plan.kind === "append" && plan.firstPosition === 8);
 }
 
 // --- appendablePicks -----------------------------------------------------------------

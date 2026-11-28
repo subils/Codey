@@ -132,11 +132,11 @@ export async function loadSelectionInput(
   return { topicName: topic.name, problems, classSize: studentIds.length, misconceptions, previouslyUsed };
 }
 
-/** Stores the AI's picks in order, positions starting at `firstPosition`. */
+/** Stores the AI's picks in order, positions starting at `firstPosition` (1-based, like the seed). */
 export async function storeSessionProblems(
   sessionId: string,
   picks: ProblemPickOutput["problems"],
-  firstPosition = 0,
+  firstPosition = 1,
 ): Promise<void> {
   const { error } = await getSupabase()
     .from("session_problems")

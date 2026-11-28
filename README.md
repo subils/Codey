@@ -482,11 +482,14 @@ cambio de tema las reutilice.
 **Preparado, a la espera de los contratos de la fase 0:**
 
 - `lib/teacher/topic-switch.ts`: reglas puras del cambio de tema sin cerrar la
-  sesión (solo una sesión activa, otro tema, los problemas nuevos van detrás
-  de los que ya hay y sin repetir). `npm run test:topic-switch`. Falta la ruta
-  `POST /api/sessions/[id]/topic`, que necesita su entrada en `lib/contracts.ts`.
+  sesión, como dice el contrato `ChangeTopicInput`: mismo tema → no cambia
+  nada; tema que ya tiene problemas en la sesión → solo cambia el tema, sin
+  IA; tema nuevo → la IA elige y los problemas van detrás de los que ya hay,
+  sin repetir. Solo con la sesión activa. `npm run test:topic-switch`. Falta
+  la ruta `POST /api/sessions/[id]/topic` (contratos en la PR #13).
 - `supabase/migrations/0003_class_hints.sql`: tabla de pistas a toda la clase,
-  limitada a problemas de la sesión y con `source` (`teacher` o `ai_draft`).
+  limitada a problemas de la sesión, hasta 400 caracteres y con `source`
+  (`ai` o `teacher`), como `lib/contracts.ts`.
   **Sin aplicar** hasta que la revise subils.
 
 Pendiente de los contratos: el borrador de pista con IA, el envío de la pista
