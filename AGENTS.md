@@ -56,13 +56,16 @@ es la fuente de verdad del alcance.**
 7. **Nada de IA falsa.** Prohibido hardcodear respuestas haciéndolas pasar por IA.
 8. Toda respuesta de la API: `{ success, data, error }` con `ok()` / `fail()`
    de `lib/api-response.ts`. Toda entrada validada con Zod. Errores claros en
-   castellano, sin detalles internos (se loguean con `console.error`).
+   inglés, sin detalles internos (se loguean con `console.error`).
 9. IA con `generateStructured()` de `lib/openai.ts` (Structured Outputs + Zod).
    Rutas con IA: `export const maxDuration = 60`.
 10. Sin Server Actions ni trucos de caché de Next (`cacheComponents` está
     desactivado a propósito). Route Handlers + `fetch` con `cache: "no-store"`.
     Panel en vivo: polling cada 3 s, sin Supabase Realtime.
-11. Código e identificadores en inglés; textos de la interfaz en castellano.
+11. **Todo lo que se ve en la página va en inglés** (decisión del equipo,
+    28/11/2026): textos de la interfaz, mensajes de error de la API, bloques de
+    Blockly y descripciones que lleguen al usuario. Código e identificadores,
+    también en inglés. La documentación interna puede ir en castellano.
 12. Commits con Conventional Commits. Sin `Co-Authored-By` de asistentes.
 13. La documentación (`README.md`, este fichero) se actualiza en el mismo commit
     que el cambio que la afecta.

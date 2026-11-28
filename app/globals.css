@@ -4,7 +4,7 @@
  * Codey design tokens. Source of truth: DESIGN.md (frontmatter).
  * Light theme only (classrooms are lit and the teacher view is projected).
  * Usage in Tailwind: bg-ground, text-ink, text-ink-soft, bg-pastel-mint,
- * bg-topic-loops, rounded-card, font-serif, font-mono, shadow-soft…
+ * bg-topic-loops, rounded-card, font-mono, shadow-soft…
  */
 @theme {
   /* Neutrals */
@@ -49,8 +49,7 @@
   --color-heat-right: #12a957;
 
   /* Type (variables set by next/font in app/layout.tsx) */
-  --font-sans: var(--font-figtree), system-ui, sans-serif;
-  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-sans: var(--font-onest), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 
   /* Radii */

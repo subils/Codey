@@ -74,14 +74,14 @@ export async function generateStructured<S extends z.ZodType>(
   const message = completion.choices[0]?.message;
   if (message?.refusal) {
     console.error("[openai] model refusal:", message.refusal);
-    throw new AIServiceError("La IA no ha podido completar la petición.");
+    throw new AIServiceError("The AI could not complete the request.");
   }
   if (message?.parsed == null) {
     console.error(
       "[openai] empty parsed output, finish_reason:",
       completion.choices[0]?.finish_reason,
     );
-    throw new AIServiceError("La IA ha devuelto una respuesta vacía.");
+    throw new AIServiceError("The AI returned an empty response.");
   }
 
   // The SDK already validated with Zod; parse again so the return type is
@@ -97,16 +97,16 @@ function toAIServiceError(error: unknown): AIServiceError {
   console.error("[openai] request failed:", detail);
 
   if (error instanceof OpenAI.RateLimitError) {
-    return new AIServiceError("El servicio de IA está saturado. Prueba de nuevo en unos segundos.", 503, { cause: error });
+    return new AIServiceError("The AI service is busy. Try again in a few seconds.", 503, { cause: error });
   }
   if (error instanceof OpenAI.APIConnectionTimeoutError) {
-    return new AIServiceError("La IA ha tardado demasiado en responder. Prueba de nuevo.", 504, { cause: error });
+    return new AIServiceError("The AI took too long to respond. Try again.", 504, { cause: error });
   }
   if (error instanceof OpenAI.APIConnectionError) {
-    return new AIServiceError("No se ha podido contactar con el servicio de IA.", 503, { cause: error });
+    return new AIServiceError("Could not reach the AI service.", 503, { cause: error });
   }
   if (error instanceof OpenAI.AuthenticationError || error instanceof OpenAI.PermissionDeniedError) {
-    return new AIServiceError("El servicio de IA no está bien configurado.", 500, { cause: error });
+    return new AIServiceError("The AI service is not configured correctly.", 500, { cause: error });
   }
-  return new AIServiceError("Error al generar la respuesta con IA.", 502, { cause: error });
+  return new AIServiceError("Could not generate the AI response.", 502, { cause: error });
 }

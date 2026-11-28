@@ -15,16 +15,16 @@ export async function GET() {
 
     if (error && !MISSING_TABLE_CODES.has(error.code)) {
       console.error("[health] supabase error:", error.code, error.message);
-      return fail("No se ha podido conectar con la base de datos.", 503);
+      return fail("Could not connect to the database.", 503);
     }
 
     return ok({ db: "ok" as const, schema: error ? ("pending" as const) : ("ok" as const) });
   } catch (error) {
     if (error instanceof MissingEnvError) {
       console.error("[health]", error.message);
-      return fail("Falta configuración del servidor.", 500);
+      return fail("Server configuration is missing.", 500);
     }
     console.error("[health] unexpected error:", error);
-    return fail("No se ha podido conectar con la base de datos.", 503);
+    return fail("Could not connect to the database.", 503);
   }
 }

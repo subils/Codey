@@ -15,7 +15,7 @@ export function ok<T>(data: T, status = 200): NextResponse<ApiResponse<T>> {
 }
 
 /**
- * `error` is shown to the user: keep it clear, in Spanish, and without
+ * `error` is shown to the user: keep it clear, in English, and without
  * internal details (stack traces, SQL, keys). Log details with console.error.
  */
 export function fail(

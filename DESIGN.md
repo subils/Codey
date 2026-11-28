@@ -35,31 +35,31 @@ colors:
   heat-right: "#12A957"
 typography:
   display-serif:
-    fontFamily: "Instrument Serif, Georgia, serif"
+    fontFamily: "Onest, system-ui, sans-serif"
     fontSize: "4.5rem"
     fontWeight: 400
     lineHeight: 0.95
     letterSpacing: "-0.02em"
   display-sans:
-    fontFamily: "Figtree, system-ui, sans-serif"
+    fontFamily: "Onest, system-ui, sans-serif"
     fontSize: "3.5rem"
     fontWeight: 700
     lineHeight: 1.05
     letterSpacing: "-0.03em"
   heading:
-    fontFamily: "Figtree, system-ui, sans-serif"
+    fontFamily: "Onest, system-ui, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "Figtree, system-ui, sans-serif"
+    fontFamily: "Onest, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.55
     letterSpacing: "0em"
   small:
-    fontFamily: "Figtree, system-ui, sans-serif"
+    fontFamily: "Onest, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.4
@@ -206,35 +206,28 @@ color plano y una cara negra. Sin sombras, sin degradados, sin contorno.
 
 ## Typography
 
-Tres voces, cada una con un trabajo:
-
-- **Figtree** (sans amable y geométrica): interfaz, cuerpo y titulares de
-  producto, en la línea de `01`, `05` y `08`.
-- **Instrument Serif** (serif alta y estrecha): solo titulares de landing y
-  de sección (`07`, `03`). Una palabra en *cursiva* por titular como mucho,
-  para el énfasis ("que *enseña*").
-- **JetBrains Mono**: código Python, stickers y números del mapa de calor. Es
-  la fuente del patrocinador del reto y la del código que enseñamos.
+**Onest en toda la página** (landing y app), decisión del equipo del
+28/11/2026. Es una sans geométrica de peso variable: el titular del hero usa
+un peso intermedio (560) con tracking muy cerrado, como Mathey. **JetBrains
+Mono** se reserva para el código Python (bloques, mapa de calor, código a
+explicar) y los stickers.
 
 ### Hierarchy
 
-- **Display serif** (`display-serif`): titular del hero en la variante
-  editorial y titulares de sección de la landing.
-- **Display sans** (`display-sans`): titular del hero en la variante
-  ilustrada (`05`), con la marca "Codey" en gris encima.
+- **Display** (`display-sans`): titular del hero, de 2,9 a 5,75rem (5,6vw), con
+  peso 560, tracking de -0,045em e interlineado 1.
+- **Display serif** (`display-serif`): en desuso. Se mantiene la clave por
+  compatibilidad, pero también es Onest.
 - **Heading** (`heading`): títulos de tarjeta y de pantalla de la app.
 - **Body** (`body`): texto corrido, con un máximo de 65 caracteres por línea.
 - **Small** (`small`): etiquetas, chips y metadatos.
 - **Sticker** (`sticker`): mayúsculas en las píldoras inclinadas.
-- **Code** (`code`): todo el Python, en bloques y en el mapa de calor.
-
-- **Excepción, hero de la landing:** copia `06` al pie de la letra, también su
-  tipografía (Roboto 400/500/700, cargada solo en `app/page.tsx`).
+- **Code** (`code`): todo el Python.
 
 ### Named Rules
 
-**The Serif Is For Landing Rule.** Instrument Serif no entra en la app de
-trabajo (dashboard, ejercicio). Allí todo es Figtree y JetBrains Mono.
+**The One Face Rule.** La interfaz solo usa Onest. Una segunda familia solo
+entra para el código (JetBrains Mono).
 
 ## Layout
 
@@ -243,12 +236,19 @@ trabajo (dashboard, ejercicio). Allí todo es Figtree y JetBrains Mono.
   es un panel redondeado (`rounded.xl`) sobre el suelo, con la ilustración en
   la mitad superior y el titular, el subtítulo y el CTA en la inferior. Los
   stickers caen inclinados en el borde inferior del primer viewport.
-- **Hero construido (`components/landing/hero.tsx`):** copia exacta de `06`.
-  Paisaje a sangre completa, píldora de navegación de 930×70 a 42px del
-  borde superior, insignia, titular de 72px (5vw), subtítulo de 2 líneas, CTA
-  en píldora blanca más CTA de texto y la píldora de cristal "SCROLL" abajo.
-  Las medidas salen de la exportación de 1440px del diseño original.
-- **Secciones:** titular serif centrado, subtítulo en tinta suave y una fila
+- **Hero construido (`components/landing/hero.tsx`):** el paisaje, la
+  navegación y el texto de `06`, **enmarcados como el hero de Mathey**
+  (mathey-fme.vercel.app). Es una tarjeta con un margen blanco de 12px (8px
+  en móvil) y esquinas de 22px (16px en móvil), así que la imagen nunca toca
+  el borde de la ventana. Dentro van:
+  - una navegación en píldora de 820×56, con enlaces de 15px en peso medio y
+    tinta al 60 %, y un botón oscuro "Log in" de 40px;
+  - una insignia translúcida de 30px y el titular;
+  - un subtítulo de 2 líneas de 19px, la CTA en píldora blanca de 46px más
+    una CTA de texto, y una píldora de cristal "SCROLL" de 38px.
+  **The Normal Proportions Rule:** tamaños de producto maduro, ni de juguete
+  ni diminutos. La referencia de escala es Mathey.
+- **Secciones:** titular centrado, subtítulo en tinta suave y una fila
   de 3 tarjetas pastel (`03`), con mucho aire entre secciones (`spacing.2xl`).
 - **App del profe (`08`):** barra lateral blanca de 260px, lienzo central y
   panel de información de 300px a la derecha. En pantallas medianas, el panel
@@ -290,7 +290,8 @@ amplio. Nada de sombras duras desplazadas ni halos de color.
 - **Primario:** fondo de tinta, texto blanco y radio de 14px (CTA de `05`).
   Un solo primario por vista.
 - **Secundario:** píldora blanca con borde fino y una flecha a la derecha
-  ("Empezar →", de `06`), o un enlace de texto sin caja ("Ver demo").
+  ("Join a class →", de `06`), o un enlace de texto sin caja ("I'm a
+  teacher").
 
 ### Chips
 
@@ -299,7 +300,7 @@ estado del alumno o malentendido.
 
 ### Cards / Containers
 
-- **Tarjeta pastel de sección (`03`):** campo pastel, titular serif centrado,
+- **Tarjeta pastel de sección (`03`):** campo pastel, titular centrado,
   subtítulo de dos líneas y una captura real de Codey asomando por abajo
   (bloques, mapa de calor, recomendación).
 - **Tarjeta de tema (`02`):** vertical, con un fondo pintado con textura en el
@@ -318,6 +319,15 @@ en mayúsculas y con espaciado amplio ("DEMO01").
 Píldora blanca flotante (`06`, `07`): logo a la izquierda, 3 o 4 enlaces y
 un botón negro en píldora a la derecha ("Entrar"). En la app, la barra lateral
 de `08`.
+
+### Logo
+
+Es el **bloque en C** de Scratch: el bloque que envuelve el código de un
+bucle o de un `if`, con su muesca de encaje. Se lee como la C de Codey, y el
+bloque naranja que lleva dentro es el código que se repite. La silueta usa el
+color del texto (tinta sobre claro, blanco sobre oscuro) y solo el bloque
+interior es naranja. Va junto a la palabra "Codey" en Onest seminegrita. Está
+en `components/brand/codey-mark.tsx`. Nada de `</>` ni de llaves.
 
 ### Personajes de estado (signature)
 
@@ -339,7 +349,7 @@ algún día hay avatares 3D, serán un modelado propio.
 Píldoras pastel con texto en mayúsculas de JetBrains Mono y un icono de
 trazo, inclinadas entre -12° y 12° y apiladas en el borde del hero (`07`). El
 contenido es del mundo de Codey: `VARIABLES`, `IF / ELSE`, `FOR I IN RANGE`,
-`MAPA DE CALOR`, `PISTAS`, `EL PROFE DECIDE`.
+`HEATMAP`, `HINTS`, `THE TEACHER DECIDES`.
 
 ### Mapa de calor
 
@@ -369,6 +379,5 @@ alumnos afectados.
 - **Don't** usar tomate ni verde como decoración: significan mal y bien.
 - **Don't** poner etiquetas pequeñas en mayúsculas con espaciado encima de los
   titulares (el "ORGANIZE" de `03`): el titular se sostiene solo.
-- **Don't** usar Instrument Serif dentro de la app de trabajo.
 - **Don't** usar degradados en el texto ni cristal o desenfoque como adorno.
 - **Don't** usar emoji como iconos: iconos de trazo de una sola librería.

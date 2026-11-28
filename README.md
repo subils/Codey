@@ -102,20 +102,21 @@ La línea visual está en [`DESIGN.md`](DESIGN.md) y sale de las referencias de
 `design/inspo/`: la landing copia su composición casi al 100 % y el dashboard
 sigue `08-dashboard-app`. Los tokens ya están en `app/globals.css` y se usan
 con Tailwind (`bg-ground`, `text-ink-soft`, `bg-topic-loops`, `rounded-card`,
-`font-serif`, `font-mono`, `shadow-soft`…). Fuentes: Figtree (interfaz),
-Instrument Serif (titulares de landing) y JetBrains Mono (código).
+`font-mono`, `shadow-soft`…). Tipografía: **Onest** en toda la página y
+JetBrains Mono solo para el código. El logo es el bloque en C de Scratch
+(`components/brand/codey-mark.tsx`).
 
 ### Landing
 
-`/` es el hero de `design/inspo/06` (de momento, solo el hero). El fondo
-`public/landing/hero-landscape.jpg` sale del diseño original "Havens Hero
-Page" (Edogbo Joshua, Behance, proyecto 241923673). La foto limpia no está
-publicada en ningún sitio (TinEye: 0 resultados; Bing solo encuentra el
-diseño), así que se reconstruyó desde su exportación de 1440px: se quitaron
-la barra, los textos y los botones (interpolación e *inpainting* con OpenCV)
-y se escaló ×2. Uso interno del hackathon, con permiso de la organización
-para usar recursos de terceros. Los enlaces "Cómo funciona" y "Contacto" y
-las rutas `/student` y `/teacher` todavía no existen (fase 4).
+Todo lo que se ve en la página está en **inglés**. `/` es el hero de
+`design/inspo/06` (de momento, solo el hero), enmarcado como el hero de Mathey:
+una tarjeta redondeada con un margen blanco alrededor. El fondo `public/landing/hero-landscape.jpg`
+(1536×1024) es el paisaje del diseño original "Havens Hero Page" (Edogbo
+Joshua, Behance, proyecto 241923673): la foto limpia no está publicada en
+ningún sitio, así que se reconstruyó desde la exportación de 1440px y el
+equipo la mejoró después con IA. Uso interno del hackathon, con permiso de la
+organización para usar recursos de terceros. Los enlaces "How it works" y
+"Contact" y las rutas `/student` y `/teacher` todavía no existen (fase 4).
 
 ## Banco de problemas
 

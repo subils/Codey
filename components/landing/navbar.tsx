@@ -1,37 +1,37 @@
 import Link from "next/link";
 
-import { CodeyMark } from "@/components/brand/codey-mark";
+import { CodeyLogo } from "@/components/brand/codey-mark";
 
 const LINKS = [
-  { href: "/", label: "Inicio" },
-  { href: "#como-funciona", label: "Cómo funciona" },
-  { href: "/teacher", label: "Profes" },
-  { href: "/student", label: "Alumnos" },
-  { href: "#contacto", label: "Contacto" },
+  { href: "/", label: "Home", current: true },
+  { href: "#how-it-works", label: "How it works" },
+  { href: "/teacher", label: "Teachers" },
+  { href: "/student", label: "Students" },
+  { href: "#contact", label: "Contact" },
 ] as const;
 
 /**
- * Floating pill navbar (design/inspo/06). Proportions measured on the
- * 1440px reference: 930×70 pill, 42px from the top, black "Entrar" pill.
+ * Floating pill navbar (design/inspo/06), sized like the Mathey navbar:
+ * 54px tall, 15px medium links, dark "Log in" pill on the right.
  */
 export function Navbar() {
   return (
-    <header className="absolute inset-x-0 top-[max(16px,2.9vw)] z-20 flex justify-center px-4">
+    <header className="absolute inset-x-0 top-[18px] z-20 flex justify-center px-4 sm:top-[22px]">
       <nav
-        aria-label="Principal"
-        className="flex h-[58px] w-full max-w-[930px] items-center justify-between rounded-full bg-white pl-5 pr-2 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:h-[70px] sm:pl-[44px] sm:pr-[25px]"
+        aria-label="Main"
+        className="flex h-[52px] w-full max-w-[820px] items-center justify-between rounded-full bg-white/90 pl-[20px] pr-[7px] shadow-[0_1px_2px_rgb(20_20_30/0.06),0_10px_30px_-14px_rgb(20_20_30/0.25)] ring-1 ring-black/[0.04] backdrop-blur-xl sm:h-[56px] sm:pl-[24px] sm:pr-[8px]"
       >
-        <Link href="/" className="flex items-center gap-[14px]" aria-label="Codey, inicio">
-          <CodeyMark className="size-[30px] sm:size-[34px]" />
-          <span className="text-[20px] font-bold tracking-[0.01em] text-black sm:text-[24px]">CODEY</span>
+        <Link href="/" aria-label="Codey home" className="text-[#16161d]">
+          <CodeyLogo />
         </Link>
 
-        <ul className="hidden items-center gap-[clamp(20px,2.6vw,38px)] lg:flex">
+        <ul className="hidden items-center gap-[28px] md:flex">
           {LINKS.map((link) => (
             <li key={link.label}>
               <Link
                 href={link.href}
-                className="text-[19px] text-black transition-opacity duration-200 hover:opacity-60"
+                aria-current={"current" in link ? "page" : undefined}
+                className="text-[15px] font-medium tracking-[-0.01em] text-[#16161d]/60 transition-colors duration-200 hover:text-[#16161d] aria-[current=page]:text-[#16161d]"
               >
                 {link.label}
               </Link>
@@ -41,9 +41,9 @@ export function Navbar() {
 
         <Link
           href="/student"
-          className="flex h-[44px] items-center rounded-full bg-black px-[22px] text-[17px] text-white transition-colors duration-200 hover:bg-neutral-800 sm:h-[50px] sm:text-[19px]"
+          className="flex h-[38px] items-center rounded-full bg-[#16161d] px-[18px] text-[14.5px] font-medium tracking-[-0.01em] text-white transition-colors duration-200 hover:bg-[#2a2a33] sm:h-[40px] sm:px-[20px]"
         >
-          Entrar
+          Log in
         </Link>
       </nav>
     </header>

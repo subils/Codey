@@ -41,7 +41,7 @@ Alcance y fases en `docs/PLAN.md` y `docs/ROADMAP.md`.
 - Temas: Variables, Condicionales, Bucles (Python).
 - Tipos de ejercicio: construir con bloques (Blockly) y explicar código.
 - Pistas solo tras 3 bloques incorrectos seguidos; nunca la solución.
-- Textos de la interfaz en castellano.
+- Todo lo que se ve en la página, en inglés (decisión del 28/11/2026).
 - Stack: Next.js 16 + Supabase (Postgres) + OpenAI, desplegado en Vercel.
 
 ## Brand Commitments

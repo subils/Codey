@@ -1,19 +1,27 @@
 /**
- * Codey's mark: the "loops" character from DESIGN.md (a four-lobed flower in
- * orange with a calm, closed-eye face). Our own drawing, not a reference logo.
+ * Codey's mark: Scratch's "C-block", the block that wraps the code of a loop
+ * or an if. It reads as the C of Codey, and the orange block inside it is the
+ * code being repeated. The outer shape uses currentColor so it works on light
+ * and dark grounds.
  */
 export function CodeyMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className={className}>
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
       <path
-        fill="#FF7A00"
-        d="M32 6c7.7 0 13.4 5.4 14 12.4C53.6 19 58 24.6 58 32s-4.4 13-12 13.6C45.4 52.6 39.7 58 32 58s-13.4-5.4-14-12.4C10.4 45 6 39.4 6 32s4.4-13 12-13.6C18.6 11.4 24.3 6 32 6Z"
+        fill="currentColor"
+        d="M6 3H26A3 3 0 0 1 29 6V7A3 3 0 0 1 26 10H19.5L18.5 11.6H15.5L14.5 10H12.5A1.5 1.5 0 0 0 11 11.5V20.5A1.5 1.5 0 0 0 12.5 22H26A3 3 0 0 1 29 25V26A3 3 0 0 1 26 29H6A3 3 0 0 1 3 26V6A3 3 0 0 1 6 3Z"
       />
-      <g fill="none" stroke="#161616" strokeWidth="2.8" strokeLinecap="round">
-        <path d="M22.5 29.5c1.4 2 4.4 2 5.8 0" />
-        <path d="M35.7 29.5c1.4 2 4.4 2 5.8 0" />
-        <path d="M26 37c3.4 3.6 8.6 3.6 12 0" />
-      </g>
+      <rect x="13.6" y="13.6" width="11.4" height="5.6" rx="1.7" fill="#FF7A00" />
     </svg>
+  );
+}
+
+/** Mark + wordmark, as used in the navbar. */
+export function CodeyLogo({ className }: { className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-[7px] ${className ?? ""}`}>
+      <CodeyMark className="size-[24px]" />
+      <span className="text-[19px] leading-none font-semibold tracking-[-0.035em]">Codey</span>
+    </span>
   );
 }
