@@ -71,6 +71,9 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 - **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime).
 - **El código del alumno nunca se ejecuta:** lo evalúa la IA frente a la
   solución del banco, con atajo determinista y caché por hash.
+- **Región:** las funciones corren en Dublín (`dub1`, `vercel.json`), junto a
+  Supabase (`eu-west-1`). Con la región por defecto (Washington) cada consulta
+  cruzaba el Atlántico.
 - **Deploy:** proyecto Vercel `codey` conectado a GitHub (`subils/codey`), deploy automático en push a `main`. Variables ya cargadas: `OPENAI_API_KEY` (sensitive), `OPENAI_MODEL`, `TEACHER_PIN`.
 
 ## Estructura
@@ -81,6 +84,7 @@ app/
   api/join              POST /api/join (alumno)
   api/student/session   GET /api/student/session (alumno)
   api/evaluations       POST /api/evaluations (alumno, IA)
+  api/explanations      POST /api/explanations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
   api/classes, api/topics, api/sessions/**   vista del profe: EN CURSO (Alex), responden 501
   teacher/page.tsx      /teacher: EN CURSO (Alex), solo un marcador
@@ -97,10 +101,13 @@ lib/
   ai/select-problems.ts selectProblems(): the AI picks 3-5 bank problems with a reason (one retry, no fixed fallback)
   ai/recommendation.ts  recommendation without I/O: schema (real codes, ids, topics), prompt (counts only, no names), validation
   ai/recommend.ts      recommend(): reading of the class and options with reasons for the teacher (one retry)
+  ai/explanation-evaluation.ts  explain-code evaluation without I/O: schema, prompt, validation, reference guard, student view
+  ai/evaluate-explanations.ts   evaluateExplanations(): rates each explained line with feedback (one retry)
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
+  practice.ts           lógica común de evaluations/explanations (contexto, catálogo, memoria)
   blockly/              motor de Blockly: bloques, generador, paleta, estados
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
@@ -119,6 +126,7 @@ public/brand/           isotipo oficial (negro y blanco, SVG)
 docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
 docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
+vercel.json             región de las funciones (dub1, junto a Supabase)
 ```
 
 ## Diseño
@@ -249,6 +257,7 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
 | `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con sus problemas y su progreso. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
 | `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
+| `POST /api/explanations` | Puntúa la explicación de cada línea (correct / partial / wrong) con feedback que guía sin dar la explicación correcta; detalle debajo. |
 
 **`POST /api/evaluations`** (`maxDuration = 60`) une la lógica de IA de Palou
 (`lib/ai/`) con la base de datos:
@@ -285,6 +294,33 @@ Probada de punta a punta contra `DEMO01` con la IA real:
 
 Reenviar el mismo programa vuelve a contar como evidencia en la memoria; en la
 pantalla, `watchProgram` descarta los programas idénticos seguidos.
+
+**`POST /api/explanations`** (`maxDuration = 60`) une `evaluateExplanations()`
+de Palou con la base de datos:
+
+1. **Comprobaciones:** las mismas que evaluaciones. Además, el problema tiene
+   que ser de tipo explicar y llegar una explicación por línea de código (si
+   no, 400).
+2. **Si todo está en blanco:** devuelve el feedback fijo, sin IA y sin
+   guardar nada.
+3. **Si no:**
+   - la IA puntúa cada línea; si su feedback repite la explicación de
+     referencia, se reintenta o se neutraliza;
+   - guarda la evaluación, `line_results` (las líneas en blanco como
+     `missing`), el progreso (`solved` no se pierde una vez conseguido), el
+     diagnóstico y la memoria.
+4. **Responde** solo la nota y el feedback de cada línea, más `solved`.
+
+Probada contra `DEMO01` con la IA real:
+
+- con explicaciones correctas, resuelto en ~5 s;
+- con el malentendido «range(n) empieza en 1», la línea del `range` sale mal
+  con feedback que guía y la memoria registra `range_starts_at_one`;
+- todo en blanco devuelve feedback sin llamar a la IA;
+- un número de líneas incorrecto o un problema de bloques da 400.
+
+La lógica común de las dos rutas (alumno → sesión activa → problema de la
+sesión, catálogo y memoria) está en `lib/practice.ts`.
 
 Probadas contra `DEMO01`:
 
