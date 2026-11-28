@@ -19,7 +19,7 @@ El plan completo, con las decisiones y las fases, está en
 | Fase | Contenido | Estado |
 | --- | --- | --- |
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Supabase `codey` (eu-west-1) con la migración aplicada · `/api/health` en verde en local y producción |
-| 2 | Base de datos + banco de problemas (seed) | en curso: migración ✅ (aplicada) · formato del banco ✅ · banco (david) en revisión · seed pendiente |
+| 2 | Base de datos + banco de problemas (seed) | ✅ hecho · migración y seed aplicados en Supabase (`DEMO01`, 25 alumnos simulados) |
 | 3 | API | pendiente |
 | 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | pendiente |
 | 5 | Diseño, demo y presentación | pendiente |
@@ -31,7 +31,7 @@ El plan completo, con las decisiones y las fases, está en
 2. **Supabase:** crea un proyecto en <https://supabase.com>. En *Project
    Settings → API* copia la URL y la clave `service_role` (o la nueva clave
    secreta `sb_secret_…`). Ejecuta `supabase/migrations/0001_init.sql` en el
-   SQL Editor (y `supabase/seed.sql` cuando exista).
+   SQL Editor y después `supabase/seed.sql`.
 3. **Variables:** `cp .env.example .env.local` y rellena los valores (ver tabla).
    `.env.local` está en `.gitignore`: nunca se sube.
 4. **Arrancar:** `npm run dev` y abre <http://localhost:3000/api/health>. Debe
@@ -90,8 +90,10 @@ lib/
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
+scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
+  seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
 DESIGN.md               línea de diseño: tokens, tipografía, componentes, reglas
@@ -155,6 +157,36 @@ Comprueba ids únicas con el prefijo del tema, sangría de 4 espacios, que cada
 explicación corresponda a una línea de código y que los malentendidos citados
 existan en el catálogo del tema. Avisa si no hay 4 problemas de bloques, 2 de
 explicar y unos 6 malentendidos por tema.
+
+## Seed y clase demo
+
+`supabase/seed.sql` lo **genera** `npm run seed:build` a partir del banco
+(`supabase/bank/*.json`); no se edita a mano. Si cambia el banco, se regenera
+y se vuelve a ejecutar en el SQL Editor. Es re-ejecutable: borra la clase
+`DEMO01` (todo lo que cuelga de ella se borra en cascada) y actualiza temas,
+malentendidos y problemas.
+
+Contenido de la clase demo **`DEMO01`** (datos sintéticos, todos los alumnos
+con `is_simulated = true`):
+
+- 25 alumnos simulados;
+- una sesión **cerrada de Variables** de hace 2 días (7 alumnos cambiaron dos
+  variables sin auxiliar y luego lo resolvieron), para tener memoria entre
+  sesiones;
+- una sesión **activa de Bucles** con 4 problemas elegidos y con su razón,
+  evaluaciones con el formato de `BlocksEvaluation`, mapa de calor, progreso,
+  pistas y diagnósticos:
+  - 12 alumnos con `range_end_inclusive`: la línea
+    `for i in range(1, n + 1):` aparece en rojo para 12 de 25;
+  - 6 alumnos con `accumulator_reset_in_loop`: la línea `total = 0`, en rojo
+    para 6;
+  - 5 alumnos sin errores, que ya van por el factorial y la explicación;
+  - 3 alumnos a medias;
+  - 3 alumnos encallados, con 3 fallos seguidos y 2 pistas cada uno.
+
+Los resultados de los ejercicios de explicar usan una forma provisional
+(`{ lines: [{ index, rating }] }`) hasta que exista el endpoint de
+explicaciones.
 
 ## `GET /api/health`
 

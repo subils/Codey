@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "bank:check": "tsx scripts/check-bank.ts"
+    "bank:check": "tsx scripts/check-bank.ts",
+    "seed:build": "tsx scripts/build-seed.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
