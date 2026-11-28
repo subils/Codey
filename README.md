@@ -129,8 +129,15 @@ public/brand/           isotipo oficial (negro y blanco, SVG)
 docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
 docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
+.github/workflows/ci.yml  CI: lint, tipos, banco, Blockly y build en cada PR
 vercel.json             región de las funciones (dub1, junto a Supabase)
 ```
+
+## Integración continua
+
+`.github/workflows/ci.yml` se ejecuta en cada PR y en cada push a `main`:
+lint, tipos, `bank:check`, `test:blockly` y `build`, sin secretos. Antes de
+pedir la revisión de una PR, que esté en verde.
 
 ## Diseño
 
