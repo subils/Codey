@@ -82,6 +82,8 @@ app/
   api/student/session   GET /api/student/session (alumno)
   api/evaluations       POST /api/evaluations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
+  api/classes, api/topics, api/sessions/**   vista del profe: EN CURSO (Alex), responden 501
+  teacher/page.tsx      /teacher: EN CURSO (Alex), solo un marcador
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
 lib/
@@ -159,7 +161,10 @@ Joshua, Behance, proyecto 241923673): la foto limpia no está publicada en
 ningún sitio, así que se reconstruyó desde la exportación de 1440px y el
 equipo la mejoró después con IA. Uso interno del hackathon, con permiso de la
 organización para usar recursos de terceros. Los enlaces "How it works" y
-"Contact" y las rutas `/student` y `/teacher` todavía no existen (fase 4).
+"Contact" y la ruta `/student` todavía no existen (fase 4). `/teacher` es de
+momento un marcador: la vista del profe la está haciendo Alex (rama
+`alex/teacher-view`) y sus ficheros llevan un aviso para que ningún agente la
+termine por su cuenta.
 
 ## Banco de problemas
 
