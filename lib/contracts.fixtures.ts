@@ -1,10 +1,20 @@
-import type {
-  ClassesData,
-  EvaluationData,
-  HeatmapData,
-  Recommendation,
-  StudentRef,
-  StudentSessionData,
+import {
+  deriveStudentState,
+  type ClassesData,
+  type ClassHint,
+  type ClassHintDraftData,
+  type ClassStudent,
+  type EvaluationData,
+  type HeatmapData,
+  type HeatmapLine,
+  type HeatmapProblem,
+  type HeatStatus,
+  type Recommendation,
+  type SessionProblem,
+  type StudentProblemProgress,
+  type StudentRef,
+  type StudentSessionData,
+  type TopicsData,
 } from "@/lib/contracts";
 
 /*
@@ -20,19 +30,180 @@ import type {
 
 const s = (i: number, name: string): StudentRef => ({ id: `sample-student-${i}`, name, isSimulated: true });
 
-const RANGE_STUDENTS = [
-  s(0, "Ana M."), s(1, "Pol R."), s(2, "Laia G."), s(3, "Marc S."), s(4, "Júlia F."), s(5, "Arnau P."),
-  s(6, "Martina C."), s(7, "Biel T."), s(8, "Nerea L."), s(9, "Oriol V."), s(10, "Carla B."), s(11, "Hugo D."),
+const NAMES = [
+  "Ana M.", "Pol R.", "Laia G.", "Marc S.", "Júlia F.", "Arnau P.", "Martina C.", "Biel T.", "Nerea L.",
+  "Oriol V.", "Carla B.", "Hugo D.", "Emma N.", "Jan E.", "Lucía O.", "Àlex H.", "Sara I.", "Pau J.",
+  "Noa K.", "Eric A.", "Mia Q.", "Adrià U.", "Clara W.", "Joel Y.", "Ona Z.",
+] as const;
+const STUDENTS = NAMES.map((name, i) => s(i, name));
+
+function range(from: number, to: number): number[] {
+  return Array.from({ length: to - from }, (_, k) => from + k);
+}
+
+/** Indexes of the students with each pattern of the DEMO01 seed. */
+const RANGE = range(0, 12); // 12 students stop range one value too early
+const ACCUMULATOR = range(11, 17); // 6 students reset the total inside the loop
+const AHEAD = range(17, 22); // 5 students who solve everything quickly
+const NOT_STARTED = range(22, 25); // 3 students who have not answered yet
+const STUCK = [8, 9, 10]; // 3 wrong blocks in a row on "Sum from 1 to n"
+
+export const topicsFixture: TopicsData = [
+  { id: "variables", name: "Variables", position: 1 },
+  { id: "conditionals", name: "Conditionals", position: 2 },
+  { id: "loops", name: "Loops", position: 3 },
 ];
-const ACC_STUDENTS = [s(11, "Hugo D."), s(12, "Emma N."), s(13, "Jan E."), s(14, "Lucía O."), s(15, "Àlex H."), s(16, "Sara I.")];
 
 export const classesFixture: ClassesData = [
   {
     id: "sample-class",
     name: "Demo class · 1st Bachillerato",
     joinCode: "DEMO01",
-    studentCount: 25,
+    studentCount: STUDENTS.length,
     activeSession: { id: "sample-session", topicId: "loops", createdAt: "2026-11-28T15:35:00.000Z" },
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Heatmap: each student's line statuses first; class counts are derived from
+// them, so every screen of the teacher view agrees with every other one.
+// ---------------------------------------------------------------------------
+
+type ProblemSpec = SessionProblem & {
+  lines: string[];
+  /** Line statuses of student `i`, or null if they did not try this problem. */
+  statusOf: (i: number) => HeatStatus[] | null;
+  wrongStreakOf?: (i: number) => number;
+};
+
+const all = (n: number): HeatStatus[] => Array.from({ length: n }, () => "correct");
+/** Copy of `lines` with the given line indexes set to `status`. */
+const mark = (lines: HeatStatus[], status: HeatStatus, ...indexes: number[]): HeatStatus[] =>
+  lines.map((current, k) => (indexes.includes(k) ? status : current));
+const started = (i: number) => !NOT_STARTED.includes(i);
+
+const PROBLEMS: ProblemSpec[] = [
+  {
+    id: "conditionals-even-odd",
+    type: "blocks",
+    title: "Even or odd?",
+    position: 1,
+    topicId: "conditionals",
+    lines: ["n = 7", "if n % 2 == 0:", '    print("even")', "else:", '    print("odd")'],
+    statusOf: (i) => (!started(i) ? null : [5, 14].includes(i) ? mark(all(5), "wrong", 1) : all(5)),
+  },
+  {
+    id: "conditionals-max-two",
+    type: "blocks",
+    title: "The larger of two numbers",
+    position: 2,
+    topicId: "conditionals",
+    lines: ["a = 4", "b = 9", "if a > b:", "    print(a)", "else:", "    print(b)"],
+    statusOf: (i) => (!started(i) ? null : [3, 7].includes(i) ? mark(all(6), "missing", 4, 5) : all(6)),
+  },
+  {
+    id: "loops-sum-to-n",
+    type: "blocks",
+    title: "Sum from 1 to n",
+    position: 3,
+    topicId: "loops",
+    lines: ["n = 5", "total = 0", "for i in range(1, n + 1):", "    total = total + i", "print(total)"],
+    statusOf: (i) => {
+      if (!started(i)) return null;
+      let lines = all(5);
+      if (RANGE.includes(i)) lines = mark(lines, "wrong", 2);
+      if (ACCUMULATOR.includes(i)) lines = mark(lines, "wrong", 1);
+      if ([0, 4, 6].includes(i)) lines = mark(lines, "missing", 3, 4);
+      return lines;
+    },
+    wrongStreakOf: (i) => (STUCK.includes(i) ? 3 : RANGE.includes(i) ? 1 : 0),
+  },
+  {
+    id: "loops-multiplication-table",
+    type: "blocks",
+    title: "Multiplication table",
+    position: 4,
+    topicId: "loops",
+    lines: ["n = 7", "for i in range(1, 11):", "    print(n * i)"],
+    statusOf: (i) => (!(i < 8 || AHEAD.includes(i)) ? null : i < 5 ? mark(all(3), "wrong", 1) : all(3)),
+  },
+  {
+    id: "loops-explain-accumulator",
+    type: "explain",
+    title: "Adding up with range(n)",
+    position: 5,
+    topicId: "loops",
+    lines: ["n = 4", "total = 0", "for i in range(n):", "    total = total + i", "print(total)"],
+    statusOf: (i) => (!AHEAD.includes(i) ? null : i < 19 ? mark(all(5), "partial", 2) : all(5)),
+  },
+];
+
+function progressOf(spec: ProblemSpec, i: number): StudentProblemProgress {
+  const statuses = spec.statusOf(i);
+  const solved = statuses !== null && statuses.every((status) => status === "correct");
+  return {
+    problemId: spec.id,
+    attempted: statuses !== null,
+    solved,
+    wrongStreak: solved ? 0 : (spec.wrongStreakOf?.(i) ?? 0),
+    hintsShown: STUCK.includes(i) && spec.id === "loops-sum-to-n" ? 1 : 0,
+    lines: statuses ?? spec.lines.map(() => null),
+  };
+}
+
+const progressByStudent = STUDENTS.map((_, i) => PROBLEMS.map((spec) => progressOf(spec, i)));
+
+const classStudents: ClassStudent[] = STUDENTS.map((student, i) => ({
+  ...student,
+  state: deriveStudentState(progressByStudent[i]),
+  problems: progressByStudent[i],
+})).sort((a, b) => a.name.localeCompare(b.name));
+
+function heatmapProblem(spec: ProblemSpec, index: number): HeatmapProblem {
+  const tried = STUDENTS.map((student, i) => ({ student, p: progressByStudent[i][index] })).filter(
+    ({ p }) => p.attempted,
+  );
+  const lines: HeatmapLine[] = spec.lines.map((text, line) => {
+    const count = (status: HeatStatus) => tried.filter(({ p }) => p.lines[line] === status).length;
+    return {
+      index: line,
+      text,
+      correct: count("correct"),
+      wrong: count("wrong"),
+      missing: count("missing"),
+      partial: count("partial"),
+      struggling: tried
+        .filter(({ p }) => p.lines[line] === "wrong" || p.lines[line] === "partial")
+        .map(({ student }) => student),
+    };
+  });
+  return {
+    id: spec.id,
+    type: spec.type,
+    title: spec.title,
+    position: spec.position,
+    topicId: spec.topicId,
+    lines,
+    attempted: tried.length,
+    solved: tried.filter(({ p }) => p.solved).length,
+  };
+}
+
+const sessionProblems: SessionProblem[] = PROBLEMS.map(({ id, type, title, position, topicId }) => ({
+  id,
+  type,
+  title,
+  position,
+  topicId,
+}));
+
+const classHintsFixture: ClassHint[] = [
+  {
+    id: "sample-class-hint-1",
+    problemId: "loops-sum-to-n",
+    text: "(sample) Before you run it, say out loud the last number your loop visits. Is it the one you want?",
+    source: "ai",
+    createdAt: "2026-11-28T15:52:00.000Z",
   },
 ];
 
@@ -43,58 +214,34 @@ export const heatmapFixture: HeatmapData = {
     createdAt: "2026-11-28T15:35:00.000Z",
     topic: { id: "loops", name: "Loops", position: 3 },
     class: { id: "sample-class", name: "Demo class · 1st Bachillerato", joinCode: "DEMO01" },
-    problems: [],
+    problems: sessionProblems,
   },
-  activeStudents: 25,
-  problems: [
-    {
-      id: "loops-sum-to-n",
-      type: "blocks",
-      title: "Sum from 1 to n",
-      position: 1,
-      reason: "(sample) Covers where range stops and where the accumulator starts.",
-      attempted: 25,
-      solved: 5,
-      lines: [
-        { index: 0, text: "n = 5", correct: 25, wrong: 0, missing: 0, partial: 0, struggling: [] },
-        { index: 1, text: "total = 0", correct: 19, wrong: 6, missing: 0, partial: 0, struggling: ACC_STUDENTS },
-        { index: 2, text: "for i in range(1, n + 1):", correct: 13, wrong: 12, missing: 0, partial: 0, struggling: RANGE_STUDENTS },
-        { index: 3, text: "    total = total + i", correct: 22, wrong: 0, missing: 3, partial: 0, struggling: [] },
-        { index: 4, text: "print(total)", correct: 22, wrong: 0, missing: 3, partial: 0, struggling: [] },
-      ],
-    },
-    {
-      id: "loops-multiplication-table",
-      type: "blocks",
-      title: "Multiplication table",
-      position: 2,
-      reason: "(sample) Short follow-up on range end values.",
-      attempted: 13,
-      solved: 5,
-      lines: [
-        { index: 0, text: "n = 7", correct: 13, wrong: 0, missing: 0, partial: 0, struggling: [] },
-        { index: 1, text: "for i in range(1, 11):", correct: 5, wrong: 8, missing: 0, partial: 0, struggling: RANGE_STUDENTS.slice(0, 8) },
-        { index: 2, text: "    print(n * i)", correct: 13, wrong: 0, missing: 0, partial: 0, struggling: [] },
-      ],
-    },
-  ],
+  activeStudents: classStudents.filter((st) => st.state !== "not_started").length,
+  problems: PROBLEMS.map(heatmapProblem),
   misconceptions: [
     {
       code: "range_end_inclusive",
       concept: "range",
       description: "Thinks range includes its end value: that range(1, 5) reaches 5.",
-      students: RANGE_STUDENTS.map((st, i) => ({ ...st, confidence: 0.84, seenBefore: i < 2 })),
+      students: RANGE.map((i, k) => ({ ...STUDENTS[i], confidence: 0.84, seenBefore: k < 2 })),
     },
     {
       code: "accumulator_reset_in_loop",
       concept: "accumulator",
       description: "Puts total = 0 inside the loop, so it restarts on every iteration.",
-      students: ACC_STUDENTS.map((st) => ({ ...st, confidence: 0.82, seenBefore: false })),
+      students: ACCUMULATOR.map((i) => ({ ...STUDENTS[i], confidence: 0.82, seenBefore: false })),
     },
   ],
-  stuck: [8, 9, 10].map((i) => ({ ...RANGE_STUDENTS[i], problemId: "loops-sum-to-n", wrongStreak: 3, hintsShown: 2 })),
-  ahead: [s(17, "Pau J."), s(18, "Noa K."), s(19, "Eric A."), s(20, "Mia Q."), s(21, "Adrià U.")].map((st) => ({ ...st, solvedCount: 4 })),
+  stuck: STUCK.map((i) => ({ ...STUDENTS[i], problemId: "loops-sum-to-n", wrongStreak: 3, hintsShown: 1 })),
+  ahead: AHEAD.map((i) => ({ ...STUDENTS[i], solvedCount: PROBLEMS.length })),
+  students: classStudents,
+  classHints: classHintsFixture,
   generatedAt: "2026-11-28T16:00:00.000Z",
+};
+
+export const classHintDraftFixture: ClassHintDraftData = {
+  problemId: "loops-sum-to-n",
+  text: "(sample) Many of you stop one number too early. Write down every value your loop variable takes when n = 5.",
 };
 
 export const recommendationFixture: Recommendation = {
@@ -129,19 +276,21 @@ export const studentSessionFixture: StudentSessionData = {
         title: "Sum from 1 to n",
         statement: "Given n = 5, add up every number from 1 to n (1 + 2 + 3 + 4 + 5) and print the result.",
         difficulty: 1,
-        position: 1,
+        position: 3,
         variables: ["n", "total", "i"],
         progress: { solved: false, wrongStreak: 1, hintsShown: 0 },
+        classHints: [{ text: classHintsFixture[0].text, createdAt: classHintsFixture[0].createdAt }],
       },
       {
         id: "loops-explain-accumulator",
         type: "explain",
-        title: "Adding with range(n)",
+        title: "Adding up with range(n)",
         statement: "Read the code and explain in your own words what each line does.",
         difficulty: 1,
-        position: 4,
+        position: 5,
         codeLines: ["n = 4", "total = 0", "for i in range(n):", "    total = total + i", "print(total)"],
         progress: { solved: false, wrongStreak: 0, hintsShown: 0 },
+        classHints: [],
       },
     ],
   },

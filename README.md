@@ -87,8 +87,11 @@ app/
   api/evaluations       POST /api/evaluations (alumno, IA)
   api/explanations      POST /api/explanations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
+  teacher/login         /teacher/login: PIN del profe
+  teacher/(dashboard)   pantallas del profe (Alex, EN CURSO): Students, Topics, Overall performance
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
+components/teacher/     pantallas y piezas de la vista del profe (mapa de calor, personajes de estado…)
 lib/
   ai/normalize.ts       normalizes Python programs: exact shortcut and cache hash
   ai/guard.ts           anti-solution guard: rejects hints that reveal the solution
@@ -112,6 +115,7 @@ lib/
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
+  teacher/*.ts(x)       pantallas del profe (Alex): provider + polling, aggregate.ts (funciones puras y tests)
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
 scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
@@ -237,6 +241,40 @@ de `[data-lenis-prevent]`. Con `prefers-reduced-motion` no se activa. En `wk`
 no corre `requestAnimationFrame`; para probarlo, carga antes un shim con
 `wk init "requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16)" open …`.
 
+## Teacher view · screens
+
+Pantallas del profe (dueño: Alex, en curso). Las rutas de la API son de
+David y van en su propia sección, "Teacher view · API".
+
+`/teacher/login` pide el PIN. El layout `app/teacher/(dashboard)` es la guarda:
+sin la cookie del profe, vuelve al login. La composición sigue la referencia
+`08`: barra lateral de 260px, lienzo central y panel de sesión de 300px a la
+derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
+
+- **Students** (`/teacher/students`): todos los alumnos con su personaje de
+  estado (*stuck* arriba y *not started* al final). Al abrir un alumno se ve su
+  mapa de calor en cada problema.
+- **Problema** (`/teacher/problems/[id]`): el mapa de calor medio de la clase
+  (al pulsar una línea roja salen los alumnos que la fallan), quién lo ha hecho
+  y el panel de **pista a toda la clase** (borrador de la IA o escrita por el
+  profe; nada se envía sin pulsar "Send to all students").
+- **Topics** (`/teacher/topics`): las 3 tarjetas, con el tema de ahora y el de
+  antes. En cada tema, sus problemas en la sesión y **SELECT TOPIC**, que cambia
+  de tema sin cerrar la sesión (o la crea si no hay).
+- **Overall performance** (`/teacher/overview`): todos los problemas con su
+  tema y la recomendación de la IA (stay, advance o review), que el profe aplica
+  o ignora.
+
+Datos: `lib/teacher/teacher-data-provider.tsx` pide `GET /api/sessions/[id]/heatmap`
+cada 3 s una sola vez para todas las pantallas (sin caché, se pausa con la
+pestaña oculta y conserva el último dato si falla una petición). Es el **único
+sitio** que elige entre datos de ejemplo y la API: en desarrollo usa los
+fixtures (aviso "Sample data" en la barra lateral) hasta que las rutas de David
+estén en `main`; con `NEXT_PUBLIC_TEACHER_DATA=api` usa la API real. En
+producción siempre usa la API. `lib/teacher/aggregate.ts` tiene las lecturas
+puras del mapa de calor (medias, vista de alumno, tema anterior, veredicto) y
+sus tests: `npm test`.
+
 ## Banco de problemas
 
 Un fichero por tema en `supabase/bank/`: `variables.json`,
@@ -338,10 +376,13 @@ vez de fallar en la demo. Lo que incluye:
 - **Rutas:** las rutas en un solo sitio (`API.heatmap(id)`, `API.join`…).
 - **Constantes:** `HINT_STREAK_THRESHOLD = 3` y `DASHBOARD_POLL_MS = 3000`.
 - **Esquemas de salida de la IA:** `RecommendationPayload`,
-  `ProblemPickOutput` y `ExplanationOutput`, para usarlos con
-  `generateStructured()`.
+  `ProblemPickOutput`, `ExplanationOutput` y `ClassHintDraftOutput`, para
+  usarlos con `generateStructured()`.
 - **`deriveVariables(solutionLines)`:** las variables que fija cada problema de
   bloques, que es lo único de la solución que puede ver el alumno.
+- **`deriveStudentState(progress)`:** el estado de un alumno en la sesión
+  (`not_started`, `working`, `stuck`, `ahead` o `solved`). La usan la ruta del
+  mapa de calor y las pantallas del profe, para que coincidan siempre.
 - **Seguridad:** los tipos del alumno no tienen ningún campo de solución,
   razonamiento ni malentendido.
 - **Uso en el navegador:** el archivo se puede importar desde el cliente
@@ -355,6 +396,23 @@ producción como datos o IA reales.
 Una ruta añadida respecto a `docs/PLAN.md`: `GET /api/classes` (lista de
 clases con su sesión activa). La pantalla del profe la necesita para elegir
 clase y reabrir una sesión en curso, como la de `DEMO01`.
+
+Cambios de la vista del profe (28/11/2026), que se apartan de `docs/PLAN.md`:
+
+- **Sin el porqué de cada problema:** `SessionProblem` ya no trae `reason`
+  (la columna sigue en `session_problems`) y trae `topicId`, porque una sesión
+  puede tener problemas de varios temas.
+- **Cambiar de tema no cierra la sesión:** `POST /api/sessions/[id]/topic
+  { topicId }` añade los problemas del tema nuevo al final, o solo cambia el
+  tema si ya tenía problemas en la sesión (sin IA).
+- **El mapa de calor trae a toda la clase:** `HeatmapData.students` (cada
+  alumno con su estado y el estado de cada línea en cada problema) y
+  `HeatmapData.classHints`.
+- **Pistas a toda la clase:** `POST /api/sessions/[id]/class-hints/draft`
+  (borrador de la IA, no se guarda) y `POST /api/sessions/[id]/class-hints`
+  (el profe la envía). Las dos pasan la guarda anti-solución. El alumno las
+  recibe en `classHints` de cada problema, opcional hasta que exista la
+  migración de pistas a la clase (`0003`).
 
 ## Sesiones sin login
 
@@ -456,9 +514,15 @@ IA. Incluye:
   `seenBefore` si el alumno ya los traía;
 - los alumnos encallados (racha ≥ 2 o ≥ 2 pistas) y los adelantados (≥ 60 %
   de los problemas resueltos).
+- el tema de cada problema (`topicId`) y todos los alumnos de la clase con su
+  estado de `deriveStudentState()` y el último estado de cada línea (para la
+  vista del profe);
+- `classHints` vacío hasta que exista la tabla de pistas a la clase (la
+  migración de David; `0002` ya la usa `0002_hardening.sql`, así que irá en
+  `0003`).
 
 Lo usan las recomendaciones. La ruta `GET /api/sessions/[id]/heatmap` (de
-Alex) puede llamarlo directamente. Con `DEMO01` refleja los patrones del seed:
+David) puede llamarlo directamente. Con `DEMO01` refleja los patrones del seed:
 la línea del `range` fallada por 12 de 25, 3 alumnos encallados y 5
 adelantados.
 
