@@ -3,108 +3,108 @@
   "misconceptions": [
     {
       "code": "assignment_direction",
-      "concept": "asignación",
-      "description": "Cree que en «a = b» el valor de a pasa a b, al revés de lo que ocurre: el valor de la derecha se guarda en la variable de la izquierda."
+      "concept": "assignment",
+      "description": "Thinks that in «a = b» the value of a goes into b. It is the other way round: the value on the right is stored in the variable on the left."
     },
     {
       "code": "assignment_as_equation",
-      "concept": "asignación",
-      "description": "Lee «=» como una igualdad matemática, así que «x = x + 1» le parece imposible en vez de «calcula x + 1 y guárdalo en x»."
+      "concept": "assignment",
+      "description": "Reads «=» as a mathematical equality, so «x = x + 1» looks impossible instead of meaning «compute x + 1 and store it in x»."
     },
     {
       "code": "variable_link",
-      "concept": "copia de valores",
-      "description": "Cree que tras «y = x» las dos variables quedan enlazadas y que y cambia cuando después cambia x."
+      "concept": "copying values",
+      "description": "Thinks that after «y = x» both variables stay linked, so y changes when x changes later."
     },
     {
       "code": "swap_without_temp",
-      "concept": "intercambio",
-      "description": "Para intercambiar dos variables hace «a = b» y luego «b = a» sin variable auxiliar, y pierde el valor original de a."
+      "concept": "swapping",
+      "description": "To swap two variables writes «a = b» and then «b = a» without a temporary variable, and loses the original value of a."
     },
     {
       "code": "operator_precedence",
-      "concept": "expresiones",
-      "description": "Ignora que * va antes que + y que los paréntesis cambian el orden: cree que «2 * base + altura» dobla las dos medidas."
+      "concept": "expressions",
+      "description": "Ignores that * goes before + and that parentheses change the order: thinks «2 * width + height» doubles both sides."
     },
     {
       "code": "print_name_vs_value",
-      "concept": "mostrar resultados",
-      "description": "Escribe «print(\"area\")» esperando ver el valor: no distingue entre el texto entre comillas y el valor de la variable."
+      "concept": "printing results",
+      "description": "Writes «print(\"area\")» expecting to see the value: does not tell apart the quoted text from the value of the variable."
     }
   ],
   "problems": [
     {
       "id": "variables-sum-two",
       "type": "blocks",
-      "title": "Suma de dos números",
-      "statement": "Dados a = 6 y b = 3, guarda su suma en una variable llamada suma y muéstrala.",
+      "title": "Sum of two numbers",
+      "statement": "Given a = 6 and b = 3, store their sum in a variable called total and print it.",
       "difficulty": 1,
       "targetMisconceptions": ["assignment_direction", "print_name_vs_value"],
-      "source": { "name": "Jutge.org P57548 «Suma de dos enters» (adaptado)", "url": "https://jutge.org/problems/P57548_ca" },
-      "solutionLines": ["a = 6", "b = 3", "suma = a + b", "print(suma)"]
+      "source": { "name": "Jutge.org P57548 «Suma de dos enters» (adapted)", "url": "https://jutge.org/problems/P57548_ca" },
+      "solutionLines": ["a = 6", "b = 3", "total = a + b", "print(total)"]
     },
     {
       "id": "variables-rectangle-area",
       "type": "blocks",
-      "title": "Área de un rectángulo",
-      "statement": "Un rectángulo mide base = 8 y altura = 3. Guarda su área (base por altura) en una variable llamada area y muéstrala.",
+      "title": "Area of a rectangle",
+      "statement": "A rectangle has width = 8 and height = 3. Store its area (width times height) in a variable called area and print it.",
       "difficulty": 1,
       "targetMisconceptions": ["print_name_vs_value", "assignment_direction"],
-      "source": { "name": "LaunchCode, Exercises: Data & Variables (adaptado)", "url": "https://education.launchcode.org/lchs/chapters/data-and-variables/exercises.html" },
-      "solutionLines": ["base = 8", "altura = 3", "area = base * altura", "print(area)"]
+      "source": { "name": "LaunchCode, Exercises: Data & Variables (adapted)", "url": "https://education.launchcode.org/lchs/chapters/data-and-variables/exercises.html" },
+      "solutionLines": ["width = 8", "height = 3", "area = width * height", "print(area)"]
     },
     {
       "id": "variables-rectangle-perimeter",
       "type": "blocks",
-      "title": "Perímetro de un rectángulo",
-      "statement": "Un rectángulo mide base = 8 y altura = 3. Guarda su perímetro (la suma de sus cuatro lados) en una variable llamada perimetro y muéstrala.",
+      "title": "Perimeter of a rectangle",
+      "statement": "A rectangle has width = 8 and height = 3. Store its perimeter (the sum of its four sides) in a variable called perimeter and print it.",
       "difficulty": 2,
       "targetMisconceptions": ["operator_precedence", "print_name_vs_value"],
-      "source": { "name": "A Byte of Python, Operators and Expressions (adaptado)", "url": "https://www.ibiblio.org/g2swap/byteofpython/read/expressions.html" },
-      "solutionLines": ["base = 8", "altura = 3", "perimetro = 2 * (base + altura)", "print(perimetro)"]
+      "source": { "name": "A Byte of Python, Operators and Expressions (adapted)", "url": "https://www.ibiblio.org/g2swap/byteofpython/read/expressions.html" },
+      "solutionLines": ["width = 8", "height = 3", "perimeter = 2 * (width + height)", "print(perimeter)"]
     },
     {
       "id": "variables-swap",
       "type": "blocks",
-      "title": "Intercambiar dos variables",
-      "statement": "Dados a = 3 y b = 7, intercambia sus valores para que a valga 7 y b valga 3, y muestra a y b.",
+      "title": "Swap two variables",
+      "statement": "Given a = 3 and b = 7, swap their values so that a is 7 and b is 3, then print a and b.",
       "difficulty": 2,
       "targetMisconceptions": ["swap_without_temp", "assignment_direction"],
-      "source": { "name": "DTU 02002, Week 1: Introduction (adaptado)", "url": "https://02002.compute.dtu.dk/exercises/ex1.html" },
-      "solutionLines": ["a = 3", "b = 7", "aux = a", "a = b", "b = aux", "print(a, b)"]
+      "source": { "name": "DTU 02002, Week 1: Introduction (adapted)", "url": "https://02002.compute.dtu.dk/exercises/ex1.html" },
+      "solutionLines": ["a = 3", "b = 7", "temp = a", "a = b", "b = temp", "print(a, b)"]
     },
     {
       "id": "variables-explain-copy",
       "type": "explain",
-      "title": "¿Cuánto vale y?",
-      "statement": "Lee el código y explica con tus palabras qué hace cada línea.",
+      "title": "What is the value of y?",
+      "statement": "Read the code and explain in your own words what each line does.",
       "difficulty": 2,
       "targetMisconceptions": ["variable_link", "assignment_as_equation"],
-      "source": { "name": "Loyola Introduction to Computer Science in Python, Variables and Assignment (adaptado)", "url": "https://introcs-python.cs.luc.edu/data/variables.html" },
+      "source": { "name": "Loyola Introduction to Computer Science in Python, Variables and Assignment (adapted)", "url": "https://introcs-python.cs.luc.edu/data/variables.html" },
       "codeLines": ["x = 5", "x = x + 1", "y = x", "x = 10", "print(y)"],
       "referenceExplanations": [
-        "Crea la variable x y guarda en ella el valor 5.",
-        "Calcula x + 1 con el valor actual de x (5) y guarda el resultado, 6, otra vez en x.",
-        "Copia en y el valor que tiene x en este momento, 6. A partir de aquí y es independiente de x.",
-        "Cambia el valor de x a 10. Esto no afecta a y, que sigue valiendo 6.",
-        "Muestra el valor de y, que es 6."
+        "Creates the variable x and stores the value 5 in it.",
+        "Computes x + 1 with the current value of x (5) and stores the result, 6, back in x.",
+        "Copies into y the value x has right now, 6. From here on y is independent of x.",
+        "Changes the value of x to 10. This does not affect y, which is still 6.",
+        "Prints the value of y, which is 6."
       ]
     },
     {
       "id": "variables-explain-sum-three",
       "type": "explain",
-      "title": "Suma de tres números",
-      "statement": "Lee el código y explica con tus palabras qué hace cada línea.",
+      "title": "Sum of three numbers",
+      "statement": "Read the code and explain in your own words what each line does.",
       "difficulty": 1,
       "targetMisconceptions": ["assignment_direction", "print_name_vs_value"],
-      "source": { "name": "Jutge.org X41917 «Introducció (01)» (adaptado)", "url": "https://jutge.org/problems/X41917_ca" },
-      "codeLines": ["a = 1", "b = 2", "c = 3", "suma = a + b + c", "print(suma)"],
+      "source": { "name": "Jutge.org X41917 «Introducció (01)» (adapted)", "url": "https://jutge.org/problems/X41917_ca" },
+      "codeLines": ["a = 1", "b = 2", "c = 3", "total = a + b + c", "print(total)"],
       "referenceExplanations": [
-        "Crea la variable a y guarda en ella el valor 1.",
-        "Crea la variable b y guarda en ella el valor 2.",
-        "Crea la variable c y guarda en ella el valor 3.",
-        "Suma los valores de a, b y c (1 + 2 + 3) y guarda el resultado, 6, en la variable suma.",
-        "Muestra el valor de la variable suma, que es 6."
+        "Creates the variable a and stores the value 1 in it.",
+        "Creates the variable b and stores the value 2 in it.",
+        "Creates the variable c and stores the value 3 in it.",
+        "Adds the values of a, b and c (1 + 2 + 3) and stores the result, 6, in the variable total.",
+        "Prints the value of the variable total, which is 6."
       ]
     }
   ]
