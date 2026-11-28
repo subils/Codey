@@ -18,8 +18,8 @@ El plan completo, con las decisiones y las fases, está en
 
 | Fase | Contenido | Estado |
 | --- | --- | --- |
-| 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Vercel conectado · **falta proyecto Supabase** |
-| 2 | Base de datos + banco de problemas (seed) | en curso: migración ✅ · formato del banco ✅ · banco (david) y seed pendientes |
+| 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Supabase `codey` (eu-west-1) con la migración aplicada · `/api/health` en verde en local y producción |
+| 2 | Base de datos + banco de problemas (seed) | en curso: migración ✅ (aplicada) · formato del banco ✅ · banco (david) y seed pendientes |
 | 3 | API | pendiente |
 | 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | pendiente |
 | 5 | Diseño, demo y presentación | pendiente |
@@ -88,10 +88,22 @@ scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
+PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
+DESIGN.md               línea de diseño: tokens, tipografía, componentes, reglas
+design/inspo/           las 8 referencias visuales (la app debe serles fiel)
 docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
 docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
 ```
+
+## Diseño
+
+La línea visual está en [`DESIGN.md`](DESIGN.md) y sale de las referencias de
+`design/inspo/`: la landing copia su composición casi al 100 % y el dashboard
+sigue `08-dashboard-app`. Los tokens ya están en `app/globals.css` y se usan
+con Tailwind (`bg-ground`, `text-ink-soft`, `bg-topic-loops`, `rounded-card`,
+`font-serif`, `font-mono`, `shadow-soft`…). Fuentes: Figtree (interfaz),
+Instrument Serif (titulares de landing) y JetBrains Mono (código).
 
 ## Banco de problemas
 

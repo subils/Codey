@@ -1,0 +1,366 @@
+---
+name: Codey
+description: Práctica de programación en clase, con personajes geométricos, color de juguete y calma de producto.
+colors:
+  ground: "#F8F4F2"
+  surface: "#FFFFFF"
+  surface-sunk: "#F1ECE9"
+  canvas-app: "#FAFAFA"
+  line: "#E7E1DD"
+  ink: "#161616"
+  ink-soft: "#5E5853"
+  ink-faint: "#8F8883"
+  pink: "#FFA6D5"
+  rose: "#FF6FB5"
+  plum: "#9A62C8"
+  lilac: "#B48ADB"
+  sky: "#19A7FF"
+  blue: "#0B63F3"
+  forest: "#0A8A43"
+  green: "#12A957"
+  tomato: "#FF5A1E"
+  orange: "#FF7A00"
+  amber: "#FF9E0C"
+  sun: "#FFC40D"
+  pastel-lavender: "#C3CBF6"
+  pastel-sky: "#B2DDF6"
+  pastel-mint: "#C6EBCF"
+  pastel-lime: "#DDF6AE"
+  pastel-pink: "#F9CDE5"
+  pastel-lilac: "#DCD0FA"
+  topic-variables: "#19A7FF"
+  topic-conditionals: "#9A62C8"
+  topic-loops: "#FF7A00"
+  heat-wrong: "#FF5A1E"
+  heat-right: "#12A957"
+typography:
+  display-serif:
+    fontFamily: "Instrument Serif, Georgia, serif"
+    fontSize: "4.5rem"
+    fontWeight: 400
+    lineHeight: 0.95
+    letterSpacing: "-0.02em"
+  display-sans:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "3.5rem"
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
+  heading:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.55
+    letterSpacing: "0em"
+  small:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: "0em"
+  sticker:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "0.9375rem"
+    fontWeight: 500
+    lineHeight: 1
+    letterSpacing: "0.04em"
+  code:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.6
+    letterSpacing: "0em"
+rounded:
+  sm: "10px"
+  md: "14px"
+  lg: "24px"
+  xl: "32px"
+  pill: "999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "48px"
+  2xl: "96px"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.md}"
+    padding: "14px 24px"
+    height: "48px"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "12px 20px"
+    height: "44px"
+  nav-pill:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "6px 6px 6px 16px"
+    height: "52px"
+  sticker:
+    backgroundColor: "{colors.pastel-lime}"
+    textColor: "{colors.ink}"
+    typography: "{typography.sticker}"
+    rounded: "{rounded.pill}"
+    padding: "16px 28px"
+  feature-card:
+    backgroundColor: "{colors.pastel-lavender}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "40px 32px 0"
+  app-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "24px"
+  chip:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-soft}"
+    typography: "{typography.small}"
+    rounded: "{rounded.sm}"
+    padding: "4px 10px"
+---
+
+# Design System: Codey
+
+## Overview
+
+Codey vive entre dos mundos de las referencias (`design/inspo/`) y los une con
+una sola regla: **calma de producto en la estructura, juguete en los
+personajes.**
+
+- **Juguete:** personajes geométricos planos con caras de trazo negro
+  (`01-personajes-emociones`), stickers en forma de píldora inclinados
+  (`07-landing-hero-serif-stickers`) y un racimo de formas de colores en la
+  cabecera (`05-landing-hero-ilustracion`). Color saturado, alegre, de
+  Bachillerato sin ser infantil.
+- **Producto:** fondo claro casi blanco, tipografía grande y limpia, mucho
+  aire, navegación en píldora flotante (`06`, `07`), tarjetas pastel con un
+  trozo de interfaz real asomando (`03`) y un dashboard blanco y ordenado
+  (`08`).
+
+Tema claro único: Codey se usa en aulas iluminadas y se proyecta; el claro
+se lee mejor desde la última fila.
+
+Fidelidad: la composición de la landing se copia casi al 100 % de `05`, `06`
+y `07`, y el dashboard del profe sigue `08`. **Se copia la composición, el
+ritmo y el lenguaje; nunca el arte ni las marcas ajenas.** Los personajes, la
+ilustración de cabecera y los avatares son dibujos propios de Codey en este
+estilo.
+
+## Colors
+
+Estrategia: neutros cálidos de base y una paleta de juguete completa que solo
+vive en personajes, stickers, temas y el mapa de calor.
+
+### Primary
+
+- **Tinta** (`ink`): todo el texto principal, el botón primario y los trazos
+  de las caras de los personajes. Casi negro, nunca negro puro.
+
+### Secondary
+
+- **Paleta de personajes** (`pink` … `sun`, 12 colores sacados de `01`):
+  rellenos planos de personajes, stickers y la ilustración de cabecera. Un
+  personaje = un color plano, sin degradados.
+- **Pasteles** (`pastel-*`): campos de las tarjetas de sección (`03`) y de los
+  stickers (`07`).
+
+### Tertiary
+
+- **Colores de tema:** Variables = cielo (`topic-variables`), Condicionales =
+  ciruela (`topic-conditionals`), Bucles = naranja (`topic-loops`). Se repiten
+  en la tarjeta del tema, en su personaje y en los bloques de Blockly de esa
+  categoría.
+- **Mapa de calor:** fallos en tomate (`heat-wrong`) y aciertos en verde
+  (`heat-right`). La intensidad es la frecuencia: el fondo de la línea mezcla
+  el color con la superficie del 8 % (pocos) al 70 % (casi todos).
+
+### Neutral
+
+- **Suelo** (`ground`): fondo de la landing, blanco roto rosado de `01`.
+- **Lienzo de la app** (`canvas-app`) y **superficie** (`surface`): dashboard
+  y tarjetas de `08`.
+- **Línea** (`line`): bordes finos de 1px. **Tinta suave** (`ink-soft`) para
+  subtítulos y **tinta tenue** (`ink-faint`) solo para metadatos, nunca para
+  texto que hay que leer.
+
+### Named Rules
+
+**The Semantic Colors Rule.** Tomate y verde están reservados al mapa de
+calor y al estado de los bloques (mal / bien). Ningún adorno los usa.
+
+**The One Shape One Color Rule.** Cada personaje es una forma con un único
+color plano y una cara negra. Sin sombras, sin degradados, sin contorno.
+
+## Typography
+
+Tres voces, cada una con un trabajo:
+
+- **Figtree** (sans amable y geométrica): interfaz, cuerpo y titulares de
+  producto, en la línea de `01`, `05` y `08`.
+- **Instrument Serif** (serif alta y estrecha): solo titulares de landing y
+  de sección (`07`, `03`). Una palabra en *cursiva* por titular como mucho,
+  para el énfasis ("que *enseña*").
+- **JetBrains Mono**: código Python, stickers y números del mapa de calor. Es
+  la fuente del patrocinador del reto y la del código que enseñamos.
+
+### Hierarchy
+
+- **Display serif** (`display-serif`): titular del hero en la variante
+  editorial y titulares de sección de la landing.
+- **Display sans** (`display-sans`): titular del hero en la variante
+  ilustrada (`05`), con la marca "Codey" en gris encima.
+- **Heading** (`heading`): títulos de tarjeta y de pantalla de la app.
+- **Body** (`body`): texto corrido, con un máximo de 65 caracteres por línea.
+- **Small** (`small`): etiquetas, chips y metadatos.
+- **Sticker** (`sticker`): mayúsculas en las píldoras inclinadas.
+- **Code** (`code`): todo el Python, en bloques y en el mapa de calor.
+
+### Named Rules
+
+**The Serif Is For Landing Rule.** Instrument Serif no entra en la app de
+trabajo (dashboard, ejercicio). Allí todo es Figtree y JetBrains Mono.
+
+## Layout
+
+- **Landing:** columna central de 1200px como máximo, todo centrado como en
+  `05`, `06` y `07`. Navegación en píldora flotante, centrada arriba. El hero
+  es un panel redondeado (`rounded.xl`) sobre el suelo, con la ilustración en
+  la mitad superior y el titular, el subtítulo y el CTA en la inferior. Los
+  stickers caen inclinados en el borde inferior del primer viewport.
+- **Secciones:** titular serif centrado, subtítulo en tinta suave y una fila
+  de 3 tarjetas pastel (`03`), con mucho aire entre secciones (`spacing.2xl`).
+- **App del profe (`08`):** barra lateral blanca de 260px, lienzo central y
+  panel de información de 300px a la derecha. En pantallas medianas, el panel
+  derecho se pliega.
+- **Pantalla del alumno:** pensada para portátil. Enunciado arriba, Blockly a
+  la izquierda (unos 60 %) y Python en vivo a la derecha. En móvil solo hay
+  pantalla de entrada (código y nombre).
+- Espaciado en múltiplos de 4px; más aire encima de un titular que debajo.
+
+## Elevation & Depth
+
+Profundidad suave y física, nunca dura:
+
+- **Tarjetas de la app:** borde de 1px en `line` y una sombra larga y difusa
+  (desplazamiento vertical de 12px, desenfoque de 32px y tinta al 10 %).
+- **Tarjetas de carpeta (`08`):** relleno con un degradado vertical muy leve
+  de superficie a `surface-sunk`, como objetos blandos. La activa se rellena
+  de su color de tema.
+- **Tarjetas pastel (`03`):** sin borde. El trozo de interfaz que asoma lleva
+  sombra suave y se corta por el borde inferior de la tarjeta.
+
+**The Soft Shadow Rule.** Toda sombra tiene desplazamiento y desenfoque
+amplio. Nada de sombras duras desplazadas ni halos de color.
+
+## Shapes
+
+- **Radios:** botones `md` (14px); tarjetas `lg` (24px); el panel del hero
+  `xl` (32px); navegación, stickers y botones secundarios en píldora.
+- **Personajes:** círculo, flor de 4 lóbulos, hexágono, triángulo
+  redondeado, cuadrado redondeado, forma de nube apilada y cuarto de círculo,
+  como en `01`. Esquinas siempre suavizadas. Las caras se dibujan con un trazo
+  negro redondeado de unos 2,5px a tamaño de 64px: ojos cerrados (calma),
+  ojos abiertos con pupila (atención) o espiral (confusión).
+
+## Components
+
+### Buttons
+
+- **Primario:** fondo de tinta, texto blanco y radio de 14px (CTA de `05`).
+  Un solo primario por vista.
+- **Secundario:** píldora blanca con borde fino y una flecha a la derecha
+  ("Empezar →", de `06`), o un enlace de texto sin caja ("Ver demo").
+
+### Chips
+
+Etiquetas pequeñas con un punto de color y un borde fino (tags de `08`): tema,
+estado del alumno o malentendido.
+
+### Cards / Containers
+
+- **Tarjeta pastel de sección (`03`):** campo pastel, titular serif centrado,
+  subtítulo de dos líneas y una captura real de Codey asomando por abajo
+  (bloques, mapa de calor, recomendación).
+- **Tarjeta de tema (`02`):** vertical, con un fondo pintado con textura en el
+  color del tema, el personaje o glifo del tema en blanco en el centro, y el
+  nombre y la descripción abajo a la izquierda en blanco.
+- **Tarjeta de app (`08`):** blanca, con borde fino y sombra suave.
+
+### Inputs / Fields
+
+Campos altos (48px), fondo de superficie, borde fino y radio de 14px. Al
+enfocar, un anillo de 2px en tinta. El código de clase va en JetBrains Mono,
+en mayúsculas y con espaciado amplio ("DEMO01").
+
+### Navigation
+
+Píldora blanca flotante (`06`, `07`): logo a la izquierda, 3 o 4 enlaces y
+un botón negro en píldora a la derecha ("Entrar"). En la app, la barra lateral
+de `08`.
+
+### Personajes de estado (signature)
+
+La paleta de emociones de `01`, convertida en el estado de cada alumno en el
+dashboard del profe:
+
+- **Concentrado:** ojos cerrados y sonrisa, lila.
+- **Encallado** (racha de fallos o muchas pistas): ojo en espiral, hexágono
+  azul.
+- **Va sobrado:** ojos mirando hacia arriba, círculo bosque.
+- **Lo ha resuelto:** sonrisa amplia, flor rosa.
+
+También son los avatares de los alumnos al entrar, tipo Kahoot. Los avatares
+3D de `04` son una referencia de personalidad: no se usan sus imágenes. Si
+algún día hay avatares 3D, serán un modelado propio.
+
+### Stickers
+
+Píldoras pastel con texto en mayúsculas de JetBrains Mono y un icono de
+trazo, inclinadas entre -12° y 12° y apiladas en el borde del hero (`07`). El
+contenido es del mundo de Codey: `VARIABLES`, `IF / ELSE`, `FOR I IN RANGE`,
+`MAPA DE CALOR`, `PISTAS`, `EL PROFE DECIDE`.
+
+### Mapa de calor
+
+Cada línea de la solución, en JetBrains Mono, sobre un fondo cuya intensidad
+de tomate (fallos) o verde (aciertos) refleja cuántos alumnos la fallan o la
+aciertan. A la derecha, el porcentaje y una fila de mini personajes de los
+alumnos afectados.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** copiar la composición de `05`, `06`, `07` (landing) y `08`
+  (dashboard): proporciones, centrado, aire y jerarquía.
+- **Do** dibujar personajes propios en SVG, planos, con una cara de trazo
+  negro.
+- **Do** usar el color de tema de forma consistente: tarjeta, personaje y
+  bloques.
+- **Do** etiquetar como sintéticos los datos de demo.
+- **Do** dar estilo a la selección de texto, al foco y a las barras de
+  desplazamiento con la paleta.
+
+### Don't:
+
+- **Don't** usar las imágenes, los personajes ni los logos de las referencias
+  (Headspace, Journal.io, Haven, Kintsugi y los avatares 3D): son de otros.
+- **Don't** usar tomate ni verde como decoración: significan mal y bien.
+- **Don't** poner etiquetas pequeñas en mayúsculas con espaciado encima de los
+  titulares (el "ORGANIZE" de `03`): el titular se sostiene solo.
+- **Don't** usar Instrument Serif dentro de la app de trabajo.
+- **Don't** usar degradados en el texto ni cristal o desenfoque como adorno.
+- **Don't** usar emoji como iconos: iconos de trazo de una sola librería.

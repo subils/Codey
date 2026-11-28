@@ -1,26 +1,102 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Codey design tokens. Source of truth: DESIGN.md (frontmatter).
+ * Light theme only (classrooms are lit and the teacher view is projected).
+ * Usage in Tailwind: bg-ground, text-ink, text-ink-soft, bg-pastel-mint,
+ * bg-topic-loops, rounded-card, font-serif, font-mono, shadow-soft…
+ */
+@theme {
+  /* Neutrals */
+  --color-ground: #f8f4f2;
+  --color-surface: #ffffff;
+  --color-surface-sunk: #f1ece9;
+  --color-canvas-app: #fafafa;
+  --color-line: #e7e1dd;
+  --color-ink: #161616;
+  --color-ink-soft: #5e5853;
+  --color-ink-faint: #8f8883;
+
+  /* Character palette (flat fills for characters, stickers, illustration) */
+  --color-pink: #ffa6d5;
+  --color-rose: #ff6fb5;
+  --color-plum: #9a62c8;
+  --color-lilac: #b48adb;
+  --color-sky: #19a7ff;
+  --color-blue: #0b63f3;
+  --color-forest: #0a8a43;
+  --color-green: #12a957;
+  --color-tomato: #ff5a1e;
+  --color-orange: #ff7a00;
+  --color-amber: #ff9e0c;
+  --color-sun: #ffc40d;
+
+  /* Pastel fields (section cards, stickers) */
+  --color-pastel-lavender: #c3cbf6;
+  --color-pastel-sky: #b2ddf6;
+  --color-pastel-mint: #c6ebcf;
+  --color-pastel-lime: #ddf6ae;
+  --color-pastel-pink: #f9cde5;
+  --color-pastel-lilac: #dcd0fa;
+
+  /* Topics */
+  --color-topic-variables: #19a7ff;
+  --color-topic-conditionals: #9a62c8;
+  --color-topic-loops: #ff7a00;
+
+  /* Heatmap / block state (semantic only, never decoration) */
+  --color-heat-wrong: #ff5a1e;
+  --color-heat-right: #12a957;
+
+  /* Type (variables set by next/font in app/layout.tsx) */
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* Radii */
+  --radius-button: 14px;
+  --radius-card: 24px;
+  --radius-panel: 32px;
+
+  /* Soft, physical depth (offset + wide blur, never hard) */
+  --shadow-soft: 0 1px 2px rgb(22 22 22 / 0.04), 0 12px 32px -12px rgb(22 22 22 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(22 22 22 / 0.05), 0 24px 48px -16px rgb(22 22 22 / 0.16);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Browser surfaces carry the palette too */
+::selection {
+  background: var(--color-pastel-lilac);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-color: var(--color-line) transparent;
+}
+
+a {
+  text-underline-offset: 0.2em;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
 }

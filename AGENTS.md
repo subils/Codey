@@ -72,6 +72,9 @@ es la fuente de verdad del alcance.**
 15. **`docs/` está congelado** (versión final del 28/11/2026): ningún agente
     modifica `docs/PLAN.md` ni `docs/ROADMAP.md`. Si algo no encaja con ellos,
     se avisa al equipo; no se edita.
+16. **Diseño:** toda interfaz sigue [`DESIGN.md`](DESIGN.md) y las referencias
+    de `design/inspo/`, y usa los tokens de `app/globals.css`. No se usan
+    imágenes, personajes ni logos de las referencias: se dibujan propios.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
