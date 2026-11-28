@@ -8,11 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "bank:check": "tsx scripts/check-bank.ts",
-    "seed:build": "tsx scripts/build-seed.ts"
+    "seed:build": "tsx scripts/build-seed.ts",
+    "test:blockly": "tsx scripts/test-blockly.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
-    "blockly": "^12.5.1",
+    "blockly": "^13.5.0",
     "next": "16.4.6",
     "openai": "^7.65.0",
     "react": "19.3.0",

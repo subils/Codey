@@ -21,7 +21,7 @@ El plan completo, con las decisiones y las fases, está en
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Supabase `codey` (eu-west-1) con la migración aplicada · `/api/health` en verde en local y producción |
 | 2 | Base de datos + banco de problemas (seed) | ✅ hecho · migración y seed aplicados en Supabase (`DEMO01`, 25 alumnos simulados) |
 | 3 | API | pendiente |
-| 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | en curso · `/student` hecha (entrar, esperar, sesión, bloques y explicar); evaluación y explicaciones con fixtures hasta que lleguen sus rutas · `/teacher` pendiente |
+| 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | en curso · `/student` hecha (entrar, esperar, sesión, bloques y explicar) sobre `lib/blockly` y las rutas `POST /api/evaluations` y `POST /api/explanations` · `/teacher` pendiente |
 | 5 | Diseño, demo y presentación | pendiente |
 
 ## Setup en 5 pasos
@@ -67,12 +67,15 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
   `generateStructured()` en `lib/openai.ts`. La IA elige problemas del banco,
   evalúa bloques y explicaciones línea a línea, da pistas y recomienda. Sin RAG
   ni embeddings.
-- **Bloques:** Blockly 12 (`blockly`) con bloques propios y generador de
-  Python con el estilo del banco (`lib/student/blockly.ts`). Se carga solo en
-  la hoja de bloques, con `next/dynamic` y `ssr: false`.
+- **Bloques:** Blockly 13 con el motor de `lib/blockly` (bloques, generador
+  idéntico al banco, variables cerradas). La pantalla del alumno lo carga solo
+  en la hoja de bloques, con `next/dynamic` y `ssr: false`.
 - **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime).
 - **El código del alumno nunca se ejecuta:** lo evalúa la IA frente a la
   solución del banco, con atajo determinista y caché por hash.
+- **Región:** las funciones corren en Dublín (`dub1`, `vercel.json`), junto a
+  Supabase (`eu-west-1`). Con la región por defecto (Washington) cada consulta
+  cruzaba el Atlántico.
 - **Deploy:** proyecto Vercel `codey` conectado a GitHub (`subils/codey`), deploy automático en push a `main`. Variables ya cargadas: `OPENAI_API_KEY` (sensitive), `OPENAI_MODEL`, `TEACHER_PIN`.
 
 ## Estructura
@@ -82,6 +85,8 @@ app/
   api/health/route.ts   GET /api/health → comprueba la conexión con Supabase
   api/join              POST /api/join (alumno)
   api/student/session   GET /api/student/session (alumno)
+  api/evaluations       POST /api/evaluations (alumno, IA)
+  api/explanations      POST /api/explanations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
   student/page.tsx      /student: entrar, esperar y la ficha de la sesión (alumno)
   layout.tsx, page.tsx
@@ -89,25 +94,34 @@ app/
 components/student/     pantalla del alumno: ficha, hoja de bloques, panel de Python, hoja de explicar, personajes e iconos
 lib/student/
   api.ts                llamadas del alumno a la API (fetch no-store, errores tipados, fixtures solo en desarrollo)
-  blockly.ts            bloques de Codey, tema de colores, caja de herramientas y generador de Python (solo navegador)
+  blockly-shared.ts     tipos y constantes del motor que necesitan las pantallas sin cargar Blockly
   preview.ts            vista previa de desarrollo con fixtures (/student?preview=…)
 public/blockly-media/   sprites de Blockly copiados de node_modules (sin peticiones externas)
 lib/
-  ai/normalize.ts       normaliza programas Python: atajo exacto y hash de la caché
-  ai/guard.ts           guarda antisolución: descarta pistas con una línea de la solución
-  ai/blocks-evaluation.ts  evaluación de bloques sin I/O: esquema, prompt, validación y vista del alumno
-  ai/evaluate-blocks.ts evaluateBlocks(): atajo exacto o IA (con un reintento)
-  ai/hint.ts            pistas sin I/O: esquema, prompt y comprobación (guarda, longitud, bloque)
-  ai/generate-hint.ts   generateHint(): pista en inglés; si se filtra la solución, se regenera una vez o no hay pista
+  ai/normalize.ts       normalizes Python programs: exact shortcut and cache hash
+  ai/guard.ts           anti-solution guard: rejects hints that reveal the solution
+  ai/blocks-evaluation.ts  blocks evaluation without I/O: schema, prompt, validation, student view
+  ai/evaluate-blocks.ts evaluateBlocks(): exact shortcut or AI (one retry)
+  ai/hint.ts            hints without I/O: schema, prompt and checks (guard, length, block)
+  ai/generate-hint.ts   generateHint(): English hint; if it leaks, regenerated once; if it leaks again, no hint
+  ai/problem-selection.ts  problem selection without I/O: schema (topic ids only), prompt, validation
+  ai/select-problems.ts selectProblems(): the AI picks 3-5 bank problems with a reason (one retry, no fixed fallback)
+  ai/recommendation.ts  recommendation without I/O: schema (real codes, ids, topics), prompt (counts only, no names), validation
+  ai/recommend.ts      recommend(): reading of the class and options with reasons for the teacher (one retry)
+  ai/explanation-evaluation.ts  explain-code evaluation without I/O: schema, prompt, validation, reference guard, student view
+  ai/evaluate-explanations.ts   evaluateExplanations(): rates each explained line with feedback (one retry)
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
+  practice.ts           lógica común de evaluations/explanations (contexto, catálogo, memoria)
+  blockly/              motor de Blockly: bloques, generador, paleta, estados
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
+scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
   seed.sql              generado: catálogo + clase demo DEMO01
@@ -119,6 +133,7 @@ public/brand/           isotipo oficial (negro y blanco, SVG)
 docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
 docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
+vercel.json             región de las funciones (dub1, junto a Supabase)
 ```
 
 ## Diseño
@@ -135,7 +150,23 @@ apilados: los archivos están en `public/brand/`, los componentes en
 
 ### Landing
 
-Todo lo que se ve en la página está en **inglés**. `/` es el hero de
+Todo lo que se ve en la página está en **inglés**. Debajo del hero hay cuatro
+secciones (`components/landing/`, detalle en `DESIGN.md` → *Landing
+sections*):
+
+1. **How it works** (`#how-it-works`, ref. `03`): tres tarjetas pastel con
+   pantallas reales de Codey asomando por abajo.
+2. **Topics** (ref. `02`): tarjetas pintadas con SVG y un glifo por tema.
+3. **The teacher decides**: panel interactivo con el mapa de calor y la
+   recomendación de la IA, con datos de ejemplo etiquetados como "Sample class".
+4. **Footer** (`#contact`, ref. `05`): ilustración propia con los colores
+   literales de la referencia.
+
+Los estilos de estas secciones están en `components/landing/landing-sections.css`
+con prefijo `ls-`. **Los CSS Modules no funcionan en este repo:** la regla de
+Turbopack para `*.css` de `next.config.ts` trata todo `.css` como global.
+
+`/` es el hero de
 `design/inspo/06` (de momento, solo el hero) en una tarjeta redondeada con margen
 blanco, y la navbar es una réplica de catalis-temlis.webflow.io: muesca blanca
 fija con esquinas invertidas, entrada escalonada, botón con texto que rueda y
@@ -164,11 +195,10 @@ Mono solo para el Python. La dirección elegida (la ficha por páginas) está en
   por problema. A la izquierda, una barra con una pestaña por hoja (tipo y
   resuelto); arriba, tema, clase y cuántos van resueltos. Si el alumno ya
   había empezado, se abre en el primer problema pendiente.
-- **Bloques:** enunciado y variables arriba; Blockly con la paleta del tema
-  (variables, bucles, lógica, números y salida) y el Python en vivo al lado.
-  Los bloques se rotulan como el Python que generan (`total += i`,
-  `for i in range(1, n):`) y las variables del problema vienen fijadas, sin
-  crear ni renombrar. Tras cada cambio (1,2 s de espera) se evalúa: cada bloque
+- **Bloques:** enunciado y variables arriba; Blockly (motor de `lib/blockly`,
+  paleta del tema a la izquierda) y el Python en vivo al lado, con el mismo
+  estilo que el banco. Las variables del problema vienen fijadas, sin crear ni
+  renombrar. Tras cada cambio (1,2 s de espera) se evalúa: cada bloque
   y su línea se marcan bien, mal ("Not right yet") o sobrante ("Not needed");
   las respuestas que llegan tarde se descartan. La pista aparece cuando la API
   la devuelve (3 bloques mal seguidos). Los bloques se guardan en el
@@ -180,12 +210,13 @@ Mono solo para el Python. La dirección elegida (la ficha por páginas) está en
   "Solved earlier" si se resolvió en otro portátil) y sin conexión (aviso
   abajo; lo pendiente se evalúa al volver la conexión).
 
-Mientras `POST /api/evaluations` y `POST /api/explanations` no estén en
-`main`, en desarrollo la pantalla usa `evaluationFixture` y
-`explanationFixture` (marcados "Sample feedback"); en producción muestra que
-esa parte aún no está lista. Cuando lleguen las rutas no hay que cambiar nada:
-los tipos ya son los de `lib/contracts.ts`. Para maquetar sin base de datos:
-`/student?preview=join|waiting|session|solved` (solo con `next dev`).
+La evaluación va a `POST /api/evaluations` y `POST /api/explanations`. Si
+una de esas rutas no responde con el formato de la API (por ejemplo, porque
+no existe), en desarrollo se usan `evaluationFixture` y `explanationFixture`
+(marcados "Sample feedback") y en producción se avisa de que esa parte no está
+lista. Para maquetar sin base de datos:
+`/student?preview=join|waiting|session|solved` (solo con `next dev`; usa
+siempre los fixtures).
 
 ## Banco de problemas
 
@@ -270,6 +301,71 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 | `POST /api/teacher/login` | Valida el PIN en tiempo constante, añade un pequeño retardo si falla y pone la cookie del profe. |
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
 | `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con sus problemas y su progreso. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
+| `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
+| `POST /api/explanations` | Puntúa la explicación de cada línea (correct / partial / wrong) con feedback que guía sin dar la explicación correcta; detalle debajo. |
+
+**`POST /api/evaluations`** (`maxDuration = 60`) une la lógica de IA de Palou
+(`lib/ai/`) con la base de datos:
+
+1. **Comprobaciones:** cookie de alumno; el problema debe ser de la sesión
+   activa de su clase (si no, 404) y de tipo bloques (si no, 400).
+2. **Evaluación:** primero busca en `evaluation_cache` por el hash del
+   programa normalizado. Si no está, llama a `evaluateBlocks()`, que resuelve
+   sin IA el programa vacío y la coincidencia exacta. Los resultados de IA se
+   guardan en la caché.
+3. **Racha:** si el bloque añadido (`addedBlockId`) sale `incorrect`, suma 1;
+   si sale `ok`, vuelve a 0; si resuelve, 0. Al llegar a 3 pide la pista con
+   `generateHint()` (memoria del alumno y pistas anteriores, con la guarda
+   anti-solución), la guarda en `hints` y la racha vuelve a 0.
+4. **Guarda:**
+   - la evaluación;
+   - `line_results` (el mapa de calor, el último estado de cada línea);
+   - `student_progress`;
+   - `diagnoses`;
+   - la memoria (`student_misconceptions`): cada diagnóstico sube la confianza
+     y la evidencia; resolver un problema baja los malentendidos que trabaja y
+     los marca como resueltos por debajo de 0,3.
+5. **Responde** solo `EvaluationData`: el estado de cada bloque, `solved`, la
+   racha y la pista. Nunca la solución, el razonamiento ni el malentendido.
+
+Probada de punta a punta contra `DEMO01` con la IA real:
+
+- la solución exacta se resuelve sin IA;
+- tres bloques erróneos seguidos dan una racha de 1, 2 y luego la pista;
+- reenviar un programa sale de la caché, en ~1 s;
+- un problema fuera de la sesión da 404, un ejercicio de explicar 400 y una
+  línea con salto 400;
+- cada evaluación con IA tarda unos 3,5 s.
+
+Reenviar el mismo programa vuelve a contar como evidencia en la memoria; en la
+pantalla, `watchProgram` descarta los programas idénticos seguidos.
+
+**`POST /api/explanations`** (`maxDuration = 60`) une `evaluateExplanations()`
+de Palou con la base de datos:
+
+1. **Comprobaciones:** las mismas que evaluaciones. Además, el problema tiene
+   que ser de tipo explicar y llegar una explicación por línea de código (si
+   no, 400).
+2. **Si todo está en blanco:** devuelve el feedback fijo, sin IA y sin
+   guardar nada.
+3. **Si no:**
+   - la IA puntúa cada línea; si su feedback repite la explicación de
+     referencia, se reintenta o se neutraliza;
+   - guarda la evaluación, `line_results` (las líneas en blanco como
+     `missing`), el progreso (`solved` no se pierde una vez conseguido), el
+     diagnóstico y la memoria.
+4. **Responde** solo la nota y el feedback de cada línea, más `solved`.
+
+Probada contra `DEMO01` con la IA real:
+
+- con explicaciones correctas, resuelto en ~5 s;
+- con el malentendido «range(n) empieza en 1», la línea del `range` sale mal
+  con feedback que guía y la memoria registra `range_starts_at_one`;
+- todo en blanco devuelve feedback sin llamar a la IA;
+- un número de líneas incorrecto o un problema de bloques da 400.
+
+La lógica común de las dos rutas (alumno → sesión activa → problema de la
+sesión, catálogo y memoria) está en `lib/practice.ts`.
 
 Probadas contra `DEMO01`:
 
@@ -282,6 +378,44 @@ Probadas contra `DEMO01`:
 - PIN incorrecto, 401;
 - ninguna respuesta de alumno contiene la solución, el razonamiento de la IA
   ni los malentendidos.
+
+## Motor de Blockly
+
+`lib/blockly/` es la parte de Blockly **sin interfaz**. La pantalla del alumno
+solo tiene que colocar el espacio de trabajo en su diseño.
+
+- **Bloques** (`blocks.ts`): 12 bloques en inglés con forma de Python. Cubren
+  justo lo que usa el banco:
+  - sentencias: `set … to`, `print` con uno o dos valores, `if`,
+    `if / else`, `for … in range( , )` y `while`;
+  - valores: números, textos, variables, aritmética y comparaciones.
+
+  Colores por tema según `DESIGN.md`.
+- **Variables cerradas** (`variables.ts`): el desplegable solo ofrece las
+  variables del problema (`setProblemVariables`, antes de `Blockly.inject`).
+- **Generador** (`generate.ts`): `generateProgram(ws)` devuelve
+  `{ lines: [{ text, blockId }], code }`. Usa el mismo estilo que el banco:
+  sangría de 4 espacios, comillas dobles, `range(a, b)` y paréntesis solo
+  cuando hacen falta. El `else:` lleva el id de su `if`, un cuerpo vacío da
+  `pass` sin id y un hueco vacío se ve como `___`.
+- **Paleta y opciones** (`toolbox.ts`): `createWorkspaceOptions(topic,
+  variables)` da una paleta por tema, el tema visual claro con Figtree y el
+  renderizador `zelos` (tipo Scratch).
+- **Integración** (`status.ts`):
+  - `watchProgram(ws, cb)` avisa en cada cambio real con el programa y el
+    `addedBlockId` (para la racha de 3 fallos). El *debounce* de ~1,2 s lo
+    pone la pantalla.
+  - `applyBlockStatuses(ws, blocks)` añade a cada bloque las clases
+    `codey-block--ok`, `--incorrect` o `--unnecessary`; el aspecto lo define
+    la pantalla.
+
+`npm run test:blockly` monta con bloques la solución de los 12 problemas de
+bloques del banco y comprueba que el Python generado es **idéntico**. También
+comprueba que `isExactMatch` la acepta, es decir, que una respuesta correcta
+no llama a la IA. Además prueba los ids por línea, los huecos y los cuerpos
+vacíos, el desplegable cerrado y `watchProgram`. También está comprobado en el
+navegador con Next: hay que cargar los mensajes en inglés de Blockly, cosa que
+ya hace `registerCodeyBlocks()`.
 
 ## Seed y clase demo
 

@@ -1,76 +1,20 @@
 /*
- * Blockly dressed in Codey's tokens: the category toolbox as a quiet list,
- * the flyout on the sunk neutral, and the evaluation marks. Block colours
- * come from the theme in lib/student/blockly.ts.
+ * Blockly dressed in Codey's tokens: the palette (flyout) on white with a
+ * hairline, the canvas, and the evaluation marks on top of the status
+ * classes of lib/blockly/status.ts. Block colours come from lib/blockly.
  */
 
 .student-workbench .injectionDiv {
   font-family: var(--font-sans);
 }
 
-.student-workbench .blocklyToolbox,
-.student-workbench .blocklyToolboxDiv {
-  background: var(--color-canvas-app);
-  border-right: 1px solid var(--color-line);
-  padding: 12px 10px;
-  width: 132px;
-  box-sizing: border-box;
-}
-
-.student-workbench .blocklyToolboxCategory,
-.student-workbench .blocklyTreeRow {
-  height: 36px;
-  margin: 0 0 4px;
-  padding: 0 10px !important;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  border-left: 0 !important;
-  transition: background-color 0.2s ease;
-}
-
-.student-workbench .blocklyToolboxCategory:hover,
-.student-workbench .blocklyTreeRow:hover {
-  background: #fff;
-}
-
-.student-workbench .blocklyToolboxSelected,
-.student-workbench .blocklyTreeSelected {
-  background: #fff !important;
-  box-shadow: 0 1px 2px rgb(22 22 22 / 0.06), 0 6px 14px -10px rgb(22 22 22 / 0.25);
-}
-
-.student-workbench .blocklyToolboxCategoryLabel,
-.student-workbench .blocklyTreeLabel {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-ink-soft);
-}
-
-.student-workbench .blocklyToolboxSelected .blocklyToolboxCategoryLabel,
-.student-workbench .blocklyTreeSelected .blocklyTreeLabel {
-  color: var(--color-ink) !important;
-}
-
-.student-workbench .blocklyToolboxCategoryIcon,
-.student-workbench .blocklyTreeIcon {
-  width: 10px !important;
-  height: 10px !important;
-  border-radius: 3px;
-  margin-right: 9px;
-  visibility: visible !important;
-}
-
-.student-workbench .codey-swatch--variables { background: #19a7ff; }
-.student-workbench .codey-swatch--loops { background: #ff7a00; }
-.student-workbench .codey-swatch--logic { background: #9a62c8; }
-.student-workbench .codey-swatch--math { background: #0b63f3; }
-.student-workbench .codey-swatch--output { background: #6e6a80; }
-
 .student-workbench .blocklyFlyoutBackground {
-  fill: var(--color-surface-sunk);
+  fill: var(--color-surface);
   fill-opacity: 1;
+}
+
+.student-workbench .blocklyFlyout {
+  border-right: 1px solid var(--color-line);
 }
 
 .student-workbench .blocklyMainBackground {
@@ -82,7 +26,7 @@
 }
 
 /* Evaluation marks (classes set from blocks-workbench.tsx). */
-.student-workbench .codey-incorrect > .blocklyPath {
+.student-workbench .codey-block--incorrect > .blocklyPath {
   stroke: #fff;
   stroke-width: 3px;
 }
@@ -95,15 +39,15 @@
   pointer-events: none;
 }
 
-.student-workbench .codey-unnecessary > .blocklyPath {
+.student-workbench .codey-block--unnecessary > .blocklyPath {
   fill-opacity: 0.45;
   stroke: var(--color-ink-faint);
   stroke-dasharray: 5 4;
   stroke-width: 1.5px;
 }
 
-.student-workbench .codey-unnecessary > .blocklyText,
-.student-workbench .codey-unnecessary > g > .blocklyText {
+.student-workbench .codey-block--unnecessary > .blocklyText,
+.student-workbench .codey-block--unnecessary > g > .blocklyText {
   opacity: 0.7;
 }
 

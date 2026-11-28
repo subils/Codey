@@ -205,7 +205,7 @@ export function BlocksSheet({
 function WorkbenchPlaceholder({ label }: { label: string }) {
   return (
     <div className="flex h-full">
-      <div className="w-[132px] flex-none border-r border-line bg-canvas-app" />
+      <div className="w-[200px] flex-none border-r border-line bg-surface" />
       <div className="student-dots flex flex-1 items-center justify-center text-[14px] text-ink-soft">{label}</div>
     </div>
   );

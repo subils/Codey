@@ -12,7 +12,7 @@ import { ArrowDown, Bulb, Character } from "./visuals";
  * blocks in a row) and the solved card live at the bottom.
  */
 
-const TOKEN = /("(?:[^"\\]|\\.)*")|\b(for|in|if|else|elif|while|and|or|not|True|False|pass)\b|\b(range|print)\b|(\b\d+(?:\.\d+)?\b)|(\?)/g;
+const TOKEN = /("(?:[^"\\]|\\.)*")|\b(for|in|if|else|elif|while|and|or|not|True|False|pass)\b|\b(range|print)\b|(\b\d+(?:\.\d+)?\b)|(___)/g;
 
 function highlight(text: string): ReactNode[] {
   const out: ReactNode[] = [];

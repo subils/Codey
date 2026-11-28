@@ -31,7 +31,7 @@ profe decide qué se da en la próxima clase.**
 | Origen de los problemas | Banco preparado por nosotros (seed). La IA **elige**, no inventa problemas. |
 | Tipos de ejercicio | `blocks` (construir con bloques, Blockly) y `explain` (explicar cada línea). |
 | Corrección de bloques | **Paleta libre + IA**: el alumno tiene todos los bloques del tema y la IA juzga si su programa equivale a la solución, línea a línea. |
-| Nombres de variables | Los **fija el problema**, no el alumno: cada problema `blocks` define sus variables y la paleta de Blockly las trae ya creadas. Así todos los alumnos generan los mismos nombres y la corrección (atajo exacto, caché por hash y mapa de calor) no depende de cómo llame cada uno a sus variables. |
+| Variable names | **Fixed by the problem**, not by the student: each `blocks` problem defines its variables and the Blockly palette ships them already created. Every student generates the same names, so grading (exact shortcut, hash cache and heatmap) never depends on how each student names variables. |
 | Corrección de explicaciones | La IA puntúa cada línea: `correct` / `partial` / `wrong`. |
 | Pistas | Solo cuando hay **X = 3 bloques incorrectos seguidos** (racha dinámica). Las genera la IA, sin revelar la solución. |
 | Memoria por alumno | Sí, ligera. El alumno se reconoce por clase + nombre entre sesiones. Sus errores se usan en pistas, en la elección de problemas y en las recomendaciones. |
@@ -53,14 +53,16 @@ profe decide qué se da en la próxima clase.**
 
 1. El cliente genera el Python con el generador de Blockly. Cada línea lleva el
    id del bloque que la produce.
-   - **El generador se personaliza** para que su salida tenga el mismo estilo
-     que las soluciones del banco: sin las declaraciones automáticas
-     `variable = None` del principio, el bloque de incrementar genera
-     `total += i` (no `total = (total if isinstance(total, Number) else 0) + i`
-     ni `from numbers import Number`) y la sangría es de 4 espacios.
-   - Si no, un programa correcto nunca coincide con la solución: el atajo
-     determinista y la caché no funcionan y todas las respuestas van a la IA
-     (más latencia y más riesgo de que se equivoque en el mapa de calor).
+   - **The generator is customized** so its output has the same style as the
+     bank solutions: no automatic `variable = None` declarations at the top,
+     the increment block generates `total += i` (not
+     `total = (total if isinstance(total, Number) else 0) + i` nor
+     `from numbers import Number`) and indentation is 4 spaces.
+     `total += i` and `total = total + i` count as the same line
+     (`lib/ai/normalize.ts`).
+   - Otherwise a correct program never matches the solution: the
+     deterministic shortcut and the cache never fire and every answer goes to
+     the AI (more latency and more risk of a wrong call on the heatmap).
 2. Se envía a `POST /api/evaluations` con *debounce* (≈1,2 s tras el último
    cambio). El cliente descarta respuestas que lleguen tarde.
 3. **Atajo determinista:** si el código normalizado coincide con la solución, o

@@ -40,7 +40,6 @@ colors:
   topic-conditionals-ink: "#6A3BA6"
   topic-loops-soft: "#FFF1E3"
   topic-loops-ink: "#A64F00"
-  block-output: "#6E6A80"
   status-wrong-soft: "#FFF0EA"
   status-wrong-pill: "#FFE6DC"
   status-wrong-ink: "#A3330B"
@@ -297,8 +296,8 @@ vive en personajes, stickers, temas y el mapa de calor.
 
 - **Colores de tema:** Variables = cielo (`topic-variables`), Condicionales =
   ciruela (`topic-conditionals`), Bucles = naranja (`topic-loops`). Se repiten
-  en la tarjeta del tema, en su personaje y en los bloques de Blockly de esa
-  categoría.
+  en la tarjeta del tema, en su personaje y en los bloques de Blockly de ese
+  tema.
 - **Variables de tema en la app del alumno** (`components/student/visuals.tsx`,
   `topicStyle()`): la raíz de la hoja de trabajo define `--topic` (el color),
   `--topic-soft` (tinte claro: `topic-*-soft`), `--topic-ink` (texto oscuro
@@ -306,11 +305,14 @@ vive en personajes, stickers, temas y el mapa de calor.
   `--topic-on` es tinta sobre cielo y naranja y blanco sobre ciruela, para
   llegar a 4,5:1. Toda pieza que lleve el color del tema lee estas variables,
   nunca un hex fijo.
-- **Bloques de Blockly** (`lib/student/blockly.ts`): un color por categoría
-  del toolbox. Variables en cielo, lógica (condicionales y comparaciones) en
-  ciruela, bucles en naranja, números y aritmética en azul (`blue`) y salida
-  (`print`) en gris violáceo (`block-output`). Cada estilo lleva un tono
-  secundario más claro y uno terciario más oscuro (en el sidecar).
+- **Bloques de Blockly** (`BLOCK_COLOURS` en `lib/blockly/blocks.ts`, motor
+  del equipo): un color por familia de bloque. Variables (`set … to` y la
+  variable) en cielo (`sky`, #19A7FF), valores (números, texto y aritmética)
+  en rosa intenso (`rose`, #FF6FB5), lógica (`if`, `if/else` y comparaciones)
+  en ciruela (`plum`, #9A62C8), bucles (`for`, `while`) en naranja
+  (`orange`, #FF7A00) y salida (`print`) en tinta suave (`ink-soft`,
+  #5E5853). Un solo color por bloque: los tonos secundario y terciario los
+  deriva Blockly.
 - **Mapa de calor:** fallos en tomate (`heat-wrong`) y aciertos en verde
   (`heat-right`). La intensidad es la frecuencia: el fondo de la línea mezcla
   el color con la superficie del 8 % (pocos) al 70 % (casi todos).
@@ -332,8 +334,8 @@ vive en personajes, stickers, temas y el mapa de calor.
 - **Lienzo de la app** (`canvas-app`) y **superficie** (`surface`): dashboard
   y tarjetas de `08`.
 - **Línea** (`line`): bordes finos de 1px. **Línea marcada** (`line-strong`)
-  para el borde al pasar el ratón, las barras de desplazamiento de Blockly y
-  la rejilla de puntos. **Tinta suave** (`ink-soft`) para
+  para el borde al pasar el ratón y las barras de desplazamiento de Blockly; la
+  rejilla de puntos va en `line`. **Tinta suave** (`ink-soft`) para
   subtítulos y **tinta tenue** (`ink-faint`) solo para metadatos, nunca para
   texto que hay que leer.
 
@@ -354,8 +356,9 @@ color plano y una cara negra. Sin sombras, sin degradados, sin contorno.
 
 **Figtree en toda la página** (landing y app): sans geométrica y amable, de
 peso variable. El titular del hero usa un peso intermedio (560) con tracking
-muy cerrado. **JetBrains Mono** se reserva para el código Python (bloques,
-mapa de calor, código a explicar) y los stickers. (Se probó Onest el
+muy cerrado. **JetBrains Mono** se reserva para el código Python (panel de Python,
+mapa de calor, código a explicar, chips de variables) y los stickers. Los
+bloques de Blockly llevan sus etiquetas en Figtree (tema `codeyTheme`). (Se probó Onest el
 28/11/2026 y el equipo volvió a Figtree.)
 
 ### Hierarchy
@@ -433,8 +436,9 @@ entra para el código (JetBrains Mono).
     el nombre del tema; a la derecha (7/12), saludo, lista de problemas y CTA
     "Start problem 1".
   - **Hoja de bloques:** cabecera (número, título, enunciado, chips de
-    variables y estado a la derecha) y, debajo, Blockly (toolbox de 132px y
-    espacio de trabajo blanco) junto a un panel de Python de 320 a 400px con
+    variables y estado a la derecha) y, debajo, Blockly (paleta plana a la
+    izquierda, unos 200px sobre blanco, y espacio de trabajo `canvas-app`)
+    junto a un panel de Python de 320 a 400px con
     16px de separación.
   - **Hoja de explicar:** filas de 3 columnas (número de 28px, la línea de
     código en 5/12 y el campo de explicación en 7/12) separadas por filetes.
@@ -594,7 +598,9 @@ zoom). Los glifos de tema son la versión de trazo (rejilla de 24px, trazo de
   con el número (20px, seminegrita, cifras tabulares) o el icono de sesión y
   una etiqueta de 11px debajo ("session", "blocks", "explain"). Al pasar el
   ratón, borde `line-strong` y texto tinta.
-- **Activa:** rellena del color del tema, texto `--topic-on`.
+- **Activa:** rellena del color del tema, texto `--topic-on` y una sombra
+  neutra de tinta (`0 12px 24px -12px`, tinta al 35 %), nunca teñida del
+  tema.
 - **Resuelta:** insignia verde de 20px con check blanco en la esquina
   superior derecha, con un anillo blanco de 2px.
 - **Barra superior:** chip de tema (30px de alto, radio de 10px, punto del
@@ -619,27 +625,48 @@ Una hoja resuelta añade la píldora "Solved" junto al título.
 
 ### Blockly
 
-- **Bloques propios** (`lib/student/blockly.ts`) con la etiqueta del Python
-  que generan: el bloque y la línea se leen igual (`total += i`,
-  `for i in range(1, 6):`). Texto de bloque en JetBrains Mono de 12,5px, peso
-  500. Las variables se eligen de un desplegable con los nombres del
-  problema; no hay "crear" ni "renombrar".
-- **Toolbox:** lista sobria de 132px sobre `canvas-app`, cada categoría con
-  un cuadrado de color de 10px, etiqueta de 14px en tinta suave y fila de
-  36px y radio de 10px; la seleccionada pasa a blanco con sombra mínima. El
-  flyout va sobre `surface-sunk`.
-- **Espacio de trabajo:** blanco, con rejilla de puntos de 24px a la que se
-  ajustan los bloques. Marcador de inserción en tinta al 18 %.
+- **Motor del equipo** (`lib/blockly/`, Blockly 13): bloques en
+  `blocks.ts`, paleta y tema en `toolbox.ts`, generador en `generate.ts`,
+  clases de estado en `status.ts` y variables cerradas en `variables.ts`. La
+  pantalla del alumno (`components/student/blocks-workbench.tsx` y
+  `blockly.css`) solo añade el guardado local, los controles dibujados y las
+  marcas de evaluación; no define bloques propios.
+- **Bloques:** etiquetas en inglés que se leen como el Python que generan
+  (`set … to`, `for … in range( , )`, `if`, `else`, `while`, `print`),
+  renderizador `zelos` y tema `codeyTheme` (Figtree, peso 600, 12px). Las
+  variables se eligen de un desplegable con los nombres del problema; no hay
+  "crear" ni "renombrar".
+- **Generador fiel al banco:** sangría de 4 espacios, `total = total + i`
+  (no hay bloque `+=`), comillas dobles y `range(a, b)` con los dos límites.
+  Un hueco vacío sale como `___`, y el panel de Python lo pinta en la píldora
+  `surface-sunk`.
+- **Paleta:** un flyout plano por tema (sin categorías ni cuadrados de
+  color), sobre blanco con un filete `line` a la derecha. Los temas se
+  suman: condicionales añade `if/else` y comparaciones; bucles, `for` y
+  `while`. Los huecos de número llegan con un 0 editable.
+- **Espacio de trabajo:** `canvas-app`, rejilla de puntos de 24px en `line`
+  sin ajuste (`snap: false`), marcador de inserción en tinta al 20 % y
+  escala inicial 0,78.
+- **Controles de la pantalla:** sin papelera ni sprites de zoom de Blockly
+  (los medios se sirven de `public/blockly-media`). Abajo a la derecha, una
+  columna dibujada de 36px con acercar, alejar y encajar (radio 12px, borde
+  `line`, `shadow-soft`) y, a su lado, la nota en tinta tenue de 12px "To
+  delete a block, drag it back to the palette."
 
 ### Marcas de evaluación de bloques
+
+`applyBlockStatuses` (`lib/blockly/status.ts`) pone en cada bloque la clase
+`codey-block--ok`, `codey-block--incorrect` o `codey-block--unnecessary`; la
+pantalla dibuja encima las marcas dentro del grupo SVG del bloque, para que se
+muevan con él.
 
 - **Bien:** insignia verde de 20px con check blanco a 10px a la derecha del
   bloque.
 - **Mal:** el contorno del bloque pasa a blanco (3px), se rodea de un halo
-  tomate de 10px y lleva la píldora "Not right yet" (`status-wrong-pill` /
+  tomate de 10px (una copia del contorno detrás del bloque) y lleva la píldora "Not right yet" (`status-wrong-pill` /
   `status-wrong-ink`, 24px de alto, 12px seminegrita).
-- **Sobra:** relleno al 45 %, contorno discontinuo en tinta tenue y la
-  píldora blanca con borde "Not needed".
+- **Sobra:** relleno al 45 %, contorno discontinuo en tinta tenue, texto al
+  70 % y la píldora blanca con borde "Not needed" en tinta suave.
 
 ### Panel de Python
 
@@ -647,7 +674,8 @@ Cabecera de 48px ("Your Python", "made from your blocks") y el código en
 JetBrains Mono de 15px con interlineado 1,75. Cada línea hereda el estado de
 su bloque: punto verde en el margen si está bien; fondo `status-wrong-soft`,
 punto tomate con anillo y "Not right yet" si está mal; texto en tinta suave
-(nunca tenue: hay que leerlo), punto discontinuo y "Not needed" si sobra. Resaltado sobrio: palabras clave en
+(nunca tenue: hay que leerlo), punto discontinuo y "Not needed" también en
+tinta suave si sobra. Resaltado sobrio: palabras clave en
 ciruela oscuro seminegrita, `range`/`print` en cielo oscuro, números en azul,
 cadenas en naranja oscuro y los huecos vacíos en una píldora `surface-sunk`.
 El pie del panel es una sola ranura: aviso de pistas, pista o resuelto.
@@ -687,7 +715,8 @@ tinta suave.
 ### Movimiento (app del alumno)
 
 Pocas animaciones, todas con propósito y todas desactivadas con
-`prefers-reduced-motion` (también el scroll suave):
+`prefers-reduced-motion` (también el scroll suave y el spinner de
+"Checking your blocks…", que se detiene):
 
 - **breathe:** el personaje de la espera escala a 1,045 y vuelve en 3,2s.
 - **pop:** los personajes de la entrada aparecen desde 0,6 de escala en 0,6s,
@@ -710,7 +739,8 @@ Pocas animaciones, todas con propósito y todas desactivadas con
 - **Do** etiquetar como sintéticos los datos de demo.
 - **Do** dar estilo a la selección de texto, al foco y a las barras de
   desplazamiento con la paleta.
-- **Do** etiquetar cada bloque de Blockly con el Python que genera.
+- **Do** etiquetar cada bloque de Blockly como el Python que genera, en
+  inglés, con el motor de `lib/blockly/`.
 - **Do** mostrar cada estado con su tinte claro y su texto oscuro
   (`status-*-soft` / `status-*-ink`), y la pista siempre en la tarjeta de
   tinta.
@@ -723,5 +753,73 @@ Pocas animaciones, todas con propósito y todas desactivadas con
 - **Don't** poner etiquetas pequeñas en mayúsculas con espaciado encima de los
   titulares (el "ORGANIZE" de `03`): el titular se sostiene solo.
 - **Don't** usar degradados en el texto ni cristal o desenfoque como adorno.
-- **Don't** usar emoji como iconos: una sola familia de iconos de trazo, la
-  dibujada en `components/student/visuals.tsx`.
+- **Don't** usar emoji como iconos: iconos de trazo dibujados por Codey, uno
+  por zona (`components/landing/icons.tsx` en la landing y
+  `components/student/visuals.tsx` en la app), con el mismo grosor y remate.
+
+## Landing sections
+
+Secciones bajo el hero (`app/page.tsx`, todo sobre blanco), en
+`components/landing/`. CSS propio en `landing-sections.css` con prefijo `ls-`:
+la regla de Turbopack de `next.config.ts` procesa todo `*.css` como global, así
+que los CSS Modules **no** se aíslan en este proyecto. Datos de demo en
+`sample-class.ts`: el problema real `loops-sum-to-n` del banco (mismas líneas,
+estilo `total = total + i`) con recuentos sintéticos de 25 alumnos, siempre
+etiquetados "Sample class". Iconos de trazo propios en `icons.tsx` (16×16,
+trazo 1,5, redondeado).
+
+- **How it works** (`how-it-works.tsx`, `id="how-it-works"`), composición de
+  `03`: titular centrado de 2 líneas (Figtree 560, de 2,25 a 3,5rem, tracking
+  -0,04em), subtítulo de una línea en `ink-soft` y 3 tarjetas pastel de 430px
+  de alto (radio 24px, separación 24px, fila de 1136px como máximo; en una
+  columna de 440px como máximo por debajo de 1024px). Campos: lavanda
+  `#CBD2F8→#B6C0F2`, cielo `#BCE2F8→#9DD2F2`, menta `#D3F0DA→#BEE6C7`. Abajo,
+  papel rasgado con grano (`card-paint.tsx`, feTurbulence +
+  feDisplacementMap) y nubes blancas en la de cielo. Los fragmentos de UI
+  (`hiw-fragments.tsx`) están dibujados para una tarjeta de 362px, centrados y
+  recortados por los bordes: selector de tema (Loops elegido) y los 4
+  problemas que eligió la IA del banco con su motivo; bloques tipo Scratch
+  (Variables `#19A7FF`, Loops `#FF7A00`) con un bloque marcado mal, el Python
+  en vivo y la pista tras 3 fallos seguidos; tabla del mapa de calor que se
+  sale por la derecha. A la derecha de la sección, una nube de semitono hecha
+  con CSS (`ls-halftone-cloud`).
+- **Topics** (`topics.tsx`), composición de `02`: titular a la izquierda
+  (sangrado 68px respecto a la primera tarjeta) y subtítulo de 2 líneas. Debajo,
+  un carril horizontal con scroll snap que sangra por la derecha: tarjetas de
+  380×490 (78vw en móvil, radio 24px, separación 20px) y la 4.ª, "More soon",
+  cortada en el borde. El fondo pintado (`painted-field.tsx`) son manchas
+  desplazadas por turbulencia, 64 pinceladas, trama de lienzo y una sombra
+  inferior para el texto. Cada tema va en su familia de color. Glifos blancos
+  propios (116px): Variables = bloque cayendo en una ranura, Conditionals =
+  rombo de decisión que se bifurca, Loops = ciclo con flecha.
+- **The teacher decides** (`teacher-decides.tsx`, componente de cliente):
+  panel `#ECE7FB` de radio 2rem (1,5rem en móvil), con un margen de 0,75rem.
+  - Texto con la leyenda del mapa de calor y una ventana de producto: líneas
+    seleccionables con `aria-pressed`, detalle de la línea en `aria-live` y
+    barras que crecen al entrar en pantalla.
+  - Recomendación de la IA ("Reinforce `range` end values — 12 of 25
+    students") y dos decisiones: "Reinforce Loops" y "Move on to
+    Conditionals". Al elegir, aparece el estado "You decided the next class",
+    con la opción "Change decision" y el foco devuelto.
+  - Dos columnas desde 1280px.
+- **Footer** (`landing-footer.tsx` + `footer-cluster.tsx`, `id="contact"`),
+  diseño de `05`: panel de papel gris con radio de 2rem y un margen de 0,75rem.
+  - Racimo SVG propio de 1200×520, cortado por arriba (`xMidYMax slice`,
+    300px de alto como mínimo). Formas con relleno, rayas de cera, halo de papel
+    `#F6F6F4` y contorno de lápiz `#141414` con grano.
+  - Debajo, la marca "Codey" en `#90908E`, el titular negro `#0B0B09`, el
+    subtítulo `#676765` y la CTA `#0B0B0B` (56px de alto, radio de 14px,
+    enlaza a `/student`). Después, una fila mínima con `CodeyMark`, "Built at
+    HackEPS 2026 · JetBrains challenge" y los enlaces.
+  - **Colores muestreados de `05`** (k-means por forma):
+
+    | Elemento | Colores |
+    | --- | --- |
+    | Papel | `#E8E8E6` (tonos `#E4E4E2` y `#ECECEA`); fondo exterior de la referencia `#F7F7F7` |
+    | Naranja rojizo | `#F84E03`, con rayas mostaza `#F7A813` |
+    | Mostaza | `#EEB20B`, con rayas negras `#180B00` o naranjas `#EE7C04` |
+    | Negro | `#010000`, con rayas mostaza `#E3AB1E` o lila `#D8A6D9` |
+    | Lila/rosa | `#E1ABE4`, con rayas verde oscuro `#174538`, menta `#B3CED5` o naranja `#E56149` |
+    | Verde oscuro | `#01472A`, con lazo lila `#C6A0CE` o motas menta `#ABD2CD` |
+    | Menta | `#B0D2D2`, con rayas `#104B36` o naranja `#E45615` |
+    | Trazos de la estrella | `#E6DFD8` (aproximado) |

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 /**
  * Normalization of Python programs for the deterministic shortcut and the
- * evaluation cache (docs/PLAN.md, "Cómo se evalúa un programa de bloques").
+ * evaluation cache (docs/PLAN.md, section on how a blocks program is evaluated).
  *
  * Goal: two programs that only differ in formatting produce the same
  * normalized form, and two programs that differ in meaning never do.
@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
  * a wrong program as solved, so every rule here must preserve semantics.
  *
  * Variable names are NOT renamed: they are fixed by the problem (PLAN.md,
- * "Nombres de variables"), so every student generates the same names.
+ * "variable names" decision), so every student generates the same names.
  */
 
 /** Characters around which whitespace never changes the meaning. */
@@ -72,7 +72,33 @@ function normalizeBody(body: string): string {
     i++;
   }
 
-  return out;
+  return expandAugmentedAssignment(out);
+}
+
+/**
+ * Something that binds tighter than any binary operator: a name, a number,
+ * a simple string, a call without nested parentheses or a parenthesized
+ * expression without nested parentheses.
+ */
+const ATOM = String.raw`(?:[A-Za-z_]\w*(?:\([^()]*\))?|\d+(?:\.\d+)?|'[^']*'|\([^()]*\))`;
+const AUGMENTED = new RegExp(String.raw`^([A-Za-z_]\w*)(\*\*|//|\+|-|\*|/|%)=(${ATOM})$`);
+
+/**
+ * `x += y` → `x = x + y` (also -=, *=, /=, //=, %=, **=), so the Blockly
+ * increment block (`total += i`) matches bank solutions written as
+ * `total = total + i`. Only when `y` is a single atom: `x *= a + b` is NOT
+ * `x = x * a + b`, so it is left as is (that only costs an AI call).
+ * Input is a body already normalized by `normalizeBody` (no spaces around
+ * operators).
+ * Only equivalent for numbers and strings: for lists `a += b` mutates in
+ * place and `a = a + b` does not. The bank has no lists today (and ATOM
+ * rejects `[...]` literals); revisit this if lists are ever added.
+ */
+function expandAugmentedAssignment(body: string): string {
+  const match = AUGMENTED.exec(body);
+  if (!match) return body;
+  const [, name, operator, value] = match;
+  return `${name}=${name}${operator}${value}`;
 }
 
 function indentWidth(line: string): number {

@@ -574,21 +574,6 @@
           "#FFDCB0"
         ]
       },
-      "block-output": {
-        "role": "neutral",
-        "displayName": "Gris de salida",
-        "canonical": "#6E6A80",
-        "tonalRamp": [
-          "#0B0A13",
-          "#221F2D",
-          "#3E3A4C",
-          "#5B586C",
-          "#7B778D",
-          "#9F9BB2",
-          "#C8C4DA",
-          "#EFECFF"
-        ]
-      },
       "status-wrong-soft": {
         "role": "tertiary",
         "displayName": "Status Wrong Soft",
@@ -766,11 +751,6 @@
         "name": "shadow-lift",
         "value": "0 2px 4px rgb(22 22 22 / 0.05), 0 24px 48px -16px rgb(22 22 22 / 0.16)",
         "purpose": "Aviso flotante de desconexión."
-      },
-      {
-        "name": "toolbox-selected",
-        "value": "0 1px 2px rgb(22 22 22 / 0.06), 0 6px 14px -10px rgb(22 22 22 / 0.25)",
-        "purpose": "Categoría seleccionada del toolbox de Blockly."
       }
     ],
     "motion": [
@@ -802,7 +782,7 @@
       {
         "name": "reduced-motion",
         "value": "animation: none; scroll-behavior: auto",
-        "purpose": "Todas las animaciones del alumno y el scroll suave se apagan con prefers-reduced-motion."
+        "purpose": "Todas las animaciones del alumno, el scroll suave y el spinner de comprobación se apagan con prefers-reduced-motion."
       }
     ],
     "breakpoints": [
@@ -823,37 +803,26 @@
       }
     ],
     "blocklyStyles": {
-      "variables": [
-        "#19A7FF",
-        "#8CD3FF",
-        "#0E86D4"
+      "source": "BLOCK_COLOURS en lib/blockly/blocks.ts (Blockly 13, motor del equipo); un color por bloque, Blockly deriva los tonos.",
+      "variables": "#19A7FF",
+      "values": "#FF6FB5",
+      "logic": "#9A62C8",
+      "loops": "#FF7A00",
+      "output": "#5E5853",
+      "theme": "codeyTheme (lib/blockly/toolbox.ts), renderer zelos",
+      "font": "Figtree 12px / 600",
+      "workspace": "#FAFAFA",
+      "flyout": "#FFFFFF, filete #E7E1DD a la derecha; paleta plana por tema, sin categorías",
+      "grid": "24px dots #E7E1DD, sin snap",
+      "insertionMarker": "#16161D al 20 %",
+      "startScale": 0.78,
+      "generator": "fiel al banco: total = total + i (sin +=), hueco vacío ___",
+      "statusClasses": [
+        "codey-block--ok",
+        "codey-block--incorrect",
+        "codey-block--unnecessary"
       ],
-      "logic": [
-        "#9A62C8",
-        "#C9A9E6",
-        "#7A47B6"
-      ],
-      "loops": [
-        "#FF7A00",
-        "#FFB061",
-        "#D86600"
-      ],
-      "math": [
-        "#0B63F3",
-        "#6FA2F8",
-        "#0A4FC2"
-      ],
-      "output": [
-        "#6E6A80",
-        "#A9A6B6",
-        "#55526A"
-      ],
-      "_order": "primary, secondary, tertiary",
-      "workspace": "#FFFFFF",
-      "toolbox": "#FAFAFA",
-      "flyout": "#F1ECE9",
-      "grid": "24px dots #E2DAD4",
-      "font": "JetBrains Mono 12.5px / 500"
+      "screenOverrides": "sin papelera ni sprites de zoom; controles dibujados zoom in/out/fit; media /blockly-media/; nota 'To delete a block, drag it back to the palette.'"
     },
     "topicVariables": {
       "variables": {
@@ -906,7 +875,7 @@
       "refersTo": "rail-tab",
       "description": "Pestaña del raíl índice: reposo, activa en el color del tema y resuelta con insignia verde.",
       "html": "<div class=\"ds-rail\"><button class=\"ds-tab\"><b>1</b><small>blocks</small><span class=\"ds-done\"><svg viewBox=\"0 0 16 16\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 8.5l3.2 3L13 4.5\"/></svg></span></button><button class=\"ds-tab ds-tab--active\"><b>2</b><small>blocks</small></button><button class=\"ds-tab\"><b>3</b><small>explain</small></button></div>",
-      "css": ".ds-rail{display:flex;flex-direction:column;gap:10px;width:96px;align-items:center;padding:20px 0;background:#fff;border-right:1px solid #E7E1DD}.ds-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:56px;height:64px;border:1px solid #E7E1DD;border-radius:16px;background:#fff;color:#5E5853;font-family:Figtree,system-ui,sans-serif;cursor:pointer;transition:background-color .3s,border-color .3s,color .3s}.ds-tab b{font-size:20px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}.ds-tab small{font-size:11px;line-height:1;font-weight:500;color:#8F8883}.ds-tab:hover{border-color:#D9D2CD;color:#161616}.ds-tab--active{background:#19A7FF;border-color:#19A7FF;color:#161616}.ds-tab--active small{color:#161616}.ds-tab:focus-visible{outline:2px solid #161616;outline-offset:2px}.ds-done{position:absolute;top:-6px;right:-6px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:#12A957;color:#fff;box-shadow:0 0 0 2px #fff}"
+      "css": ".ds-rail{display:flex;flex-direction:column;gap:10px;width:96px;align-items:center;padding:20px 0;background:#fff;border-right:1px solid #E7E1DD}.ds-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:56px;height:64px;border:1px solid #E7E1DD;border-radius:16px;background:#fff;color:#5E5853;font-family:Figtree,system-ui,sans-serif;cursor:pointer;transition:background-color .3s,border-color .3s,color .3s}.ds-tab b{font-size:20px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}.ds-tab small{font-size:11px;line-height:1;font-weight:500;color:#8F8883}.ds-tab:hover{border-color:#D9D2CD;color:#161616}.ds-tab--active{background:#19A7FF;border-color:#19A7FF;color:#161616;box-shadow:0 12px 24px -12px rgb(22 22 22/.35)}.ds-tab--active small{color:#161616}.ds-tab:focus-visible{outline:2px solid #161616;outline-offset:2px}.ds-done{position:absolute;top:-6px;right:-6px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:#12A957;color:#fff;box-shadow:0 0 0 2px #fff}"
     },
     {
       "name": "Topic Chip",
@@ -938,7 +907,7 @@
       "refersTo": "python-panel",
       "description": "Líneas del panel de Python con el estado de su bloque.",
       "html": "<ol class=\"ds-py\"><li><span>1</span><i class=\"ok\"></i><code>total = 0</code><em></em></li><li class=\"bad\"><span>2</span><i class=\"wrong\"></i><code>for i in range(1, 5):</code><em>Not right yet</em></li><li class=\"extra\"><span>3</span><i class=\"un\"></i><code>    print(i)</code><em>Not needed</em></li></ol>",
-      "css": ".ds-py{margin:0;padding:12px 0;list-style:none;width:400px;border:1px solid #E7E1DD;border-radius:18px;background:#fff;font:15px/1.75 JetBrains Mono,ui-monospace,monospace;color:#161616}.ds-py li{display:grid;grid-template-columns:28px 18px 1fr auto;align-items:center;padding:0 16px 0 8px}.ds-py span{padding-right:8px;text-align:right;font-size:13px;color:#8F8883}.ds-py i{justify-self:center;border-radius:999px}.ds-py .ok{width:7px;height:7px;background:#12A957}.ds-py .wrong{width:9px;height:9px;background:#FF5A1E;box-shadow:0 0 0 3px #FFD9CB}.ds-py .un{width:9px;height:9px;border:1.5px dashed #8F8883;box-sizing:border-box}.ds-py em{padding-left:12px;font:normal 600 12px Figtree,system-ui,sans-serif}.ds-py .bad{background:#FFF0EA}.ds-py .bad em{color:#A3330B}.ds-py .extra{color:#8F8883}"
+      "css": ".ds-py{margin:0;padding:12px 0;list-style:none;width:400px;border:1px solid #E7E1DD;border-radius:18px;background:#fff;font:15px/1.75 JetBrains Mono,ui-monospace,monospace;color:#161616}.ds-py li{display:grid;grid-template-columns:28px 18px 1fr auto;align-items:center;padding:0 16px 0 8px}.ds-py span{padding-right:8px;text-align:right;font-size:13px;color:#8F8883}.ds-py i{justify-self:center;border-radius:999px}.ds-py .ok{width:7px;height:7px;background:#12A957}.ds-py .wrong{width:9px;height:9px;background:#FF5A1E;box-shadow:0 0 0 3px #FFD9CB}.ds-py .un{width:9px;height:9px;border:1.5px dashed #8F8883;box-sizing:border-box}.ds-py em{padding-left:12px;font:normal 600 12px Figtree,system-ui,sans-serif}.ds-py .bad{background:#FFF0EA}.ds-py .bad em{color:#A3330B}.ds-py .extra{color:#5E5853}"
     },
     {
       "name": "Hint Card",
@@ -999,7 +968,7 @@
       "**Do** usar el color de tema de forma consistente: tarjeta, personaje y bloques.",
       "**Do** etiquetar como sintéticos los datos de demo.",
       "**Do** dar estilo a la selección de texto, al foco y a las barras de desplazamiento con la paleta.",
-      "**Do** etiquetar cada bloque de Blockly con el Python que genera.",
+      "**Do** etiquetar cada bloque de Blockly como el Python que genera, en inglés, con el motor de `lib/blockly/`.",
       "**Do** mostrar cada estado con su tinte claro y su texto oscuro (`status-*-soft` / `status-*-ink`), y la pista siempre en la tarjeta de tinta."
     ],
     "donts": [
