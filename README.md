@@ -71,6 +71,9 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 - **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime).
 - **El código del alumno nunca se ejecuta:** lo evalúa la IA frente a la
   solución del banco, con atajo determinista y caché por hash.
+- **Región:** las funciones corren en Dublín (`dub1`, `vercel.json`), junto a
+  Supabase (`eu-west-1`). Con la región por defecto (Washington) cada consulta
+  cruzaba el Atlántico.
 - **Deploy:** proyecto Vercel `codey` conectado a GitHub (`subils/codey`), deploy automático en push a `main`. Variables ya cargadas: `OPENAI_API_KEY` (sensitive), `OPENAI_MODEL`, `TEACHER_PIN`.
 
 ## Estructura
@@ -117,6 +120,7 @@ public/brand/           isotipo oficial (negro y blanco, SVG)
 docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
 docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
+vercel.json             región de las funciones (dub1, junto a Supabase)
 ```
 
 ## Diseño
