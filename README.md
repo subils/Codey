@@ -81,6 +81,7 @@ app/
   api/join              POST /api/join (alumno)
   api/student/session   GET /api/student/session (alumno)
   api/evaluations       POST /api/evaluations (alumno, IA)
+  api/explanations      POST /api/explanations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
@@ -101,6 +102,7 @@ lib/
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
+  student-memory.ts     updateStudentMemory(): memory of misconceptions per student (shared rules)
   blockly/              motor de Blockly: bloques, generador, paleta, estados
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
