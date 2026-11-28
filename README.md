@@ -81,6 +81,8 @@ app/
 lib/
   ai/normalize.ts       normaliza programas Python: atajo exacto y hash de la caché
   ai/guard.ts           guarda antisolución: descarta pistas con una línea de la solución
+  ai/blocks-evaluation.ts  evaluación de bloques sin I/O: esquema, prompt, validación y vista del alumno
+  ai/evaluate-blocks.ts evaluateBlocks(): atajo exacto o IA (con un reintento)
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   env.ts                requireEnv(): lectura perezosa de variables de servidor
