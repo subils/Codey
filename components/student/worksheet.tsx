@@ -363,13 +363,17 @@ export function Worksheet({
                 }}
                 className="hidden md:flex"
               >
-                {isLocked(i) ? (
-                  <LockedSheet number={i + 1} title={p.title} statement={p.statement} unlockAt={firstOpen + 1} onGo={() => goTo(firstOpen + 1, { focus: true })} />
-                ) : p.type === "blocks" ? (
-                  <BlocksSheet {...common} problem={p} mounted={visited.has(i + 1)} />
-                ) : (
-                  <ExplainSheet {...common} problem={p} />
-                )}
+                <LockedFrame
+                  locked={isLocked(i)}
+                  unlockAt={firstOpen + 1}
+                  onGo={() => goTo(firstOpen + 1, { focus: true })}
+                >
+                  {p.type === "blocks" ? (
+                    <BlocksSheet {...common} problem={p} mounted={visited.has(i + 1)} />
+                  ) : (
+                    <ExplainSheet {...common} problem={p} />
+                  )}
+                </LockedFrame>
               </SheetFrame>
             );
           })}
@@ -582,40 +586,50 @@ function LockIcon({ className }: { className?: string }) {
 }
 
 /**
- * A problem whose turn has not come: its title and statement, greyed, and a
- * way back to the problem to solve first. No workspace is mounted.
+ * A problem whose turn has not come is the same sheet as always (statement,
+ * variables, workspace), so it can be read ahead, only greyed out and inert
+ * (nothing can be clicked, typed or dragged), with a small pill pointing back
+ * to the problem to solve first. Unlocking just lifts the grey.
  */
-function LockedSheet({
-  number,
-  title,
-  statement,
+function LockedFrame({
+  locked,
   unlockAt,
   onGo,
+  children,
 }: {
-  number: number;
-  title: string;
-  statement: string;
+  locked: boolean;
   unlockAt: number;
   onGo: () => void;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-6 py-10 text-center">
-      <span className="flex size-14 items-center justify-center rounded-[18px] border border-dashed border-line bg-surface-sunk text-ink-faint">
-        <LockIcon className="size-6" />
-      </span>
-      <div className="max-w-[46ch]">
-        <p className="text-[13px] font-semibold tracking-[0.02em] text-ink-faint uppercase">Problem {number} · locked</p>
-        <h2 className="mt-2 text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-ink-soft">{title}</h2>
-        <p className="mt-2 text-[15px] leading-[1.5] text-ink-faint">{statement}</p>
-      </div>
-      <p className="text-[15px] text-ink-soft">Solve problem {unlockAt} first and this one opens.</p>
-      <button
-        type="button"
-        onClick={onGo}
-        className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-semibold text-white transition-[background-color,transform] duration-200 hover:bg-[#2a2a2a] active:scale-[0.98]"
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        inert={locked}
+        aria-hidden={locked || undefined}
+        className={`flex min-h-0 flex-1 flex-col transition-[opacity,filter] duration-500 ease-out ${
+          locked ? "pointer-events-none opacity-55 grayscale select-none" : ""
+        }`}
       >
-        Go to problem {unlockAt}
-      </button>
+        {children}
+      </div>
+      {locked && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center px-4">
+          <p className="pointer-events-auto flex items-center gap-3 rounded-full border border-line bg-surface py-[6px] pr-[6px] pl-4 text-[14px] text-ink-soft shadow-[0_12px_32px_-12px_rgb(22_22_22/0.35)]">
+            <LockIcon className="size-[15px] text-ink-faint" />
+            <span>
+              <span className="font-semibold text-ink">Locked</span> · solve problem {unlockAt} first
+            </span>
+            <button
+              type="button"
+              onClick={onGo}
+              className="inline-flex h-8 items-center rounded-full bg-ink px-4 text-[13px] font-semibold text-white transition-[background-color,transform] duration-200 hover:bg-[#2a2a2a] active:scale-[0.98]"
+            >
+              Go to problem {unlockAt}
+            </button>
+          </p>
+        </div>
+      )}
     </div>
   );
 }

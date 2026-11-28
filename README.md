@@ -403,10 +403,12 @@ Mono solo para el Python. La dirección elegida (la ficha por páginas) está en
   visto); arriba, tema, clase y cuántos van resueltos. Si el alumno ya había
   empezado, se abre en el primer problema pendiente.
 - **En orden:** un problema se abre cuando todos los anteriores están
-  resueltos. Los bloqueados salen en gris con un candado (pestaña
-  deshabilitada, fila de la portada deshabilitada y una hoja "Solve problem N
-  first" sin espacio de trabajo); cualquier navegación a uno bloqueado lleva
-  al primero pendiente.
+  resueltos. Los bloqueados salen en gris con un candado (pestaña y fila de
+  la portada deshabilitadas). Su hoja es la de siempre (enunciado, variables,
+  espacio de trabajo y pistas) para poder leerla, pero en gris e inerte, con
+  una píldora "Locked · solve problem N first" y un botón para ir al
+  pendiente; cualquier navegación a uno bloqueado lleva al primero
+  pendiente.
 - **Anuncios del profe:** el mensaje general del profe aparece arriba de la
   pantalla, encima de cualquier ejercicio (llega con el refresco de 10 s), se
   anuncia una vez al lector de pantalla y se queda hasta "Got it" o Escape. El

@@ -945,8 +945,10 @@ anterior, con "Before".
 
 Pestaña del raíl con borde discontinuo, fondo `surface-sunk`, número en
 `ink-faint` y un candado en lugar del tipo; fila de la portada igual, con
-"Solve the one before first"; la hoja muestra candado, título y enunciado en
-gris y el botón de tinta "Go to problem N".
+"Solve the one before first". La hoja es la misma de siempre, legible pero
+en gris (opacidad 55 % y escala de grises) e inerte, y abajo una píldora
+blanca flotante con el candado, "Locked · solve problem N first" y el botón
+de tinta "Go to problem N". Al desbloquearse, el gris se va en 500ms.
 
 ### Recomendación de la IA (dashboard)
 
