@@ -412,6 +412,11 @@ con `is_simulated = true`):
   - 3 alumnos a medias;
   - 3 alumnos encallados, con 3 fallos seguidos y 2 pistas cada uno.
 
+El seed crea además **`SMOKE1`**, una clase vacía con una sesión activa de
+Bucles (`loops-sum-to-n`, `loops-factorial` y `loops-explain-accumulator`).
+Es **solo para tests automáticos**: así los alumnos de prueba nunca aparecen en
+el panel de `DEMO01` durante una demo.
+
 Los resultados de los ejercicios de explicar usan una forma provisional
 (`{ lines: [{ index, rating }] }`) hasta que exista el endpoint de
 explicaciones.

@@ -654,4 +654,15 @@ insert into public.student_misconceptions (student_id, misconception_code, confi
   ('0c020fa4-68e1-5322-9af8-611814c88dd9', 'accumulator_reset_in_loop', 0.82, 1, false, now() - interval '12 minutes'),
   ('1432d278-7589-5d7f-86e5-470a365df899', 'range_starts_at_one', 0.60, 1, false, now() - interval '6 minutes');
 
+-- SMOKE1 · class for automated tests (keeps test students out of DEMO01)
+delete from public.classes where join_code = 'SMOKE1';
+insert into public.classes (id, name, join_code, created_at) values
+  ('ed8a4f54-b9c5-5269-9c36-8ca1c3929a56', 'Automated tests (do not use in class)', 'SMOKE1', now() - interval '60 minutes');
+insert into public.sessions (id, class_id, topic_id, status, created_at) values
+  ('922b488e-4aed-52ba-988b-f6d287f98682', 'ed8a4f54-b9c5-5269-9c36-8ca1c3929a56', 'loops', 'active', now() - interval '60 minutes');
+insert into public.session_problems (session_id, problem_id, position, reason) values
+  ('922b488e-4aed-52ba-988b-f6d287f98682', 'loops-sum-to-n', 1, 'Smoke test problem (blocks).'),
+  ('922b488e-4aed-52ba-988b-f6d287f98682', 'loops-factorial', 2, 'Smoke test problem (blocks, exact match).'),
+  ('922b488e-4aed-52ba-988b-f6d287f98682', 'loops-explain-accumulator', 3, 'Smoke test problem (explain).');
+
 commit;
