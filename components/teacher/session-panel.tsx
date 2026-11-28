@@ -12,7 +12,7 @@ import { useAction } from "@/lib/teacher/use-action";
 
 import { ArrowRight, PanelIcon, Power } from "./icons";
 import { STATE_HINT, STATE_LABEL, StatusCharacter } from "./status-character";
-import { InlineError, Skeleton, TopicChip, buttonSecondary } from "./ui";
+import { Collapse, InlineError, Skeleton, TopicChip, buttonSecondary } from "./ui";
 
 const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -35,7 +35,7 @@ export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
             type="button"
             onClick={onCollapse}
             aria-label="Hide session panel"
-            className="grid size-8 place-items-center rounded-full text-ink-soft transition-colors hover:bg-surface-sunk hover:text-ink"
+            className="grid size-8 place-items-center rounded-full text-ink-soft transition-[background-color,border-color,color] duration-160 ease-calm hover:bg-surface-sunk hover:text-ink"
           >
             <PanelIcon className="size-4" />
           </button>
@@ -79,8 +79,9 @@ export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
 
       {sessionId && (
         <div className="shrink-0 border-t border-line px-5 py-4">
-          {confirming ? (
-            <div className="space-y-3">
+          {/* The question and the button trade places in height, without a jump. */}
+          <Collapse open={confirming}>
+            <div className="space-y-3 pb-1">
               <p className="text-[13px] leading-[1.5] text-ink">
                 Close the session for everyone? Students stop seeing its problems.
               </p>
@@ -92,7 +93,7 @@ export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
                     const done = await close();
                     if (done !== null) setConfirming(false);
                   }}
-                  className="inline-flex h-10 flex-1 items-center justify-center rounded-button bg-ink px-4 text-[13.5px] font-semibold text-surface transition-colors hover:bg-[#2a2a2a] disabled:bg-ink-faint"
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-button bg-ink px-4 text-[13.5px] font-semibold text-surface transition-[background-color] duration-160 ease-calm hover:bg-[#2a2a2a] disabled:bg-ink-faint"
                 >
                   {closing.pending ? "Closing…" : "Yes, close it"}
                 </button>
@@ -102,11 +103,12 @@ export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
               </div>
               {closing.error && <InlineError>{closing.error}</InlineError>}
             </div>
-          ) : (
+          </Collapse>
+          <Collapse open={!confirming}>
             <button type="button" onClick={() => setConfirming(true)} className={`${buttonSecondary} w-full`}>
               <Power className="size-4" /> Close session
             </button>
-          )}
+          </Collapse>
         </div>
       )}
     </div>
@@ -138,7 +140,7 @@ function SessionFacts() {
           aria-valuenow={heatmap.activeStudents}
           className="mt-3 h-[6px] overflow-hidden rounded-full bg-surface-sunk"
         >
-          <div className="h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${share * 100}%` }} />
+          <div className="h-full rounded-full bg-ink transition-[width] duration-700 ease-calm" style={{ width: `${share * 100}%` }} />
         </div>
       </section>
 

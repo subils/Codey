@@ -135,3 +135,35 @@ export const Power = ({ className }: P) => (
     <path d="M4.6 4.2a5 5 0 1 0 6.8 0" />
   </Icon>
 );
+
+/** Whole class: three heads. */
+export const ClassIcon = ({ className }: P) => (
+  <Icon className={className}>
+    <circle cx="8" cy="5.2" r="2" />
+    <circle cx="3.6" cy="6.6" r="1.5" />
+    <circle cx="12.4" cy="6.6" r="1.5" />
+    <path d="M4.8 13c0-1.9 1.4-3.4 3.2-3.4s3.2 1.5 3.2 3.4" />
+    <path d="M1.5 12.4c0-1.4.9-2.4 2.1-2.4M14.5 12.4c0-1.4-.9-2.4-2.1-2.4" />
+  </Icon>
+);
+
+/** One student: a single head. */
+export const PersonIcon = ({ className }: P) => (
+  <Icon className={className}>
+    <circle cx="8" cy="5.5" r="2.6" />
+    <path d="M3.2 13.8c.4-2.5 2.4-4.2 4.8-4.2s4.4 1.7 4.8 4.2" />
+  </Icon>
+);
+
+export const Close = ({ className }: P) => (
+  <Icon className={className}>
+    <path d="m4 4 8 8M12 4l-8 8" />
+  </Icon>
+);
+
+export const Redo = ({ className }: P) => (
+  <Icon className={className}>
+    <path d="M12.5 7.5A4.6 4.6 0 1 1 11 4.1" />
+    <path d="M12.6 2.4v2.9H9.7" />
+  </Icon>
+);

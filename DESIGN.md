@@ -523,7 +523,9 @@ no una sombra.
 ### Chips
 
 Etiquetas pequeñas con un punto de color y un borde fino (tags de `08`): tema,
-estado del alumno o malentendido.
+estado del alumno o malentendido. En el dashboard del profe, el chip de tema
+lleva en vez del punto una baldosa de 16px con el arte del tema
+(`TopicTile`).
 
 ### Cards / Containers
 
@@ -533,6 +535,9 @@ estado del alumno o malentendido.
 - **Tarjeta de tema (`02`):** vertical, con un fondo pintado con textura en el
   color del tema, el personaje o glifo del tema en blanco en el centro, y el
   nombre y la descripción abajo a la izquierda en blanco.
+- **Arte de tema pequeño** (`TopicTile` en `components/teacher/ui.tsx`): la
+  misma textura y glifo en una baldosa redondeada. 16px en los chips de tema,
+  28-48px en la recomendación y 64px en la cabecera de un tema.
 - **Tarjeta de app (`08`):** blanca, con borde fino y sombra suave.
 
 ### Inputs / Fields
@@ -755,6 +760,34 @@ Pocas animaciones, todas con propósito y todas desactivadas con
   1,6s.
 - **rise:** pista, resuelto y comentarios suben 8px desde un desenfoque de
   2px en 0,45s.
+
+### Movimiento (dashboard del profe)
+
+Una curva para todo, `--ease-calm` (`cubic-bezier(0.22, 1, 0.36, 1)`, en
+`app/globals.css`), y tres duraciones: 160ms para respuesta de controles,
+320ms para cambios de estado y de altura, 420ms para contenido que llega.
+Clases globales con prefijo `t-` (no hay CSS Modules):
+
+- `t-reveal` (sube 6px y aparece, escalonado con `--i`), `t-fade`, `t-grow`
+  (barra que se llena), `t-shimmer` (esqueletos), `t-breathe` (chispa).
+- `t-collapse` (componente `Collapse`): abre y cierra en altura con
+  `grid-template-rows` 0fr ↔ 1fr, sin saltos ni cortes; el contenido sigue
+  montado, deja 4px para los anillos de foco y, cerrado, es `inert`. Lo usan
+  el editor de pistas, la lista de alumnos de una línea del mapa de calor, la
+  confirmación de "Close session" y el error del PIN.
+- `t-pop`: el menú de clases se abre desde el disparador (escala 0,97 y 4px)
+  y se cierra con el mismo movimiento.
+- `t-sheet`: por debajo de 1280px el panel de sesión entra desde la derecha
+  en 380ms y sale en 220ms antes de cerrar el `<dialog>` (también con
+  Escape y el fondo).
+- Los campos crecen con su texto (`AutoTextarea`, medido en un gemelo
+  oculto), sin asa de redimensionar; un borrador entero se desliza a su
+  altura y al escribir crecen línea a línea. El foco es un borde de tinta y
+  un anillo suave de 3px que no mueve nada.
+- Los botones cuyo texto cambia ("Sending…") tienen ancho mínimo; los
+  mensajes van en líneas de altura fija o dentro de un `Collapse`.
+- Con `prefers-reduced-motion` todo esto queda sin animación (el panel se
+  cierra en 1ms).
 
 ## Do's and Don'ts
 

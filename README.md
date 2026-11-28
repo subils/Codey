@@ -320,6 +320,11 @@ derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
   tema y la recomendación de la IA (stay, advance o review), que el profe aplica
   o ignora.
 
+Movimiento: una curva y tres duraciones, alturas que se abren sin saltos,
+campos que crecen con el texto y panel de sesión que entra y sale
+deslizándose; todo se apaga con `prefers-reduced-motion` (detalle en
+`DESIGN.md`, "Movimiento (dashboard del profe)").
+
 Datos: `lib/teacher/teacher-data-provider.tsx` pide `GET /api/sessions/[id]/heatmap`
 cada 3 s una sola vez para todas las pantallas (sin caché, se pausa con la
 pestaña oculta y conserva el último dato si falla una petición). Es el **único
