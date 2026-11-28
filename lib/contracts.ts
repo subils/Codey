@@ -63,6 +63,21 @@ export const DASHBOARD_POLL_MS = 3000;
 export type Topic = { id: TopicId; name: string; position: number };
 export type StudentRef = { id: string; name: string; isSimulated: boolean };
 
+/**
+ * State of a student in the active session, shown with the status characters
+ * of DESIGN.md. Derived with `deriveStudentState` (below) so the heatmap route
+ * and the screens always agree.
+ */
+export const STUDENT_STATES = ["not_started", "working", "stuck", "ahead", "solved"] as const;
+export type StudentState = (typeof STUDENT_STATES)[number];
+
+/** Who wrote a class-wide hint: an AI draft the teacher approved, or the teacher. */
+export const CLASS_HINT_SOURCES = ["ai", "teacher"] as const;
+export type ClassHintSource = (typeof CLASS_HINT_SOURCES)[number];
+
+/** Longest class-wide hint, in characters. */
+export const CLASS_HINT_MAX_LENGTH = 400;
+
 // ---------------------------------------------------------------------------
 // Routes (paths in one place, so links and fetches never drift)
 // ---------------------------------------------------------------------------
@@ -75,6 +90,9 @@ export const API = {
   heatmap: (sessionId: string) => `/api/sessions/${sessionId}/heatmap`,
   recommendations: (sessionId: string) => `/api/sessions/${sessionId}/recommendations`,
   closeSession: (sessionId: string) => `/api/sessions/${sessionId}/close`,
+  sessionTopic: (sessionId: string) => `/api/sessions/${sessionId}/topic`,
+  classHints: (sessionId: string) => `/api/sessions/${sessionId}/class-hints`,
+  classHintDraft: (sessionId: string) => `/api/sessions/${sessionId}/class-hints/draft`,
   recommendation: (recommendationId: string) => `/api/recommendations/${recommendationId}`,
   join: "/api/join",
   studentSession: "/api/student/session",
@@ -123,13 +141,19 @@ export const CreateSessionInput = z.object({
 });
 export type CreateSessionInput = z.infer<typeof CreateSessionInput>;
 
+/**
+ * A problem of the session. A session can hold problems of several topics:
+ * changing topic appends new problems instead of closing the session.
+ * (The AI's reason for each pick stays in `session_problems.reason` but is
+ * no longer exposed: decision of 28/11/2026.)
+ */
 export type SessionProblem = {
   id: string;
   type: ProblemType;
   title: string;
+  /** Order in the session (1, 2, 3…); new topics continue after the last one. */
   position: number;
-  /** Why the AI picked it (teacher-facing). */
-  reason: string;
+  topicId: TopicId;
 };
 
 export type SessionSummary = {
@@ -184,6 +208,37 @@ export type AheadStudent = StudentRef & {
   solvedCount: number;
 };
 
+/** One student on one problem of the session. */
+export type StudentProblemProgress = {
+  problemId: string;
+  /** At least one evaluation on this problem in this session. */
+  attempted: boolean;
+  solved: boolean;
+  wrongStreak: number;
+  hintsShown: number;
+  /**
+   * Latest status per line, indexed like `HeatmapProblem.lines`
+   * (same length). null = no status yet for that line.
+   */
+  lines: (HeatStatus | null)[];
+};
+
+/** A student of the class with their progress in the active session. */
+export type ClassStudent = StudentRef & {
+  state: StudentState;
+  /** One entry per session problem, in session order. */
+  problems: StudentProblemProgress[];
+};
+
+/** A hint the teacher sent to the whole class on one problem. */
+export type ClassHint = {
+  id: string;
+  problemId: string;
+  text: string;
+  source: ClassHintSource;
+  createdAt: string;
+};
+
 export type HeatmapData = {
   session: SessionSummary;
   /** Students of the class who have answered something in this session. */
@@ -193,9 +248,50 @@ export type HeatmapData = {
   misconceptions: MisconceptionInClass[];
   stuck: StuckStudent[];
   ahead: AheadStudent[];
+  /**
+   * EVERY student of the class (also those who have not started), with
+   * their state from `deriveStudentState`. Sorted by name.
+   */
+  students: ClassStudent[];
+  /** Hints sent to the class in this session, newest first. */
+  classHints: ClassHint[];
   /** Server time of the snapshot (ISO). */
   generatedAt: string;
 };
+
+// POST /api/sessions/[id]/topic ------------------------------------------------------
+// Changes the topic of the ACTIVE session without closing it:
+//   1. same topic as now → nothing changes;
+//   2. topic already has problems in the session → only sessions.topic_id, no AI;
+//   3. new topic → selectProblems() over the topic's bank problems not in the
+//      session yet, rows appended after the last position, then topic_id.
+//      If the AI fails, nothing changes.
+export const ChangeTopicInput = z.object({ topicId: TopicId });
+export type ChangeTopicInput = z.infer<typeof ChangeTopicInput>;
+export type ChangeTopicData = SessionSummary;
+
+// POST /api/sessions/[id]/class-hints/draft --------------------------------------------
+// The AI drafts a class-wide hint from the lines the class fails most on this
+// problem and its misconceptions. NOT stored and NOT sent: the teacher edits
+// it and sends it with POST /class-hints. Passes the anti-solution guard.
+export const ClassHintDraftInput = z.object({ problemId: ProblemId });
+export type ClassHintDraftInput = z.infer<typeof ClassHintDraftInput>;
+export type ClassHintDraftData = { problemId: string; text: string };
+
+// POST /api/sessions/[id]/class-hints --------------------------------------------------
+// Sends a hint to every student of the session. Rejected (400, clear message)
+// if it contains a line of the solution.
+export const SendClassHintInput = z.object({
+  problemId: ProblemId,
+  text: z
+    .string()
+    .trim()
+    .min(1, "Write the hint before sending it.")
+    .max(CLASS_HINT_MAX_LENGTH, `Keep the hint under ${CLASS_HINT_MAX_LENGTH} characters.`),
+  source: z.enum(CLASS_HINT_SOURCES),
+});
+export type SendClassHintInput = z.infer<typeof SendClassHintInput>;
+export type SendClassHintData = ClassHint;
 
 // POST /api/sessions/[id]/recommendations ------------------------------------------
 // The AI proposes; the teacher decides. Also the Structured Outputs schema of
@@ -276,6 +372,12 @@ type StudentProblemBase = {
   difficulty: number;
   position: number;
   progress: { solved: boolean; wrongStreak: number; hintsShown: number };
+  /**
+   * Hints the teacher sent to the whole class on this problem, oldest first.
+   * Optional until GET /api/student/session reads them (migration 0002,
+   * owned by subils); then it becomes required.
+   */
+  classHints?: { text: string; createdAt: string }[];
 };
 
 export type StudentBlocksProblem = StudentProblemBase & {
@@ -379,9 +481,33 @@ export const ExplanationOutput = z.object({
 });
 export type ExplanationOutput = z.infer<typeof ExplanationOutput>;
 
+/** POST /api/sessions/[id]/class-hints/draft: one hint for the whole class. */
+export const ClassHintDraftOutput = z.object({ text: z.string() });
+export type ClassHintDraftOutput = z.infer<typeof ClassHintDraftOutput>;
+
 // ---------------------------------------------------------------------------
 // Helpers shared by front and back
 // ---------------------------------------------------------------------------
+
+/**
+ * State of a student in the session, from their progress on each session
+ * problem (the heatmap route and the screens use this same rule):
+ *   - not_started: no attempt on any problem;
+ *   - solved: every session problem solved;
+ *   - stuck: an unsolved problem with HINT_STREAK_THRESHOLD wrong blocks in a row;
+ *   - ahead: at least half of the session problems solved;
+ *   - working: anything else.
+ */
+export function deriveStudentState(
+  progress: readonly Pick<StudentProblemProgress, "attempted" | "solved" | "wrongStreak">[],
+): StudentState {
+  if (!progress.some((p) => p.attempted)) return "not_started";
+  const solved = progress.filter((p) => p.solved).length;
+  if (solved === progress.length) return "solved";
+  if (progress.some((p) => !p.solved && p.wrongStreak >= HINT_STREAK_THRESHOLD)) return "stuck";
+  if (solved * 2 >= progress.length) return "ahead";
+  return "working";
+}
 
 /**
  * Variable names a blocks problem fixes, derived from its solution: targets of
