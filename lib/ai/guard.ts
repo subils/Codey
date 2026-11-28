@@ -1,6 +1,6 @@
 /**
- * Anti-solution guard for hints (docs/PLAN.md: "Las pistas se comprueban
- * antes de enviarse: si contienen una línea de la solución, se descartan").
+ * Anti-solution guard for hints (docs/PLAN.md: hints are checked
+ * before they are sent; if they contain a solution line, they are discarded).
  *
  * Deterministic, no AI. The caller discards a leaking hint, regenerates it
  * once and, if it leaks again, gives no hint at all.
@@ -11,7 +11,7 @@
 
 /**
  * Solution lines that are only a keyword say nothing about the solution
- * ("usa un else" is a valid hint), so they never trigger the guard.
+ * ("you need an else" is a valid hint), so they never trigger the guard.
  */
 const BARE_KEYWORDS = new Set(["else:", "pass", "break", "continue", "return", "try:", "finally:"]);
 
@@ -61,19 +61,34 @@ export function findLeakedSolutionLine(
     // Short lines such as `i = 0` ARE checked: they are the ones that reveal
     // the initialization. A false positive only costs a regenerated hint.
     if (needle.length === 0 || BARE_KEYWORDS.has(needle)) continue;
-    if (haystack.includes(needle)) return index;
+    if (codeForms(line).some((form) => haystack.includes(form))) return index;
   }
   return null;
+}
+
+const OPERATOR = String.raw`(\*\*|//|\+|-|\*|/|%)`;
+const ATOM = String.raw`((?:[a-z_]\w*(?:\([^()]*\))?|\d+(?:\.\d+)?|'[^']*'|\([^()]*\)))`;
+const AUGMENTED = new RegExp(String.raw`^([a-z_]\w*)${OPERATOR}=${ATOM}$`);
+const EXPANDED = new RegExp(String.raw`^([a-z_]\w*)=\1${OPERATOR}${ATOM}$`);
+
+/**
+ * Compact forms of a line that mean the same: the line itself and, for an
+ * assignment with a single atom on the right, its augmented or expanded
+ * twin (`total += i` ⇄ `total = total + i`). Same rule as
+ * `lib/ai/normalize.ts`.
+ */
+export function codeForms(line: string): string[] {
+  const form = compact(stripComment(line));
+  const augmented = AUGMENTED.exec(form);
+  if (augmented) return [form, `${augmented[1]}=${augmented[1]}${augmented[2]}${augmented[3]}`];
+  const expanded = EXPANDED.exec(form);
+  if (expanded) return [form, `${expanded[1]}${expanded[2]}=${expanded[3]}`];
+  return [form];
 }
 
 /** True when `text` contains at least one line of the solution. */
 export function leaksSolution(text: string, solutionLines: readonly string[]): boolean {
   return findLeakedSolutionLine(text, solutionLines) !== null;
-}
-
-/** Compact form of a Python line (comment removed), as the guard compares it. */
-export function compactCode(line: string): string {
-  return compact(stripComment(line));
 }
 
 // ---------------------------------------------------------------------------

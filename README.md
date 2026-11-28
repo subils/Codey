@@ -84,12 +84,12 @@ app/
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
 lib/
-  ai/normalize.ts       normaliza programas Python: atajo exacto y hash de la caché
-  ai/guard.ts           guarda antisolución: descarta pistas con una línea de la solución
-  ai/blocks-evaluation.ts  evaluación de bloques sin I/O: esquema, prompt, validación y vista del alumno
-  ai/evaluate-blocks.ts evaluateBlocks(): atajo exacto o IA (con un reintento)
-  ai/hint.ts            pistas sin I/O: esquema, prompt y comprobación (guarda, longitud, bloque)
-  ai/generate-hint.ts   generateHint(): pista en inglés; si se filtra la solución, se regenera una vez o no hay pista
+  ai/normalize.ts       normalizes Python programs: exact shortcut and cache hash
+  ai/guard.ts           anti-solution guard: rejects hints that reveal the solution
+  ai/blocks-evaluation.ts  blocks evaluation without I/O: schema, prompt, validation, student view
+  ai/evaluate-blocks.ts evaluateBlocks(): exact shortcut or AI (one retry)
+  ai/hint.ts            hints without I/O: schema, prompt and checks (guard, length, block)
+  ai/generate-hint.ts   generateHint(): English hint; if it leaks, regenerated once; if it leaks again, no hint
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
