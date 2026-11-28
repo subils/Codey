@@ -114,6 +114,7 @@ lib/
 scripts/check-bank.ts   npm run bank:check → valida supabase/bank/*.json
 scripts/build-seed.ts   npm run seed:build → genera supabase/seed.sql
 scripts/test-blockly.ts npm run test:blockly → prueba el motor de Blockly con el banco
+scripts/smoke.ts        npm run smoke → test de humo del lado del alumno contra la API (clase SMOKE1)
 supabase/
   migrations/0001_init.sql  esquema completo (15 tablas, RLS en todas)
   seed.sql              generado: catálogo + clase demo DEMO01
@@ -439,6 +440,53 @@ el panel de `DEMO01` durante una demo.
 Los resultados de los ejercicios de explicar usan una forma provisional
 (`{ lines: [{ index, rating }] }`) hasta que exista el endpoint de
 explicaciones.
+
+## Test de humo
+
+`npm run smoke` (`scripts/smoke.ts`) recorre el lado del alumno de punta a
+punta hablando **solo con la API pública** (fetch y un pequeño tarro de
+cookies): nunca con Supabase ni leyendo `.env.local`. Siempre entra en la clase
+**`SMOKE1`** con un nombre único por ejecución (`Smoke <fecha ISO>`), nunca en
+`DEMO01`, para que los alumnos de prueba no salgan en el panel de la demo.
+
+Qué comprueba (cada paso imprime ✓/✗ con su tiempo; sale con código 1 si
+falla alguno):
+
+1. `GET /api/health`: `db` y `schema` en `ok`.
+2. `GET /api/student/session` sin cookie: 401.
+3. `POST /api/join`: código mal formado 400 con mensaje, código inexistente
+   404, `SMOKE1` con cookie httpOnly y, al volver a entrar con otras
+   mayúsculas, `returning: true` y el mismo id.
+4. `GET /api/student/session`: Bucles con sus 3 problemas, `variables` en los
+   de bloques y `codeLines` en el de explicar. El JSON no contiene ninguna
+   línea de las soluciones del banco (salvo las que también son código del
+   ejercicio de explicar o salen en un enunciado) ni las palabras
+   `solution`, `reference`, `reasoning` o `misconception`.
+5. `POST /api/evaluations`: los programas se montan con bloques reales en un
+   espacio de trabajo de Blockly sin interfaz y se generan con
+   `generateProgram()`. El factorial exacto se resuelve sin IA; una suma con
+   `range(1, n)` marca el `for` como `incorrect` (IA) y, reenviada, sale de la
+   caché (< 2,5 s y más rápida que la llamada a la IA; imprime los dos
+   tiempos); el programa vacío da `blocks: []`; un problema fuera de la sesión,
+   404; el de explicar, 400.
+6. `POST /api/explanations`: todo en blanco da el feedback fijo sin IA; un
+   número de líneas incorrecto, 400; unas explicaciones buenas se puntúan
+   línea a línea (si la IA no lo da por resuelto, es un aviso, no un fallo).
+
+Ninguna respuesta de evaluaciones o explicaciones puede contener líneas de la
+solución, explicaciones de referencia ni claves `reasoning`/`misconception`.
+Hace **2 llamadas a la IA** por ejecución: la suma errónea lleva un `print`
+con la marca de la ejecución para que la primera llamada nunca salga de la
+caché compartida. Cada ejecución deja un alumno nuevo en `SMOKE1`; volver a
+ejecutar el seed los borra.
+
+```bash
+npm run dev            # en otra terminal
+npm run smoke          # contra http://localhost:3000
+SMOKE_BASE_URL=https://codey-alpha.vercel.app npm run smoke   # contra producción
+```
+
+Requiere que la base de datos tenga el seed con `SMOKE1` aplicado.
 
 ## `GET /api/health`
 
