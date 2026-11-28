@@ -10,7 +10,8 @@ import {
 import { evaluateBlocks } from "@/lib/ai/evaluate-blocks";
 import { generateHint } from "@/lib/ai/generate-hint";
 import { fail, ok } from "@/lib/api-response";
-import { EvaluationInput, HINT_STREAK_THRESHOLD, type EvaluationData } from "@/lib/contracts";
+import { validateProgramLines } from "@/lib/blockly/validate";
+import { deriveVariables, EvaluationInput, HINT_STREAK_THRESHOLD, type EvaluationData } from "@/lib/contracts";
 import { alreadyDiagnosed, checkPracticeLimits, loadCatalog, resolvePractice, updateMemory } from "@/lib/practice";
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
 import { getSupabase } from "@/lib/supabase/server";
@@ -66,6 +67,10 @@ export async function POST(request: Request) {
     if (lines.length === 0) {
       return ok<EvaluationData>({ blocks: [], solved: false, wrongStreak: progress.wrong_streak, hint: null });
     }
+
+    // Only programs Codey's blocks can produce (no free text aimed at the AI).
+    const valid = validateProgramLines(lines, deriveVariables(solutionLines));
+    if (!valid.ok) return fail(`Codey could not read line ${valid.index + 1} of your program.`, 400);
 
     // Cost and abuse limits (per student per minute, global daily AI budget).
     const limited = await checkPracticeLimits(student.id, "blocks");

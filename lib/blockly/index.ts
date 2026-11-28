@@ -17,3 +17,4 @@ export { generateProgram, INDENT, type GeneratedProgram } from "./generate";
 export { applyBlockStatuses, STATUS_CLASS, watchProgram, type ProgramSnapshot } from "./status";
 export { buildToolbox, codeyTheme, createWorkspaceOptions } from "./toolbox";
 export { getProblemVariables, setProblemVariables } from "./variables";
+export { isValidExpression, MAX_STRING_LITERAL, validateProgramLines, type ValidationResult } from "./validate";

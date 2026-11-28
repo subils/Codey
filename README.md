@@ -261,11 +261,17 @@ Revisión de seguridad del backend hecha el 28/11/2026. Cambios aplicados:
   permisos por defecto (defensa en profundidad, además de RLS). **Aplicada**
   el 28/11/2026: solo `service_role` conserva permisos sobre las tablas.
 
+- **Gramática en el servidor** (`lib/blockly/validate.ts`): `/api/evaluations`
+  solo acepta líneas que los bloques pueden generar. Eso son las 7 sentencias,
+  las variables del problema, textos de 40 caracteres o menos, números,
+  operadores y paréntesis. Si no, devuelve 400 ("Codey could not read line N
+  of your program"). Así nadie puede enviar texto libre dirigido a la IA. El
+  bloque de texto de Blockly ya no deja escribir más de 40 caracteres.
+
 Pendiente, documentado:
 
 - las peticiones solapadas de un mismo alumno pueden pisar la racha y el mapa
   de calor (haría falta un `seq` y upserts condicionales en SQL);
-- validar en el servidor que cada línea sigue la gramática de los bloques;
 - el repo es **privado**: el banco incluye las soluciones y no debe hacerse
   público.
 
