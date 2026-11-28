@@ -8,7 +8,11 @@
  *   is memory between sessions) and an active Loops session with
  *   evaluations, heatmap rows, progress, hints, diagnoses and memory.
  *   Patterns: 12 students think range includes its end, 6 reset the
- *   accumulator inside the loop, 5 have no errors, 3 are halfway through.
+ *   accumulator inside the loop, 5 finish ahead (two after a few misses),
+ *   2 are halfway through and 1 solves the sum as the session's last answer.
+ *   The history (earlier attempts without heatmap rows) feeds the Wrapped:
+ *   two anonymous bloopers, a Never Gives Up, a Comeback Kid and a
+ *   Last-Second Hero; 11 students share the same wrong program (telepathy).
  * - Creates SMOKE1, an empty class with an active Loops session for the
  *   automated smoke test (test students never pollute DEMO01).
  * - Creates TEAMUP, an empty class WITHOUT a session for live playtests with
@@ -281,15 +285,54 @@ function addBlocksAttempt(i: number, a: BlocksAttempt, minutesAgo: number, key: 
   return solved;
 }
 
+/**
+ * An earlier attempt that is no longer the latest one: an evaluation (and its
+ * diagnosis) without heatmap rows, which only keep each student's last state.
+ * Gives the Wrapped its history (bloopers, comebacks, retries).
+ */
+function addHistoryAttempt(i: number, a: BlocksAttempt, minutesAgo: number, key: string) {
+  const evalId = uid(`eval:loops:${key}:${i}`);
+  loopEvalRows.push([
+    q(evalId), q(SESSION_LOOPS), q(studentId(i)), q(a.problem),
+    qj({ code: a.lines.join("\n"), lines: a.lines.map((t, k) => ({ text: t, blockId: `b${i}-${key}-${k}` })) }),
+    qj({ solutionLines: a.solution, studentLines: a.student, solved: false, misconception: a.misconception, reasoning: a.reasoning, source: "ai" }),
+    "false", q("ai"), ago(minutesAgo),
+  ]);
+  if (a.misconception) {
+    loopDiagRows.push([q(uid(`diag:loops:${key}:${i}`)), q(evalId), q(studentId(i)), q(a.misconception.code), String(a.misconception.confidence), q(a.reasoning), ago(minutesAgo)]);
+  }
+}
+
+// ---- Wrapped extras: history that makes the end-of-session Wrapped real
+// (lib/wrapped/compute.ts). Bloopers: wrong programs with no line of the
+// solution. Never Gives Up: 4 misses on the table, a hint, then solved.
+// Comeback Kid: 2 misses on the factorial, then solved with no hints.
+// Last-Second Hero: a halfway student solves the sum as the very last answer.
+const BLOOPERS: Record<number, BlocksAttempt> = {
+  13: { problem: "loops-sum-to-n", lines: ["n = 5", "for i in range(1, 1):", "    print(i)"], solution: ["correct", "missing", "wrong", "missing", "missing"], student: ["ok", "incorrect", "unnecessary"], misconception: null, reasoning: "range(1, 1) is empty: the loop body never runs, and it prints i instead of adding it up." },
+  4: { problem: "loops-sum-to-n", lines: ["n = 5", "for i in range(5, 1):", "    total = i", "print(i)"], solution: ["correct", "missing", "wrong", "wrong", "wrong"], student: ["ok", "incorrect", "incorrect", "unnecessary"], misconception: null, reasoning: "range(5, 1) counts nothing (it would need a negative step), total is overwritten and i is printed." },
+};
+const NEVER_GIVES_UP = 19;
+const COMEBACK = 18;
+const LAST_SECOND = 23;
+/** The last answer of the session, a few minutes after the seed runs. */
+const LAST_SECOND_AT = -6;
+const TABLE_MISS: BlocksAttempt = { problem: "loops-multiplication-table", lines: TABLE_RANGE, solution: ["correct", "wrong", "correct"], student: ["ok", "incorrect", "ok"], misconception: { code: "range_end_inclusive", confidence: 0.86 }, reasoning: R_TABLE };
+const FACT_ZERO: BlocksAttempt = { problem: "loops-factorial", lines: [FACT[0], "factorial = 0", FACT[2], FACT[3], FACT[4]], solution: ["correct", "wrong", "correct", "correct", "correct"], student: ["ok", "incorrect", "ok", "ok", "ok"], misconception: { code: "product_init_zero", confidence: 0.88 }, reasoning: "factorial = 0 makes every product 0: an accumulated product starts at 1." };
+
 PROFILE.forEach((profile, i) => {
   const t0 = LOOPS_START - 4 - (i % 7); // first answers 4–10 minutes after start
   const sum = sumAttempt(profile);
-  const sumSolved = addBlocksAttempt(i, sum, t0 - 6, "sum");
+  if (BLOOPERS[i]) addHistoryAttempt(i, BLOOPERS[i], t0 - 3, "blooper");
+  const lastSecond = i === LAST_SECOND;
+  if (lastSecond) addHistoryAttempt(i, sum, t0 - 6, "sum-early");
+  const sumAt = lastSecond ? LAST_SECOND_AT : t0 - 6;
+  const sumSolved = addBlocksAttempt(i, lastSecond ? sumAttempt("perfect") : sum, sumAt, "sum");
   const stuck = STUCK.has(i);
   progressRows.push([
     q(SESSION_LOOPS), q(studentId(i)), q("loops-sum-to-n"),
     String(stuck ? 3 : profile === "progress" || profile === "perfect" ? 0 : 1),
-    String(stuck ? 2 : 0), String(sumSolved), ago(t0 - 6),
+    String(stuck ? 2 : 0), String(sumSolved), ago(sumAt),
   ]);
   if (stuck) {
     hintRows.push([q(uid(`hint:${i}:1`)), q(SESSION_LOOPS), q(studentId(i)), q("loops-sum-to-n"), q("Count which numbers the loop visits when n = 5. Does it ever reach 5?"), ago(t0 - 8)]);
@@ -302,13 +345,21 @@ PROFILE.forEach((profile, i) => {
       profile === "range"
         ? { problem: "loops-multiplication-table", lines: TABLE_RANGE, solution: ["correct", "wrong", "correct"], student: ["ok", "incorrect", "ok"], misconception: { code: "range_end_inclusive", confidence: 0.94 }, reasoning: R_TABLE }
         : { problem: "loops-multiplication-table", lines: TABLE, solution: ["correct", "correct", "correct"], student: ["ok", "ok", "ok"], misconception: null, reasoning: "" };
+    if (i === NEVER_GIVES_UP) {
+      for (let k = 4; k >= 1; k--) addHistoryAttempt(i, TABLE_MISS, t0 - 12 + k, `table-miss-${k}`);
+      hintRows.push([q(uid(`hint:${i}:table`)), q(SESSION_LOOPS), q(studentId(i)), q("loops-multiplication-table"), q("Write down every value i takes. Does the table ever reach n × 10?"), ago(t0 - 12 + 1)]);
+    }
     const solved = addBlocksAttempt(i, table, t0 - 12, "table");
-    progressRows.push([q(SESSION_LOOPS), q(studentId(i)), q("loops-multiplication-table"), String(solved ? 0 : 1), "0", String(solved), ago(t0 - 12)]);
+    progressRows.push([q(SESSION_LOOPS), q(studentId(i)), q("loops-multiplication-table"), String(solved ? 0 : 1), i === NEVER_GIVES_UP ? "1" : "0", String(solved), ago(t0 - 12)]);
   }
 
   // Students with no errors are already on the factorial and the explanation.
   if (profile === "perfect") {
     const fact: BlocksAttempt = { problem: "loops-factorial", lines: FACT, solution: FACT.map(() => "correct" as const), student: FACT.map(() => "ok" as const), misconception: null, reasoning: "" };
+    if (i === COMEBACK) {
+      addHistoryAttempt(i, FACT_ZERO, t0 - 16 + 2, "fact-miss-1");
+      addHistoryAttempt(i, FACT_ZERO, t0 - 16 + 1, "fact-miss-2");
+    }
     addBlocksAttempt(i, fact, t0 - 16, "fact");
     progressRows.push([q(SESSION_LOOPS), q(studentId(i)), q("loops-factorial"), "0", "0", "true", ago(t0 - 16)]);
 
@@ -360,6 +411,7 @@ PROFILE.forEach((profile, i) => {
   }
 });
 remember(20, "range_starts_at_one", { confidence: 0.6, evidence: 1, resolved: false, minutesAgo: 6 });
+remember(COMEBACK, "product_init_zero", { confidence: 0.4, evidence: 2, resolved: true, minutesAgo: 2 });
 
 const memoryRows = [...memory.entries()].map(([key, m]) => {
   const [i, code] = key.split("|");
