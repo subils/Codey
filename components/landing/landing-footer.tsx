@@ -1,8 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { CodeyMark } from "@/components/brand/codey-mark";
 
-import { FooterCluster } from "./footer-cluster";
 import "./landing-sections.css";
 
 /**
@@ -10,6 +10,10 @@ import "./landing-sections.css";
  * on light grey paper, the top half filled with a hand-drawn cluster cropped
  * by the top edge, then the grey wordmark, a big black headline, a short
  * subtitle and a black CTA. Below the panel, a minimal footer row.
+ *
+ * The cluster is footer-cluster.tsx rasterised once to
+ * public/landing/footer-cluster.webp (design/textures/render-landing-textures.tsx):
+ * as live SVG its filters cost seconds of paint per repaint.
  */
 
 const LINKS = [
@@ -25,7 +29,17 @@ export function LandingFooter() {
         aria-labelledby="footer-title"
         className="ls-paper relative overflow-hidden rounded-[1.5rem] lg:rounded-[2rem]"
       >
-        <FooterCluster className="block aspect-[1200/520] min-h-[300px] w-full" />
+        {/* object-bottom + cover = the SVG's xMidYMax slice: cropped by the top edge */}
+        <div className="relative aspect-[1200/520] min-h-[300px] w-full">
+          <Image
+            src="/landing/footer-cluster.webp"
+            alt=""
+            fill
+            unoptimized
+            sizes="100vw"
+            className="pointer-events-none object-cover object-bottom"
+          />
+        </div>
 
         <div className="relative px-5 pt-[48px] pb-[64px] text-center sm:pt-[64px] lg:pt-[72px] lg:pb-[80px]">
           <p className="text-[clamp(2.25rem,4.4vw,3.6rem)] leading-[1] font-semibold tracking-[-0.04em] text-[#90908E]">

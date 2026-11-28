@@ -44,12 +44,25 @@
 
 /* ---------------------------------------------------------------------------
  * Topics: horizontal card rail
+ *
+ * - The first card starts on the same left edge as the header (the 1200px
+ *   column's inner edge); the rail bleeds off the right edge.
+ * - A scroller clips everything outside its padding box, shadows included,
+ *   so the rail carries extra padding above and below (room for the cards'
+ *   soft shadow) and cancels it with negative margins: the layout does not
+ *   move, the shadow is no longer cut.
+ * - From 1024px, three cards fill the column exactly (the 3rd card's right
+ *   edge = the header's right edge) and the 4th peeks in from the right.
  * ------------------------------------------------------------------------- */
 .ls-rail {
-  /* first card lines up with the 1200px column; the rail bleeds right */
   --gutter: 20px;
-  padding-inline: max(var(--gutter), calc((100% - 1200px) / 2 + var(--gutter)));
-  padding-right: var(--gutter);
+  --gap: 16px;
+  --shadow-room-top: 24px;
+  --shadow-room-bottom: 64px;
+  padding: var(--shadow-room-top) var(--gutter) var(--shadow-room-bottom)
+    max(var(--gutter), calc((100% - 1200px) / 2 + var(--gutter)));
+  margin-block: calc(-1 * var(--shadow-room-top)) calc(-1 * var(--shadow-room-bottom));
+  gap: var(--gap);
   scroll-padding-inline: max(var(--gutter), calc((100% - 1200px) / 2 + var(--gutter)));
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -58,6 +71,7 @@
 @media (min-width: 640px) {
   .ls-rail {
     --gutter: 32px;
+    --gap: 20px;
   }
 }
 .ls-rail::-webkit-scrollbar {
@@ -65,6 +79,138 @@
 }
 .ls-rail > * {
   scroll-snap-align: start;
+}
+.ls-rail:focus-visible {
+  outline-offset: -4px;
+  border-radius: 28px;
+}
+.ls-topic-card {
+  width: min(78vw, 380px);
+}
+@media (min-width: 1024px) {
+  .ls-topic-card {
+    /* 100cqw: the section's width (a size container), scrollbar excluded */
+    width: calc((min(100cqw, 1200px) - 2 * var(--gutter) - 2 * var(--gap)) / 3);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * The teacher decides: dark stage
+ *
+ * Everything here is static paint or compositor-only motion: three soft
+ * lights in the topic colours (Variables sky, Conditionals plum, Loops
+ * orange) on warm ink and a film grain, both pre-rendered images
+ * (public/landing/stage-*, live gradients and an opacity layer cost ~0.7 s
+ * per repaint in WebKit); a dot grid that fades out at the edges (also an
+ * image: a live CSS mask cost ~0.17 s); and a cursor spotlight that only
+ * ever moves with transform.
+ * ------------------------------------------------------------------------- */
+.ls-decides {
+  /* film grain (7 % baked into the tile) over the stage lights */
+  background:
+    url("/landing/stage-grain.png") 0 0 / 128px 128px repeat,
+    url("/landing/stage-lights.webp") center / 100% 100% no-repeat,
+    #141217;
+}
+.ls-decides-dots {
+  /* dot grid with its elliptical fade baked in (stage-dots.png, 2x) */
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/landing/stage-dots.png") 50% 46% / 1600px 1100px no-repeat;
+}
+.ls-decides-spot {
+  position: absolute;
+  top: -320px;
+  left: -320px;
+  z-index: -1;
+  width: 640px;
+  height: 640px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.025) 55%, transparent);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  will-change: transform;
+}
+.ls-decides-spot[data-on="true"] {
+  opacity: 1;
+}
+
+/* Product window floating on the stage */
+.ls-window {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 2px 6px rgb(0 0 0 / 0.2),
+    0 40px 80px -28px rgb(0 0 0 / 0.65);
+}
+
+/* AI recommendation: a hairline border in the three topic colours */
+.ls-ai-card {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(#fafaf9, #fafaf9) padding-box,
+    linear-gradient(115deg, #19a7ff, #9a62c8 50%, #ff7a00) border-box;
+}
+
+.ls-heat-scale {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, #ff5a1e 70%, white),
+    color-mix(in oklab, #ff5a1e 10%, white) 46%,
+    color-mix(in oklab, #12a957 10%, white) 54%,
+    color-mix(in oklab, #12a957 70%, white)
+  );
+}
+
+/* Seating plan: one seat per sample student */
+.ls-seat-shadow {
+  position: absolute;
+  inset: auto 14% -7% 14%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent);
+}
+.ls-seat-ring {
+  position: absolute;
+  inset: -7%;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  transition: opacity 300ms ease;
+}
+.ls-seat-char {
+  transition:
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease;
+  transition-delay: calc(var(--i) * 12ms);
+}
+.ls-seat[data-state="up"] .ls-seat-char {
+  transform: translateY(-5px) scale(1.06);
+}
+.ls-seat[data-state="down"] .ls-seat-char {
+  transform: scale(0.92);
+}
+.ls-seat-char :is(circle, rect, path, polygon) {
+  transition:
+    fill 260ms ease,
+    stroke 260ms ease;
+}
+@keyframes ls-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-9px);
+  }
+  70% {
+    transform: translateY(1px);
+  }
+}
+.ls-seat[data-hop="true"] .ls-seat-char {
+  animation: ls-hop 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 18ms);
 }
 
 /* ---------------------------------------------------------------------------
@@ -98,6 +244,10 @@
 .ls-pulse {
   animation: ls-pulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
+/* never animate off-screen */
+.ls-decides[data-onscreen="false"] .ls-pulse {
+  animation-play-state: paused;
+}
 
 /* ---------------------------------------------------------------------------
  * Footer: light grey paper (design/inspo/05). Base #E8E8E6 with two tones
@@ -105,17 +255,22 @@
  * vertical fibres and soft mottling (no tile seams), plus a fine tiled grain.
  * ------------------------------------------------------------------------- */
 .ls-paper {
-  background-color: #e8e8e6;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='1000' viewBox='0 0 1400 1000' preserveAspectRatio='none'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.09 0.006' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.32  0 0 0 0 0.32  0 0 0 0 0.31  0 0 0 -1.2 0.66'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.4 0.78'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)' opacity='0.26'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)' opacity='0.5'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 -0.9 0.52'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.35'/%3E%3C/svg%3E");
-  background-size: 100% 100%, 220px 220px;
-  background-repeat: no-repeat, repeat;
+  /* pre-rendered (design/textures/render-landing-textures.tsx): as live SVG
+     filters this background alone cost ~0.7 s per repaint */
+  background:
+    url("/landing/paper-grain.png") 0 0 / 220px 220px repeat,
+    url("/landing/paper-fibres.webp") 0 0 / 100% 100% no-repeat,
+    #e8e8e6;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ls-rise {
+  .ls-rise,
+  .ls-seat[data-hop="true"] .ls-seat-char {
     animation: none;
+  }
+  .ls-seat-char {
+    transition-duration: 0ms;
+    transition-delay: 0ms;
   }
   .ls-pulse {
     animation: none;
