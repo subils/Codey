@@ -11,7 +11,8 @@ pista, nunca la solución. La IA recomienda qué reforzar; **el profe decide** e
 tema de la próxima clase.
 
 El plan completo, con las decisiones y las fases, está en
-[`docs/PLAN.md`](docs/PLAN.md).
+[`docs/PLAN.md`](docs/PLAN.md). Quién hace qué y en qué orden:
+[`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Estado
 
@@ -83,6 +84,7 @@ lib/
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
   supabase/server.ts    getSupabase(): cliente service role (solo servidor)
 docs/PLAN.md            plan definitivo: flujo, decisiones, esquema, API y fases
+docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
 ```
 
