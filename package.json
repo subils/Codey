@@ -11,6 +11,7 @@
     "seed:build": "tsx scripts/build-seed.ts",
     "test:blockly": "tsx scripts/test-blockly.ts",
     "test": "tsx --test \"lib/**/*.test.ts\"",
+    "test:topic-switch": "tsx scripts/test-topic-switch.ts",
     "smoke": "tsx scripts/smoke.ts",
     "db:sql": "tsx scripts/db-sql.ts",
     "db:seed": "tsx scripts/db-sql.ts supabase/seed.sql"

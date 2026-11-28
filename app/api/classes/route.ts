@@ -1,0 +1,121 @@
+import { randomInt } from "node:crypto";
+
+import { fail, ok } from "@/lib/api-response";
+import {
+  CreateClassInput,
+  type ClassesData,
+  type ClassSummary,
+  type CreateClassData,
+  type TopicId,
+} from "@/lib/contracts";
+import { firstIssue, readJson, routeError } from "@/lib/route-errors";
+import { requireTeacher } from "@/lib/session";
+import { getSupabase } from "@/lib/supabase/server";
+
+type ClassRow = { id: string; name: string; join_code: string };
+type ActiveSessionRow = { id: string; class_id: string; topic_id: TopicId; created_at: string };
+
+/** No 0/O or 1/I: the code is read aloud and copied from a projector. */
+const JOIN_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const JOIN_CODE_LENGTH = 6;
+const MAX_JOIN_CODE_ATTEMPTS = 5;
+
+function newJoinCode(): string {
+  let code = "";
+  for (let i = 0; i < JOIN_CODE_LENGTH; i++) {
+    code += JOIN_CODE_ALPHABET[randomInt(JOIN_CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+/**
+ * GET /api/classes
+ * Every class with its student count and its active session, if any, so the
+ * teacher can pick a class or reopen a running session (e.g. DEMO01).
+ */
+export async function GET() {
+  try {
+    const denied = await requireTeacher();
+    if (denied) return denied;
+
+    const db = getSupabase();
+    // Three queries in parallel, whatever the number of classes or students.
+    const [classes, students, sessions] = await Promise.all([
+      db
+        .from("classes")
+        .select("id, name, join_code")
+        .order("created_at", { ascending: false })
+        .returns<ClassRow[]>(),
+      db.from("students").select("class_id").returns<{ class_id: string }[]>(),
+      db
+        .from("sessions")
+        .select("id, class_id, topic_id, created_at")
+        .eq("status", "active")
+        .returns<ActiveSessionRow[]>(),
+    ]);
+    if (classes.error) throw classes.error;
+    if (students.error) throw students.error;
+    if (sessions.error) throw sessions.error;
+
+    const studentCount = new Map<string, number>();
+    for (const { class_id } of students.data) {
+      studentCount.set(class_id, (studentCount.get(class_id) ?? 0) + 1);
+    }
+    // At most one active session per class (unique index in the schema).
+    const activeSession = new Map(sessions.data.map((session) => [session.class_id, session]));
+
+    return ok<ClassesData>(
+      classes.data.map((cls): ClassSummary => {
+        const session = activeSession.get(cls.id);
+        return {
+          id: cls.id,
+          name: cls.name,
+          joinCode: cls.join_code,
+          studentCount: studentCount.get(cls.id) ?? 0,
+          activeSession: session
+            ? { id: session.id, topicId: session.topic_id, createdAt: session.created_at }
+            : null,
+        };
+      }),
+    );
+  } catch (error) {
+    return routeError(error, "classes");
+  }
+}
+
+/**
+ * POST /api/classes { name }
+ * Creates a class with a fresh 6-character join code. On the rare collision
+ * with an existing code it retries with a new one.
+ */
+export async function POST(request: Request) {
+  try {
+    const denied = await requireTeacher();
+    if (denied) return denied;
+
+    const body = await readJson(request);
+    if (body === null) return fail("Send the class name as JSON.", 400);
+
+    const parsed = CreateClassInput.safeParse(body);
+    if (!parsed.success) return fail(firstIssue(parsed.error), 400);
+
+    const db = getSupabase();
+    for (let attempt = 0; attempt < MAX_JOIN_CODE_ATTEMPTS; attempt++) {
+      const { data, error } = await db
+        .from("classes")
+        .insert({ name: parsed.data.name, join_code: newJoinCode() })
+        .select("id, name, join_code")
+        .single<ClassRow>();
+      if (error?.code === "23505") continue; // join_code already taken
+      if (error) throw error;
+
+      return ok<CreateClassData>(
+        { id: data.id, name: data.name, joinCode: data.join_code, studentCount: 0, activeSession: null },
+        201,
+      );
+    }
+    throw new Error(`No free join code after ${MAX_JOIN_CODE_ATTEMPTS} attempts`);
+  } catch (error) {
+    return routeError(error, "classes");
+  }
+}
