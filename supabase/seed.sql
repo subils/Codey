@@ -668,4 +668,9 @@ insert into public.session_problems (session_id, problem_id, position, reason) v
   ('922b488e-4aed-52ba-988b-f6d287f98682', 'loops-factorial', 2, 'Smoke test problem (blocks, exact match).'),
   ('922b488e-4aed-52ba-988b-f6d287f98682', 'loops-explain-accumulator', 3, 'Smoke test problem (explain).');
 
+-- TEAMUP · class for live playtests (no students, no session)
+delete from public.classes where join_code = 'TEAMUP';
+insert into public.classes (id, name, join_code, created_at) values
+  ('19df6a75-0862-5d35-b9b0-1d26fff3a2c2', 'Team playtest', 'TEAMUP', now() - interval '30 minutes');
+
 commit;

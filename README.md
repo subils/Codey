@@ -73,8 +73,10 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
   idéntico al banco, variables cerradas). La pantalla del alumno lo carga solo
   en la hoja de bloques, con `next/dynamic` y `ssr: false`.
 - **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime). La
-  pantalla del alumno refresca su sesión cada 10 s (sesión cerrada, cambio de
-  tema, pistas del profe).
+  pantalla del alumno consulta cada 3 s mientras espera y cada 10 s en la
+  sesión (sesión cerrada, cambio de tema, pistas del profe), y al momento al
+  volver a la pestaña: los navegadores frenan los temporizadores de las
+  pestañas en segundo plano.
 - **Smooth scroll** (Lenis) en todas las páginas: `components/smooth-scroll.tsx`.
 - **El código del alumno nunca se ejecuta:** lo evalúa la IA frente a la
   solución del banco, con atajo determinista y caché por hash.
@@ -167,7 +169,7 @@ vercel.json             región de las funciones (dub1, junto a Supabase)
 ## Antes de la demo (checklist técnica)
 
 1. `npm run db:seed`: deja `DEMO01` como recién cargada (25 alumnos
-   simulados, sesión de Bucles activa) y vacía `SMOKE1` y la caché.
+   simulados, sesión de Bucles activa), vacía `SMOKE1`, `TEAMUP` y la caché.
 2. `SMOKE_BASE_URL=https://codey-alpha.vercel.app SMOKE_TEACHER_PIN=… npm run smoke`:
    26 comprobaciones de punta a punta contra producción (17 del alumno y 9 del
    profe). Tienen que salir todas en verde.
@@ -178,6 +180,27 @@ vercel.json             región de las funciones (dub1, junto a Supabase)
 6. Si la IA va lenta o falla, las respuestas exactas y repetidas siguen
    funcionando sin IA (atajo exacto y caché). Los límites: 40 evaluaciones
    por alumno y minuto y 4.000 respuestas con IA al día.
+
+## Prueba en vivo con personas (`TEAMUP`)
+
+Para jugar una sesión real (uno hace de profe y el resto de alumnos) está la
+clase **`TEAMUP`** ("Team playtest"): sin alumnos y **sin sesión**, para
+probar el flujo entero desde cero.
+
+1. El profe entra en `/teacher/login` con el PIN y elige **Team playtest ·
+   TEAMUP** en el desplegable de clase (el panel recuerda la elección en ese
+   navegador).
+2. Los alumnos abren la landing, pulsan "Join a class", escriben `TEAMUP` y su
+   nombre, y se quedan en la pantalla de espera.
+3. El profe va a Topics → un tema → "Select topic": la IA elige los problemas
+   y los alumnos pasan solos a la ficha (consulta cada 3 s, y al momento al
+   volver a la pestaña).
+
+Cada alumno necesita su propio navegador: la cookie de alumno es una por
+navegador. Dos personas con el mismo nombre en la misma clase son el mismo
+alumno. Para repetir: "Close session" y abrir otra (los alumnos que vuelvan
+con el mismo nombre conservan su memoria) o `npm run db:seed` para vaciar la
+clase. `DEMO01` sigue siendo la clase llena para enseñar o grabar.
 
 ## Integración continua
 
@@ -302,7 +325,8 @@ también en desarrollo. Para maquetar sin base de datos ni IA, pon
 `NEXT_PUBLIC_TEACHER_DATA=sample` en `.env.local` (clase sintética, aviso
 "Sample data" en la barra lateral); en producción esa opción no existe. La
 clase de tests `SMOKE1` va siempre la última de la lista, para que el panel
-nunca se abra en ella durante una demo. `lib/teacher/aggregate.ts` tiene las lecturas
+nunca se abra en ella durante una demo. La clase elegida en el desplegable se
+recuerda en ese navegador (`localStorage`), también al recargar. `lib/teacher/aggregate.ts` tiene las lecturas
 puras del mapa de calor (medias, vista de alumno, tema anterior, veredicto) y
 sus tests: `npm test`.
 
@@ -716,6 +740,9 @@ El seed crea además **`SMOKE1`**, una clase vacía con una sesión activa de
 Bucles (`loops-sum-to-n`, `loops-factorial` y `loops-explain-accumulator`).
 Es **solo para tests automáticos**: así los alumnos de prueba nunca aparecen en
 el panel de `DEMO01` durante una demo.
+
+Y crea **`TEAMUP`** ("Team playtest"), una clase vacía y sin sesión para las
+pruebas en vivo con personas (sección "Prueba en vivo con personas").
 
 Los resultados sembrados de los ejercicios de explicar usan una forma reducida
 (`{ lines: [{ index, rating }] }`), sin el texto del feedback.

@@ -34,6 +34,8 @@ const USE_SAMPLE_DATA =
 
 export type DataMode = "api" | "sample";
 
+const CLASS_STORAGE_KEY = "codey.teacher.classId";
+
 type Loadable<T> = { data: T | null; error: string | null };
 
 export type TeacherData = {
@@ -102,6 +104,25 @@ export function TeacherDataProvider({ children }: { children: ReactNode }) {
   const [classesVersion, setClassesVersion] = useState(0);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [chosenClassId, setChosenClassId] = useState<string | null>(null);
+
+  // The class the teacher picked survives a reload (this browser only).
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(CLASS_STORAGE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser storage on mount
+      if (saved) setChosenClassId(saved);
+    } catch {
+      // Storage blocked (private mode): fall back to the default class.
+    }
+  }, []);
+  const chooseClass = useCallback((classId: string) => {
+    setChosenClassId(classId);
+    try {
+      window.localStorage.setItem(CLASS_STORAGE_KEY, classId);
+    } catch {
+      // Storage blocked: the choice lasts until the next reload.
+    }
+  }, []);
   const [recommendationState, setRecommendationState] = useState<{
     sessionId: string;
     value: Recommendation;
@@ -224,7 +245,7 @@ export function TeacherDataProvider({ children }: { children: ReactNode }) {
       classes,
       topics,
       selectedClass,
-      selectClass: setChosenClassId,
+      selectClass: chooseClass,
       sessionId,
       heatmap: poll.data,
       heatmapError: poll.error,
@@ -233,7 +254,7 @@ export function TeacherDataProvider({ children }: { children: ReactNode }) {
       recommendation,
       actions,
     }),
-    [mode, classes, topics, selectedClass, sessionId, poll.data, poll.error, poll.updatedAt, refresh, recommendation, actions],
+    [mode, classes, topics, selectedClass, chooseClass, sessionId, poll.data, poll.error, poll.updatedAt, refresh, recommendation, actions],
   );
 
   return <TeacherDataContext value={value}>{children}</TeacherDataContext>;

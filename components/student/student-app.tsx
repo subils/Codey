@@ -111,6 +111,24 @@ export function StudentApp() {
     return () => clearInterval(id);
   }, [waiting, inSession, preview, load]);
 
+  // Browsers slow down timers in a background tab (WebKit: one tick every
+  // ~15 s or more), so coming back to the tab refreshes at once instead of
+  // waiting for the next tick: a student who looked away still sees the
+  // session start, a topic change or a teacher hint right away.
+  useEffect(() => {
+    if (!waiting && !inSession) return;
+    if (preview) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [waiting, inSession, preview, load]);
+
   useEffect(() => {
     if (online && lostConnection) void load();
   }, [online, lostConnection, load]);

@@ -11,6 +11,9 @@
  *   accumulator inside the loop, 5 have no errors, 3 are halfway through.
  * - Creates SMOKE1, an empty class with an active Loops session for the
  *   automated smoke test (test students never pollute DEMO01).
+ * - Creates TEAMUP, an empty class WITHOUT a session for live playtests with
+ *   real people: the teacher opens the session from the dashboard (the AI
+ *   picks the problems) while the students wait on the join screen.
  *
  * Output is deterministic (fixed ids, no randomness), so re-running the
  * script only changes seed.sql when the bank or this file changes. The SQL
@@ -377,6 +380,15 @@ insert into public.session_problems (session_id, problem_id, position, reason) v
   (${q(SMOKE_SESSION)}, 'loops-sum-to-n', 1, 'Smoke test problem (blocks).'),
   (${q(SMOKE_SESSION)}, 'loops-factorial', 2, 'Smoke test problem (blocks, exact match).'),
   (${q(SMOKE_SESSION)}, 'loops-explain-accumulator', 3, 'Smoke test problem (explain).');
+`);
+
+// ---- TEAMUP: empty class, no session, for live playtests with real people
+// (one teacher, the rest students). The teacher starts the session.
+const TEAM_CLASS = uid("class:TEAMUP");
+push(`-- TEAMUP · class for live playtests (no students, no session)
+delete from public.classes where join_code = 'TEAMUP';
+insert into public.classes (id, name, join_code, created_at) values
+  (${q(TEAM_CLASS)}, 'Team playtest', 'TEAMUP', ${ago(30)});
 `);
 
 push(`commit;\n`);
