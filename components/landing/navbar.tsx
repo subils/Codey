@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
 import { CodeyBadge } from "@/components/brand/codey-mark";
 
@@ -16,14 +16,82 @@ import { CodeyBadge } from "@/components/brand/codey-mark";
  * - 28px between the logo and the first link, between links, and between
  *   the last link and the button (14px gap + 14px link padding);
  * - logo and button share the same 44px height.
+ *
+ * On scroll (Catalis IX2 "Navbar Spacer"): the 12px white strip collapses
+ * over the first 5% of the page scroll, smoothed, so the notch rises flush to
+ * the top; scrolling back up brings it down again. The links point to the
+ * landing's real sections and the one in view is marked (scroll-spy).
  */
 
 const LINKS = [
-  { href: "/", label: "Home", current: true },
   { href: "#how-it-works", label: "How it works" },
-  { href: "/teacher", label: "Teachers" },
-  { href: "/student", label: "Students" },
+  { href: "#topics", label: "Topics" },
+  { href: "#for-teachers", label: "For teachers" },
+  { href: "#contact", label: "Contact" },
 ] as const;
+
+/** Height of the white strip above the notch (the hero's 0.75rem frame). */
+const STRIP_PX = 12;
+/** Share of the page scroll over which the strip collapses (Catalis: 0 → 5%). */
+const STRIP_COLLAPSE_AT = 0.05;
+/** Per-frame catch-up toward the scroll position (Catalis smoothing: 50). */
+const STRIP_SMOOTHING = 0.2;
+/** A section counts as "in view" once its top passes this share of the viewport. */
+const SPY_LINE = 0.4;
+
+/**
+ * Collapses the strip by sliding the whole bar up (a composited translate, no
+ * layout) and returns the href of the section in view.
+ */
+function useScrollState(barRef: RefObject<HTMLDivElement | null>) {
+  const [active, setActive] = useState<string | null>(null);
+
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sections = LINKS.flatMap((l) => {
+      const el = document.querySelector<HTMLElement>(l.href);
+      return el ? [{ href: l.href, el }] : [];
+    });
+
+    let shown = -1;
+    let frame = 0;
+
+    const tick = () => {
+      frame = 0;
+      const root = document.documentElement;
+      const max = root.scrollHeight - window.innerHeight;
+      const progress = max > 0 ? window.scrollY / max : 0;
+      const target = Math.min(1, progress / STRIP_COLLAPSE_AT);
+      const next = reduce || shown < 0 ? target : shown + (target - shown) * STRIP_SMOOTHING;
+      shown = Math.abs(target - next) < 0.002 ? target : next;
+      bar.style.translate = `0 ${(-shown * STRIP_PX).toFixed(2)}px`;
+
+      const line = window.innerHeight * SPY_LINE;
+      let current: string | null = null;
+      for (const s of sections) if (s.el.getBoundingClientRect().top <= line) current = s.href;
+      if (max > 0 && window.scrollY >= max - 2 && sections.length) current = sections[sections.length - 1].href;
+      setActive(current);
+
+      if (shown !== target) frame = requestAnimationFrame(tick);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+
+    tick();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [barRef]);
+
+  return active;
+}
 
 const ITEM_COUNT = LINKS.length + 2; // logo + links + button
 const STAGGER_TOTAL = 0.5; // GSAP stagger { amount: .5, from: "center" }
@@ -92,6 +160,8 @@ function Corner({ side }: { side: "left" | "right" }) {
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const active = useScrollState(barRef);
 
   useEffect(() => {
     if (!open) return;
@@ -101,7 +171,7 @@ export function Navbar() {
   }, [open]);
 
   return (
-    <div role="banner" className="fixed inset-x-0 top-0 z-[1000]">
+    <div ref={barRef} role="banner" className="fixed inset-x-0 top-0 z-[1000] will-change-[translate]">
       {/* white strip matching the hero's 0.75rem frame */}
       <div className="h-3 bg-white" />
 
@@ -132,8 +202,8 @@ export function Navbar() {
                     <Link
                       href={link.href}
                       onClick={() => setOpen(false)}
-                      aria-current={"current" in link ? "page" : undefined}
-                      className="flex h-11 items-center rounded-[0.75rem] px-[14px] text-[15px] tracking-[-0.01em] text-[#4c4c4c] opacity-80 transition-[opacity,background-color] duration-300 hover:bg-[#f4f4f2] hover:opacity-100 aria-[current=page]:font-semibold aria-[current=page]:text-[#131313] aria-[current=page]:opacity-100 lg:rounded-full lg:hover:bg-transparent"
+                      aria-current={active === link.href ? "location" : undefined}
+                      className="flex h-11 items-center rounded-[0.75rem] px-[14px] text-[15px] tracking-[-0.01em] text-[#4c4c4c] opacity-80 transition-[opacity,background-color,color] duration-300 hover:bg-[#f4f4f2] hover:opacity-100 aria-[current=location]:text-[#131313] aria-[current=location]:opacity-100 lg:rounded-full lg:hover:bg-transparent"
                     >
                       {link.label}
                     </Link>

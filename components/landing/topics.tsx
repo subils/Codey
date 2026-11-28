@@ -95,6 +95,7 @@ const TOPICS: Topic[] = [
 export function Topics() {
   return (
     <section
+      id="topics"
       aria-labelledby="topics-title"
       className="@container overflow-x-clip pt-[72px] pb-[112px] lg:pt-[104px] lg:pb-[152px]"
     >

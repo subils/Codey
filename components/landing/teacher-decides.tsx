@@ -139,7 +139,7 @@ export function TeacherDecides() {
   const needed = new Set(WRONG_STUDENTS[RECOMMENDED_LINE]);
 
   return (
-    <section aria-labelledby="decides-title" className="px-3">
+    <section id="for-teachers" aria-labelledby="decides-title" className="px-3">
       <div
         ref={panelRef}
         data-onscreen={onScreen}

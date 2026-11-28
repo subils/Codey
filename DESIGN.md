@@ -240,7 +240,8 @@ entra para el código (JetBrains Mono).
   de `06` en una tarjeta como la de Catalis: margen blanco de 0,75rem y radio
   de 2rem (1,5rem por debajo de 992px), con una insignia translúcida, el
   titular, un subtítulo de 2 líneas, la CTA en píldora blanca más una CTA de
-  texto, y la píldora de cristal "SCROLL".
+  texto, y una flecha ↓ que flota suavemente como indicador de scroll. Las
+  flechas de las CTA son ↗, como la de "Enter code".
 - **Navbar (`components/landing/navbar.tsx`):** basada en
   catalis-temlis.webflow.io. Es fija y está formada por una franja blanca de
   0,75rem y una "muesca" blanca centrada (radio inferior de 1,5rem) unida a la
@@ -248,8 +249,15 @@ entra para el código (JetBrains Mono).
   - **The Even Rhythm Rule:** margen interior de 8px a la izquierda del logo
     y a la derecha del botón; 28px del logo al primer enlace, entre enlaces y
     del último enlace al botón; logo y botón con la misma altura (44px).
-  - Enlaces de 15px en #4c4c4c al 80 %; pasan a opacidad 1 en 0,3s y el actual
-    va en #131313 seminegrita.
+  - Enlaces a las secciones de la landing: How it works, Topics, For
+    teachers y Contact. Son de 15px, en #4c4c4c al 80 %, y pasan a opacidad 1
+    en 0,3s. El de la sección que está a la vista (`aria-current="location"`)
+    va en #131313 al 100 %.
+  - **Scroll (IX2 "Navbar Spacer" de Catalis):** la franja de 12px se pliega
+    durante el primer 5 % del scroll de la página, con suavizado. La muesca
+    sube hasta el borde superior y vuelve a bajar al volver arriba. Se hace
+    con un `translate` de toda la barra (sin layout); con reduced motion va
+    sin suavizado.
   - CTA **"Enter code"** (en Codey se empieza introduciendo el código de
     clase): píldora #1d1d1d con flecha ↗. Al pasar el ratón, el texto rueda
     hacia arriba y la píldora crece a 1,05 (500ms `outQuad`). Está hecha con

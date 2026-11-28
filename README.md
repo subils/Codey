@@ -212,8 +212,20 @@ menú hamburguesa por debajo de 992px. El fondo `public/landing/hero-landscape.j
 Joshua, Behance, proyecto 241923673): la foto limpia no está publicada en
 ningún sitio, así que se reconstruyó desde la exportación de 1440px y el
 equipo la mejoró después con IA. Uso interno del hackathon, con permiso de la
-organización para usar recursos de terceros. Los enlaces "How it works" y
-"Contact" y las rutas `/student` y `/teacher` todavía no existen (fase 4).
+organización para usar recursos de terceros. Los enlaces de la navbar (How it
+works, Topics, For teachers, Contact) llevan a las secciones reales de la
+landing y marcan la que está a la vista. Al hacer scroll, la franja blanca se
+pliega y la muesca sube hasta el borde, como en Catalis.
+
+**Smooth scroll en todas las páginas:** `components/smooth-scroll.tsx` (Lenis,
+la misma configuración que Faktu) se monta en `app/layout.tsx`. Convierte los
+enlaces `#id`/`/#id` en un scroll animado, y el logo en `/` vuelve arriba. El
+hueco para la navbar sale del `scroll-padding-top` de `<html>`, que Lenis ya
+resta, así que no hay que poner `scroll-mt` en las secciones. Lo que tiene
+scroll propio queda fuera: el workspace de Blockly y todo lo que esté dentro
+de `[data-lenis-prevent]`. Con `prefers-reduced-motion` no se activa. En `wk`
+no corre `requestAnimationFrame`; para probarlo, carga antes un shim con
+`wk init "requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16)" open …`.
 
 ## Banco de problemas
 

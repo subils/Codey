@@ -63,7 +63,7 @@ export function HowItWorks() {
     <section
       id="how-it-works"
       aria-labelledby="how-it-works-title"
-      className="relative scroll-mt-24 overflow-x-clip px-5 pt-[104px] pb-[56px] sm:px-8 lg:pt-[144px] lg:pb-[72px]"
+      className="relative overflow-x-clip px-5 pt-[104px] pb-[56px] sm:px-8 lg:pt-[144px] lg:pb-[72px]"
     >
       {/* Halftone cloud drifting off the right edge, as in the reference */}
       <div aria-hidden="true" className="ls-halftone-cloud" />
