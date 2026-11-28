@@ -80,6 +80,7 @@ app/
   api/health/route.ts   GET /api/health → comprueba la conexión con Supabase
   api/join              POST /api/join (alumno)
   api/student/session   GET /api/student/session (alumno)
+  api/evaluations       POST /api/evaluations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
@@ -242,6 +243,43 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 | `POST /api/teacher/login` | Valida el PIN en tiempo constante, añade un pequeño retardo si falla y pone la cookie del profe. |
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
 | `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con sus problemas y su progreso. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
+| `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
+
+**`POST /api/evaluations`** (`maxDuration = 60`) une la lógica de IA de Palou
+(`lib/ai/`) con la base de datos:
+
+1. **Comprobaciones:** cookie de alumno; el problema debe ser de la sesión
+   activa de su clase (si no, 404) y de tipo bloques (si no, 400).
+2. **Evaluación:** primero busca en `evaluation_cache` por el hash del
+   programa normalizado. Si no está, llama a `evaluateBlocks()`, que resuelve
+   sin IA el programa vacío y la coincidencia exacta. Los resultados de IA se
+   guardan en la caché.
+3. **Racha:** si el bloque añadido (`addedBlockId`) sale `incorrect`, suma 1;
+   si sale `ok`, vuelve a 0; si resuelve, 0. Al llegar a 3 pide la pista con
+   `generateHint()` (memoria del alumno y pistas anteriores, con la guarda
+   anti-solución), la guarda en `hints` y la racha vuelve a 0.
+4. **Guarda:**
+   - la evaluación;
+   - `line_results` (el mapa de calor, el último estado de cada línea);
+   - `student_progress`;
+   - `diagnoses`;
+   - la memoria (`student_misconceptions`): cada diagnóstico sube la confianza
+     y la evidencia; resolver un problema baja los malentendidos que trabaja y
+     los marca como resueltos por debajo de 0,3.
+5. **Responde** solo `EvaluationData`: el estado de cada bloque, `solved`, la
+   racha y la pista. Nunca la solución, el razonamiento ni el malentendido.
+
+Probada de punta a punta contra `DEMO01` con la IA real:
+
+- la solución exacta se resuelve sin IA;
+- tres bloques erróneos seguidos dan una racha de 1, 2 y luego la pista;
+- reenviar un programa sale de la caché, en ~1 s;
+- un problema fuera de la sesión da 404, un ejercicio de explicar 400 y una
+  línea con salto 400;
+- cada evaluación con IA tarda unos 3,5 s.
+
+Reenviar el mismo programa vuelve a contar como evidencia en la memoria; en la
+pantalla, `watchProgram` descarta los programas idénticos seguidos.
 
 Probadas contra `DEMO01`:
 
