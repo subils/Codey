@@ -228,6 +228,9 @@ Tres voces, cada una con un trabajo:
 - **Sticker** (`sticker`): mayúsculas en las píldoras inclinadas.
 - **Code** (`code`): todo el Python, en bloques y en el mapa de calor.
 
+- **Excepción, hero de la landing:** copia `06` al pie de la letra, también su
+  tipografía (Roboto 400/500/700, cargada solo en `app/page.tsx`).
+
 ### Named Rules
 
 **The Serif Is For Landing Rule.** Instrument Serif no entra en la app de
@@ -240,6 +243,11 @@ trabajo (dashboard, ejercicio). Allí todo es Figtree y JetBrains Mono.
   es un panel redondeado (`rounded.xl`) sobre el suelo, con la ilustración en
   la mitad superior y el titular, el subtítulo y el CTA en la inferior. Los
   stickers caen inclinados en el borde inferior del primer viewport.
+- **Hero construido (`components/landing/hero.tsx`):** copia exacta de `06`.
+  Paisaje a sangre completa, píldora de navegación de 930×70 a 42px del
+  borde superior, insignia, titular de 72px (5vw), subtítulo de 2 líneas, CTA
+  en píldora blanca más CTA de texto y la píldora de cristal "SCROLL" abajo.
+  Las medidas salen de la exportación de 1440px del diseño original.
 - **Secciones:** titular serif centrado, subtítulo en tinta suave y una fila
   de 3 tarjetas pastel (`03`), con mucho aire entre secciones (`spacing.2xl`).
 - **App del profe (`08`):** barra lateral blanca de 260px, lienzo central y

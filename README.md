@@ -105,6 +105,18 @@ con Tailwind (`bg-ground`, `text-ink-soft`, `bg-topic-loops`, `rounded-card`,
 `font-serif`, `font-mono`, `shadow-soft`…). Fuentes: Figtree (interfaz),
 Instrument Serif (titulares de landing) y JetBrains Mono (código).
 
+### Landing
+
+`/` es el hero de `design/inspo/06` (de momento, solo el hero). El fondo
+`public/landing/hero-landscape.jpg` sale del diseño original "Havens Hero
+Page" (Edogbo Joshua, Behance, proyecto 241923673). La foto limpia no está
+publicada en ningún sitio (TinEye: 0 resultados; Bing solo encuentra el
+diseño), así que se reconstruyó desde su exportación de 1440px: se quitaron
+la barra, los textos y los botones (interpolación e *inpainting* con OpenCV)
+y se escaló ×2. Uso interno del hackathon, con permiso de la organización
+para usar recursos de terceros. Los enlaces "Cómo funciona" y "Contacto" y
+las rutas `/student` y `/teacher` todavía no existen (fase 4).
+
 ## Banco de problemas
 
 Un fichero por tema en `supabase/bank/`: `variables.json`,
