@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { ProblemPickOutput, ProblemType } from "@/lib/contracts";
+import { PROBLEM_TYPES, type ProblemPickOutput, type ProblemType } from "@/lib/contracts";
 
 /**
  * Pure part of problem selection (docs/PLAN.md, flow step 2 and
@@ -64,7 +64,7 @@ const SYSTEM_PROMPT = `You help a programming teacher prepare a live class sessi
 
 Rules:
 - Choose between ${MIN_PICKS} and ${MAX_PICKS} problems, only from the bank, each one at most once.
-- Include at least one "blocks" problem. Prefer a mix of "blocks" and "explain" problems when the bank has both.
+- Include at least one "blocks" problem AND at least one "explain" problem (when the bank has both types).
 - Order them from easier to harder (difficulty 1 to 3).
 - Use the class memory: favour problems whose target misconceptions many students still have. If the class has no memory yet, cover the topic's most basic ideas first.
 - Avoid problems the class already used in earlier sessions unless they target a misconception many students still have.
@@ -120,8 +120,8 @@ export class InvalidSelectionError extends Error {
  * Validates the model's choice against the bank. Duplicates are dropped and
  * extra picks beyond MAX_PICKS are cut; it throws `InvalidSelectionError`
  * if fewer than MIN_PICKS remain (or fewer than the bank has, if the bank is
- * smaller), if there is no "blocks" problem while the bank has one, or if a
- * reason is empty. Result order = the order the model chose.
+ * smaller), if a problem type the bank has ("blocks" or "explain") is not
+ * picked at least once, or if a reason is empty. Result order = the order the model chose.
  */
 export function parseSelection(
   output: SelectionAiOutput,
@@ -144,9 +144,12 @@ export function parseSelection(
   if (picks.length < required) {
     throw new InvalidSelectionError(`only ${picks.length} valid picks, need ${required}`);
   }
-  const bankHasBlocks = problems.some((p) => p.type === "blocks");
-  if (bankHasBlocks && !picks.some((pick) => byId.get(pick.problemId)?.type === "blocks")) {
-    throw new InvalidSelectionError("no blocks problem picked");
+  // At least one problem of each type the bank has (team decision).
+  for (const type of PROBLEM_TYPES) {
+    const bankHasType = problems.some((p) => p.type === type);
+    if (bankHasType && !picks.some((pick) => byId.get(pick.problemId)?.type === type)) {
+      throw new InvalidSelectionError(`no ${type} problem picked`);
+    }
   }
 
   return { problems: picks };
