@@ -84,6 +84,7 @@ app/
   api/join              POST /api/join (alumno)
   api/student/session   GET /api/student/session (alumno)
   api/evaluations       POST /api/evaluations (alumno, IA)
+  api/explanations      POST /api/explanations (alumno, IA)
   api/teacher/login     POST /api/teacher/login (profe)
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
@@ -104,6 +105,7 @@ lib/
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
   session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
+  practice.ts           lógica común de evaluations/explanations (contexto, catálogo, memoria)
   blockly/              motor de Blockly: bloques, generador, paleta, estados
   env.ts                requireEnv(): lectura perezosa de variables de servidor
   openai.ts             cliente OpenAI + generateStructured(schema, system, user)
@@ -250,6 +252,7 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
 | `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con sus problemas y su progreso. **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
 | `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
+| `POST /api/explanations` | Puntúa la explicación de cada línea (correct / partial / wrong) con feedback que guía sin dar la explicación correcta; detalle debajo. |
 
 **`POST /api/evaluations`** (`maxDuration = 60`) une la lógica de IA de Palou
 (`lib/ai/`) con la base de datos:
@@ -286,6 +289,33 @@ Probada de punta a punta contra `DEMO01` con la IA real:
 
 Reenviar el mismo programa vuelve a contar como evidencia en la memoria; en la
 pantalla, `watchProgram` descarta los programas idénticos seguidos.
+
+**`POST /api/explanations`** (`maxDuration = 60`) une `evaluateExplanations()`
+de Palou con la base de datos:
+
+1. **Comprobaciones:** las mismas que evaluaciones. Además, el problema tiene
+   que ser de tipo explicar y llegar una explicación por línea de código (si
+   no, 400).
+2. **Si todo está en blanco:** devuelve el feedback fijo, sin IA y sin
+   guardar nada.
+3. **Si no:**
+   - la IA puntúa cada línea; si su feedback repite la explicación de
+     referencia, se reintenta o se neutraliza;
+   - guarda la evaluación, `line_results` (las líneas en blanco como
+     `missing`), el progreso (`solved` no se pierde una vez conseguido), el
+     diagnóstico y la memoria.
+4. **Responde** solo la nota y el feedback de cada línea, más `solved`.
+
+Probada contra `DEMO01` con la IA real:
+
+- con explicaciones correctas, resuelto en ~5 s;
+- con el malentendido «range(n) empieza en 1», la línea del `range` sale mal
+  con feedback que guía y la memoria registra `range_starts_at_one`;
+- todo en blanco devuelve feedback sin llamar a la IA;
+- un número de líneas incorrecto o un problema de bloques da 400.
+
+La lógica común de las dos rutas (alumno → sesión activa → problema de la
+sesión, catálogo y memoria) está en `lib/practice.ts`.
 
 Probadas contra `DEMO01`:
 

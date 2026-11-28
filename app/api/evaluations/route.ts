@@ -10,32 +10,13 @@ import { evaluateBlocks } from "@/lib/ai/evaluate-blocks";
 import { generateHint } from "@/lib/ai/generate-hint";
 import { fail, ok } from "@/lib/api-response";
 import { EvaluationInput, HINT_STREAK_THRESHOLD, type EvaluationData } from "@/lib/contracts";
+import { loadCatalog, resolvePractice, updateMemory } from "@/lib/practice";
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
-import { getStudentId } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
 
-type ProblemRow = {
-  id: string;
-  type: "blocks" | "explain";
-  topic_id: string;
-  statement: string;
-  solution_lines: string[] | null;
-  target_misconceptions: string[];
-};
 type ProgressRow = { wrong_streak: number; hints_shown: number; solved: boolean };
-type MemoryRow = { misconception_code: string; confidence: number; evidence_count: number; resolved: boolean };
-
-/** Memory update rules (student_misconceptions). */
-const MEMORY = {
-  /** New evidence pushes confidence up, never above 1. */
-  raise: (old: number, observed: number) => Math.min(1, Math.max(old, observed) * 0.85 + 0.15),
-  /** Solving a problem that targets the misconception lowers it. */
-  lower: (old: number) => Math.max(0, old - 0.25),
-  /** Below this, the misconception counts as resolved. */
-  resolvedBelow: 0.3,
-};
 
 /**
  * POST /api/evaluations — evaluates a blocks program (docs/PLAN.md, "Cómo se
@@ -55,57 +36,22 @@ const MEMORY = {
  */
 export async function POST(request: Request) {
   try {
-    const studentId = await getStudentId();
-    if (!studentId) return fail("Join a class first.", 401);
-
     const body = await readJson(request);
     if (body === null) return fail("Send the program as JSON.", 400);
     const parsed = EvaluationInput.safeParse(body);
     if (!parsed.success) return fail(firstIssue(parsed.error), 400);
     const input = parsed.data;
 
-    const db = getSupabase();
-
-    // --- Who and where -----------------------------------------------------
-    const { data: student, error: studentError } = await db
-      .from("students")
-      .select("id, class_id")
-      .eq("id", studentId)
-      .maybeSingle<{ id: string; class_id: string }>();
-    if (studentError) throw studentError;
-    if (!student) return fail("Join a class first.", 401);
-
-    const { data: session, error: sessionError } = await db
-      .from("sessions")
-      .select("id")
-      .eq("class_id", student.class_id)
-      .eq("status", "active")
-      .maybeSingle<{ id: string }>();
-    if (sessionError) throw sessionError;
-    if (!session) return fail("Your class has no active session right now.", 409);
-
-    const { data: link, error: linkError } = await db
-      .from("session_problems")
-      .select("problem_id")
-      .eq("session_id", session.id)
-      .eq("problem_id", input.problemId)
-      .maybeSingle();
-    if (linkError) throw linkError;
-    if (!link) return fail("That problem is not part of your class session.", 404);
-
-    const { data: problem, error: problemError } = await db
-      .from("problems")
-      .select("id, type, topic_id, statement, solution_lines, target_misconceptions")
-      .eq("id", input.problemId)
-      .single<ProblemRow>();
-    if (problemError) throw problemError;
+    // Student cookie → active session of their class → problem in that session.
+    const resolved = await resolvePractice(input.problemId);
+    if (!resolved.ok) return resolved.response;
+    const { student, session, problem, key: progressKey } = resolved.context;
     if (problem.type !== "blocks" || !problem.solution_lines) {
       return fail("This problem is answered by explaining code, not with blocks.", 400);
     }
     const solutionLines = problem.solution_lines;
-
+    const db = getSupabase();
     const lines = evaluatedLines(input.lines);
-    const progressKey = { session_id: session.id, student_id: student.id, problem_id: problem.id };
 
     const { data: progressRow, error: progressError } = await db
       .from("student_progress")
@@ -120,13 +66,7 @@ export async function POST(request: Request) {
       return ok<EvaluationData>({ blocks: [], solved: false, wrongStreak: progress.wrong_streak, hint: null });
     }
 
-    const { data: catalogRows, error: catalogError } = await db
-      .from("misconceptions")
-      .select("code, concept, description")
-      .eq("topic_id", problem.topic_id)
-      .returns<CatalogEntry[]>();
-    if (catalogError) throw catalogError;
-    const catalog = catalogRows;
+    const catalog = await loadCatalog(problem.topic_id);
 
     // --- Evaluate: cache first, then exact/AI ------------------------------------
     const codeHash = evaluationCacheKey(lines);
@@ -266,61 +206,4 @@ export async function POST(request: Request) {
   } catch (error) {
     return routeError(error, "evaluations");
   }
-}
-
-/**
- * Student memory (student_misconceptions):
- * - a diagnosed misconception gains evidence and confidence, unresolved;
- * - solving a problem lowers the misconceptions it targets; below 0.3 they
- *   count as resolved (docs/PLAN.md, phase 3).
- */
-async function updateMemory(studentId: string, result: BlocksLineResult, targets: readonly string[], now: string) {
-  const db = getSupabase();
-  const codes = new Set<string>();
-  if (result.misconception) codes.add(result.misconception.code);
-  if (result.solved) targets.forEach((code) => codes.add(code));
-  if (codes.size === 0) return;
-
-  const { data: rows, error } = await db
-    .from("student_misconceptions")
-    .select("misconception_code, confidence, evidence_count, resolved")
-    .eq("student_id", studentId)
-    .in("misconception_code", [...codes])
-    .returns<MemoryRow[]>();
-  if (error) throw error;
-  const existing = new Map(rows.map((r) => [r.misconception_code, r]));
-
-  const upserts: Record<string, unknown>[] = [];
-  if (result.misconception) {
-    const { code, confidence } = result.misconception;
-    const old = existing.get(code);
-    upserts.push({
-      student_id: studentId,
-      misconception_code: code,
-      confidence: MEMORY.raise(old?.confidence ?? 0, confidence),
-      evidence_count: (old?.evidence_count ?? 0) + 1,
-      resolved: false,
-      updated_at: now,
-    });
-  }
-  if (result.solved) {
-    for (const code of targets) {
-      const old = existing.get(code);
-      if (!old || old.resolved) continue; // nothing to lower
-      const confidence = MEMORY.lower(old.confidence);
-      upserts.push({
-        student_id: studentId,
-        misconception_code: code,
-        confidence,
-        evidence_count: old.evidence_count,
-        resolved: confidence < MEMORY.resolvedBelow,
-        updated_at: now,
-      });
-    }
-  }
-  if (upserts.length === 0) return;
-  const { error: upsertError } = await db
-    .from("student_misconceptions")
-    .upsert(upserts, { onConflict: "student_id,misconception_code" });
-  if (upsertError) throw upsertError;
 }
