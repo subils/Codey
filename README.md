@@ -337,10 +337,13 @@ vez de fallar en la demo. Lo que incluye:
 - **Rutas:** las rutas en un solo sitio (`API.heatmap(id)`, `API.join`…).
 - **Constantes:** `HINT_STREAK_THRESHOLD = 3` y `DASHBOARD_POLL_MS = 3000`.
 - **Esquemas de salida de la IA:** `RecommendationPayload`,
-  `ProblemPickOutput` y `ExplanationOutput`, para usarlos con
-  `generateStructured()`.
+  `ProblemPickOutput`, `ExplanationOutput` y `ClassHintDraftOutput`, para
+  usarlos con `generateStructured()`.
 - **`deriveVariables(solutionLines)`:** las variables que fija cada problema de
   bloques, que es lo único de la solución que puede ver el alumno.
+- **`deriveStudentState(progress)`:** el estado de un alumno en la sesión
+  (`not_started`, `working`, `stuck`, `ahead` o `solved`). La usan la ruta del
+  mapa de calor y las pantallas del profe, para que coincidan siempre.
 - **Seguridad:** los tipos del alumno no tienen ningún campo de solución,
   razonamiento ni malentendido.
 - **Uso en el navegador:** el archivo se puede importar desde el cliente
@@ -354,6 +357,23 @@ producción como datos o IA reales.
 Una ruta añadida respecto a `docs/PLAN.md`: `GET /api/classes` (lista de
 clases con su sesión activa). La pantalla del profe la necesita para elegir
 clase y reabrir una sesión en curso, como la de `DEMO01`.
+
+Cambios de la vista del profe (28/11/2026), que se apartan de `docs/PLAN.md`:
+
+- **Sin el porqué de cada problema:** `SessionProblem` ya no trae `reason`
+  (la columna sigue en `session_problems`) y trae `topicId`, porque una sesión
+  puede tener problemas de varios temas.
+- **Cambiar de tema no cierra la sesión:** `POST /api/sessions/[id]/topic
+  { topicId }` añade los problemas del tema nuevo al final, o solo cambia el
+  tema si ya tenía problemas en la sesión (sin IA).
+- **El mapa de calor trae a toda la clase:** `HeatmapData.students` (cada
+  alumno con su estado y el estado de cada línea en cada problema) y
+  `HeatmapData.classHints`.
+- **Pistas a toda la clase:** `POST /api/sessions/[id]/class-hints/draft`
+  (borrador de la IA, no se guarda) y `POST /api/sessions/[id]/class-hints`
+  (el profe la envía). Las dos pasan la guarda anti-solución. El alumno las
+  recibe en `classHints` de cada problema, opcional hasta que exista la
+  migración de pistas a la clase (`0003`).
 
 ## Sesiones sin login
 
@@ -455,9 +475,14 @@ IA. Incluye:
   `seenBefore` si el alumno ya los traía;
 - los alumnos encallados (racha ≥ 2 o ≥ 2 pistas) y los adelantados (≥ 60 %
   de los problemas resueltos).
+- el tema de cada problema (`topicId`) y todos los alumnos de la clase con su
+  estado de `deriveStudentState()` y el último estado de cada línea (para la
+  vista del profe);
+- `classHints` vacío hasta que exista la tabla de pistas a la clase (migración
+  `0003`).
 
 Lo usan las recomendaciones. La ruta `GET /api/sessions/[id]/heatmap` (de
-Alex) puede llamarlo directamente. Con `DEMO01` refleja los patrones del seed:
+David) puede llamarlo directamente. Con `DEMO01` refleja los patrones del seed:
 la línea del `range` fallada por 12 de 25, 3 alumnos encallados y 5
 adelantados.
 

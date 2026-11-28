@@ -2,13 +2,16 @@ import "server-only";
 
 import {
   HINT_STREAK_THRESHOLD,
+  deriveStudentState,
   type AheadStudent,
+  type ClassStudent,
   type HeatmapData,
   type HeatmapProblem,
   type MisconceptionInClass,
   type ProblemType,
   type SessionStatus,
   type StudentRef,
+  type StudentProblemProgress,
   type StuckStudent,
   type TopicId,
 } from "@/lib/contracts";
@@ -19,7 +22,7 @@ import { getSupabase } from "@/lib/supabase/server";
  * the class. Queries only, no AI, all in parallel: it backs the teacher
  * dashboard (polled every 3 s) and the input of the AI recommendation.
  *
- * Shared on purpose: GET /api/sessions/[id]/heatmap (Alex's route) can call
+ * Shared on purpose: GET /api/sessions/[id]/heatmap (David's route) can call
  * buildHeatmapData() so both always describe the class the same way.
  */
 
@@ -33,8 +36,7 @@ type SessionRow = {
 };
 type SessionProblemRow = {
   position: number;
-  reason: string;
-  problems: { id: string; type: ProblemType; title: string; solution_lines: string[] | null; code_lines: string[] | null } | null;
+  problems: { id: string; type: ProblemType; title: string; topic_id: TopicId; solution_lines: string[] | null; code_lines: string[] | null } | null;
 };
 type LineRow = { problem_id: string; student_id: string; line_index: number; status: "correct" | "wrong" | "missing" | "partial" };
 type StudentRow = { id: string; name: string; is_simulated: boolean };
@@ -62,7 +64,7 @@ export async function buildHeatmapData(sessionId: string): Promise<HeatmapData |
   const [problemsRes, linesRes, studentsRes, progressRes, diagnosesRes, catalogRes] = await Promise.all([
     db
       .from("session_problems")
-      .select("position, reason, problems(id, type, title, solution_lines, code_lines)")
+      .select("position, problems(id, type, title, topic_id, solution_lines, code_lines)")
       .eq("session_id", sessionId)
       .order("position")
       .returns<SessionProblemRow[]>(),
@@ -111,7 +113,7 @@ export async function buildHeatmapData(sessionId: string): Promise<HeatmapData |
   const memoryByKey = new Map(memory.map((m) => [`${m.student_id}|${m.misconception_code}`, m]));
 
   // --- Problems and lines -------------------------------------------------------------
-  const problems: HeatmapProblem[] = sessionProblems.flatMap(({ position, reason, problems: p }) => {
+  const problems: HeatmapProblem[] = sessionProblems.flatMap(({ position, problems: p }) => {
     if (!p) return [];
     const texts = (p.type === "blocks" ? p.solution_lines : p.code_lines) ?? [];
     const rows = lineRows.filter((r) => r.problem_id === p.id);
@@ -138,7 +140,7 @@ export async function buildHeatmapData(sessionId: string): Promise<HeatmapData |
         type: p.type,
         title: p.title,
         position,
-        reason,
+        topicId: p.topic_id,
         lines,
         attempted: attempted.size,
         solved: progressOnProblem.filter((r) => r.solved).length,
@@ -197,6 +199,26 @@ export async function buildHeatmapData(sessionId: string): Promise<HeatmapData |
     })
     .sort((a, b) => b.solvedCount - a.solvedCount);
 
+  // --- Every student of the class, with their state (same rule as the screens) -----------
+  const classStudents: ClassStudent[] = students
+    .map((s) => {
+      const perProblem: StudentProblemProgress[] = problems.map((problem) => {
+        const row = progress.find((r) => r.student_id === s.id && r.problem_id === problem.id);
+        const statuses = lineRows.filter((r) => r.student_id === s.id && r.problem_id === problem.id);
+        const lines = problem.lines.map((line) => statuses.find((r) => r.line_index === line.index)?.status ?? null);
+        return {
+          problemId: problem.id,
+          attempted: Boolean(row) || statuses.length > 0,
+          solved: row?.solved ?? false,
+          wrongStreak: row?.wrong_streak ?? 0,
+          hintsShown: row?.hints_shown ?? 0,
+          lines,
+        };
+      });
+      return { id: s.id, name: s.name, isSimulated: s.is_simulated, state: deriveStudentState(perProblem), problems: perProblem };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   const activeStudents = new Set([...lineRows.map((r) => r.student_id), ...progress.map((r) => r.student_id)]).size;
 
   return {
@@ -206,13 +228,16 @@ export async function buildHeatmapData(sessionId: string): Promise<HeatmapData |
       createdAt: session.created_at,
       topic: session.topics,
       class: { id: session.classes.id, name: session.classes.name, joinCode: session.classes.join_code },
-      problems: problems.map(({ id, type, title, position, reason }) => ({ id, type, title, position, reason })),
+      problems: problems.map(({ id, type, title, position, topicId }) => ({ id, type, title, position, topicId })),
     },
     activeStudents,
     problems,
     misconceptions,
     stuck,
     ahead,
+    students: classStudents,
+    // Class-wide hints need their table (pending migration, David's column).
+    classHints: [],
     generatedAt: new Date().toISOString(),
   };
 }
