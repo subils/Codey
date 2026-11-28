@@ -1,0 +1,407 @@
+import { z } from "zod";
+
+import type { BlockStatus } from "@/lib/ai/blocks-evaluation";
+import { TOPIC_IDS, TopicId } from "@/lib/bank/schema";
+
+/*
+ * API contracts: the single source of truth for every route of docs/PLAN.md
+ * (phase 3). Each endpoint has
+ *   - a Zod schema for its input (routes validate with `.safeParse`), and
+ *   - a TypeScript type for its `data` (wrapped in ApiResponse<T> from
+ *     lib/api-response.ts: { success, data, error }).
+ * Front-end and back-end import from here, so a change breaks the build on
+ * both sides instead of at runtime.
+ *
+ * Rules carried by these types:
+ * - Student responses NEVER contain solution_lines, reference_explanations,
+ *   AI reasoning or misconception codes. Those types only exist on the
+ *   teacher side.
+ * - Everything shown on the page is English; ids and enums are code.
+ * - Client-safe: only zod and type imports. Never import runtime values from
+ *   lib/ai/* here (they pull node:crypto into the browser bundle).
+ */
+
+export { TOPIC_IDS, TopicId };
+export type { BlockStatus };
+
+// ---------------------------------------------------------------------------
+// Shared primitives
+// ---------------------------------------------------------------------------
+
+export const Uuid = z.uuid();
+export const ProblemId = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Invalid problem id.");
+export const JoinCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{6}$/, "The class code has 6 letters or digits.");
+export const StudentName = z
+  .string()
+  .trim()
+  .min(1, "Type your name.")
+  .max(40, "Use 40 characters or fewer.");
+
+export const PROBLEM_TYPES = ["blocks", "explain"] as const;
+export type ProblemType = (typeof PROBLEM_TYPES)[number];
+
+export const SESSION_STATUSES = ["active", "closed"] as const;
+export type SessionStatus = (typeof SESSION_STATUSES)[number];
+
+/** Line status in the heatmap (blocks use the first three, explain adds partial). */
+export const HEAT_STATUSES = ["correct", "wrong", "missing", "partial"] as const;
+export type HeatStatus = (typeof HEAT_STATUSES)[number];
+
+export const EXPLANATION_RATINGS = ["correct", "partial", "wrong"] as const;
+export type ExplanationRating = (typeof EXPLANATION_RATINGS)[number];
+
+/** Wrong blocks in a row that trigger a hint (docs/PLAN.md, X = 3). */
+export const HINT_STREAK_THRESHOLD = 3;
+
+/** Polling interval of the teacher dashboard. */
+export const DASHBOARD_POLL_MS = 3000;
+
+export type Topic = { id: TopicId; name: string; position: number };
+export type StudentRef = { id: string; name: string; isSimulated: boolean };
+
+// ---------------------------------------------------------------------------
+// Routes (paths in one place, so links and fetches never drift)
+// ---------------------------------------------------------------------------
+
+export const API = {
+  teacherLogin: "/api/teacher/login",
+  classes: "/api/classes",
+  topics: "/api/topics",
+  sessions: "/api/sessions",
+  heatmap: (sessionId: string) => `/api/sessions/${sessionId}/heatmap`,
+  recommendations: (sessionId: string) => `/api/sessions/${sessionId}/recommendations`,
+  closeSession: (sessionId: string) => `/api/sessions/${sessionId}/close`,
+  recommendation: (recommendationId: string) => `/api/recommendations/${recommendationId}`,
+  join: "/api/join",
+  studentSession: "/api/student/session",
+  evaluations: "/api/evaluations",
+  explanations: "/api/explanations",
+} as const;
+
+// ===========================================================================
+// TEACHER (teacher cookie required, 401 otherwise — except login)
+// ===========================================================================
+
+// POST /api/teacher/login ----------------------------------------------------
+export const TeacherLoginInput = z.object({
+  pin: z.string().trim().min(4, "The PIN has at least 4 digits.").max(12),
+});
+export type TeacherLoginInput = z.infer<typeof TeacherLoginInput>;
+export type TeacherLoginData = { authenticated: true };
+
+// GET /api/classes ------------------------------------------------------------
+// Not listed in docs/PLAN.md phase 3, but the teacher screen needs it to pick
+// a class and to reopen a session that is already active (e.g. DEMO01).
+export type ClassSummary = {
+  id: string;
+  name: string;
+  joinCode: string;
+  studentCount: number;
+  activeSession: { id: string; topicId: TopicId; createdAt: string } | null;
+};
+export type ClassesData = ClassSummary[];
+
+// POST /api/classes -----------------------------------------------------------
+export const CreateClassInput = z.object({
+  name: z.string().trim().min(1, "Give the class a name.").max(80),
+});
+export type CreateClassInput = z.infer<typeof CreateClassInput>;
+export type CreateClassData = ClassSummary;
+
+// GET /api/topics -------------------------------------------------------------
+export type TopicsData = Topic[];
+
+// POST /api/sessions ------------------------------------------------------------
+// Creates the session and the AI picks 3–5 problems of the topic from the bank.
+export const CreateSessionInput = z.object({
+  classId: Uuid,
+  topicId: TopicId,
+});
+export type CreateSessionInput = z.infer<typeof CreateSessionInput>;
+
+export type SessionProblem = {
+  id: string;
+  type: ProblemType;
+  title: string;
+  position: number;
+  /** Why the AI picked it (teacher-facing). */
+  reason: string;
+};
+
+export type SessionSummary = {
+  id: string;
+  status: SessionStatus;
+  createdAt: string;
+  topic: Topic;
+  class: { id: string; name: string; joinCode: string };
+  problems: SessionProblem[];
+};
+export type CreateSessionData = SessionSummary;
+
+// GET /api/sessions/[id]/heatmap ----------------------------------------------------
+// Polled every 3 s. No AI, only queries.
+export type HeatmapLine = {
+  index: number;
+  /** Solution line (blocks) or code line (explain). Teacher-only. */
+  text: string;
+  correct: number;
+  wrong: number;
+  missing: number;
+  partial: number;
+  /** Students whose latest status on this line is wrong or partial. */
+  struggling: StudentRef[];
+};
+
+export type HeatmapProblem = SessionProblem & {
+  lines: HeatmapLine[];
+  /** Students with at least one evaluation on this problem. */
+  attempted: number;
+  solved: number;
+};
+
+export type MisconceptionInClass = {
+  code: string;
+  concept: string;
+  description: string;
+  students: (StudentRef & {
+    confidence: number;
+    /** Already in the student's memory before this session. */
+    seenBefore: boolean;
+  })[];
+};
+
+export type StuckStudent = StudentRef & {
+  problemId: string;
+  wrongStreak: number;
+  hintsShown: number;
+};
+
+export type AheadStudent = StudentRef & {
+  solvedCount: number;
+};
+
+export type HeatmapData = {
+  session: SessionSummary;
+  /** Students of the class who have answered something in this session. */
+  activeStudents: number;
+  problems: HeatmapProblem[];
+  /** Sorted by number of students, most common first. */
+  misconceptions: MisconceptionInClass[];
+  stuck: StuckStudent[];
+  ahead: AheadStudent[];
+  /** Server time of the snapshot (ISO). */
+  generatedAt: string;
+};
+
+// POST /api/sessions/[id]/recommendations ------------------------------------------
+// The AI proposes; the teacher decides. Also the Structured Outputs schema of
+// the recommendation call, so the AI output and the API payload are one type.
+export const RecommendationPayload = z.object({
+  /** One or two sentences that read the class for the teacher. */
+  summary: z.string(),
+  reinforce: z
+    .array(
+      z.object({
+        misconceptionCode: z.string(),
+        studentCount: z.number(),
+        why: z.string(),
+      }),
+    )
+    .max(3),
+  exercises: z
+    .array(
+      z.object({
+        problemId: z.string(),
+        why: z.string(),
+      }),
+    )
+    .max(4),
+  nextTopics: z
+    .array(
+      z.object({
+        topicId: z.enum(TOPIC_IDS),
+        why: z.string(),
+      }),
+    )
+    .min(1)
+    .max(3),
+});
+export type RecommendationPayload = z.infer<typeof RecommendationPayload>;
+
+export type Recommendation = {
+  id: string;
+  sessionId: string;
+  createdAt: string;
+  payload: RecommendationPayload;
+  chosenTopicId: TopicId | null;
+};
+export type CreateRecommendationData = Recommendation;
+
+// PATCH /api/recommendations/[id] ---------------------------------------------------
+export const ChooseTopicInput = z.object({ chosenTopicId: TopicId });
+export type ChooseTopicInput = z.infer<typeof ChooseTopicInput>;
+export type ChooseTopicData = Recommendation;
+
+// POST /api/sessions/[id]/close -----------------------------------------------------
+export type CloseSessionData = { id: string; status: "closed" };
+
+// ===========================================================================
+// STUDENT (student cookie required, 401 otherwise — except join)
+// ===========================================================================
+
+// POST /api/join ---------------------------------------------------------------------
+// Same name in the same class = same student (memory between sessions).
+export const JoinInput = z.object({
+  joinCode: JoinCode,
+  name: StudentName,
+});
+export type JoinInput = z.infer<typeof JoinInput>;
+export type JoinData = {
+  student: { id: string; name: string };
+  class: { name: string };
+  /** True when this name already existed in the class. */
+  returning: boolean;
+};
+
+// GET /api/student/session -----------------------------------------------------------
+// NEVER includes solution_lines or reference_explanations.
+type StudentProblemBase = {
+  id: string;
+  title: string;
+  statement: string;
+  difficulty: number;
+  position: number;
+  progress: { solved: boolean; wrongStreak: number; hintsShown: number };
+};
+
+export type StudentBlocksProblem = StudentProblemBase & {
+  type: "blocks";
+  /**
+   * Variable names fixed by the problem (docs/PLAN.md): the Blockly palette
+   * creates them in advance. Only names, never the solution.
+   */
+  variables: string[];
+};
+
+export type StudentExplainProblem = StudentProblemBase & {
+  type: "explain";
+  /** The algorithm to explain, one line per entry. */
+  codeLines: string[];
+};
+
+export type StudentProblem = StudentBlocksProblem | StudentExplainProblem;
+
+export type StudentSessionData = {
+  student: { id: string; name: string };
+  class: { name: string };
+  /** null while the teacher has not started a session. */
+  session: { id: string; topic: Topic; problems: StudentProblem[] } | null;
+};
+
+// POST /api/evaluations ----------------------------------------------------------------
+const StudentLineInput = z.object({
+  text: z
+    .string()
+    .max(200)
+    .refine((t) => !/[\r\n]/.test(t), "One line per entry."),
+  blockId: z.string().min(1).max(64).nullable(),
+});
+
+export const EvaluationInput = z.object({
+  problemId: ProblemId,
+  kind: z.literal("blocks"),
+  /** The whole program as generated by Blockly. */
+  code: z.string().max(8000),
+  lines: z.array(StudentLineInput).max(80),
+  /** Block that triggered this evaluation (for the wrong-block streak). */
+  addedBlockId: z.string().min(1).max(64).nullable(),
+});
+export type EvaluationInput = z.infer<typeof EvaluationInput>;
+
+/** Same values as lib/ai/blocks-evaluation (checked at compile time below). */
+export const BLOCK_STATUSES = ["ok", "incorrect", "unnecessary"] as const satisfies readonly BlockStatus[];
+type _BlockStatusesCoverAll = Exclude<BlockStatus, (typeof BLOCK_STATUSES)[number]> extends never ? true : never;
+const _blockStatusesCheck: _BlockStatusesCoverAll = true;
+void _blockStatusesCheck;
+
+export type EvaluationData = {
+  /** One status per evaluated block (toStudentView). */
+  blocks: { blockId: string; status: BlockStatus }[];
+  solved: boolean;
+  /** Wrong blocks in a row; a hint arrives when it reaches 3. */
+  wrongStreak: number;
+  /** Only when the streak reached the threshold. Never the solution. */
+  hint: string | null;
+};
+
+// POST /api/explanations -----------------------------------------------------------------
+export const ExplanationInput = z.object({
+  problemId: ProblemId,
+  explanations: z.array(z.string().trim().max(500)).min(1).max(20),
+});
+export type ExplanationInput = z.infer<typeof ExplanationInput>;
+
+export type ExplanationData = {
+  /** Feedback per line; it guides but never gives the reference explanation. */
+  lines: { index: number; rating: ExplanationRating; feedback: string }[];
+  solved: boolean;
+};
+
+// ===========================================================================
+// AI outputs owned by routes (Structured Outputs schemas)
+// ===========================================================================
+
+/** POST /api/sessions: the AI picks 3–5 problem ids from the topic's bank. */
+export const ProblemPickOutput = z.object({
+  problems: z
+    .array(z.object({ problemId: z.string(), reason: z.string() }))
+    .min(3)
+    .max(5),
+});
+export type ProblemPickOutput = z.infer<typeof ProblemPickOutput>;
+
+/** POST /api/explanations: one rating per code line. */
+export const ExplanationOutput = z.object({
+  lines: z.array(
+    z.object({
+      index: z.number(),
+      rating: z.enum(EXPLANATION_RATINGS),
+      feedback: z.string(),
+    }),
+  ),
+  misconceptionCode: z.string(),
+  confidence: z.number(),
+  reasoning: z.string(),
+});
+export type ExplanationOutput = z.infer<typeof ExplanationOutput>;
+
+// ---------------------------------------------------------------------------
+// Helpers shared by front and back
+// ---------------------------------------------------------------------------
+
+/**
+ * Variable names a blocks problem fixes, derived from its solution: targets of
+ * assignments and `for` loop variables, in order of appearance. Server-side
+ * only input (the solution), but the output is safe to send to students.
+ */
+export function deriveVariables(solutionLines: readonly string[]): string[] {
+  const names: string[] = [];
+  const add = (name: string) => {
+    if (!names.includes(name)) names.push(name);
+  };
+  for (const raw of solutionLines) {
+    const line = raw.trim();
+    const loop = /^for\s+([A-Za-z_]\w*)\s+in\b/.exec(line);
+    if (loop) {
+      add(loop[1]);
+      continue;
+    }
+    const assign = /^([A-Za-z_]\w*)\s*(?:[+\-*/%]|\/\/|\*\*)?=(?!=)/.exec(line);
+    if (assign) add(assign[1]);
+  }
+  return names;
+}

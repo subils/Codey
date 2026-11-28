@@ -160,6 +160,35 @@ explicación corresponda a una línea de código y que los malentendidos citados
 existan en el catálogo del tema. Avisa si no hay 4 problemas de bloques, 2 de
 explicar y unos 6 malentendidos por tema.
 
+## Contratos de la API
+
+`lib/contracts.ts` es la **única fuente de verdad** de la fase 3: para cada
+endpoint tiene el esquema Zod de entrada (las rutas validan con `safeParse`) y
+el tipo de su `data` (dentro de `{ success, data, error }`). El front y el back
+importan de ahí, así que un cambio de formato rompe el build en ambos lados en
+vez de fallar en la demo. Lo que incluye:
+
+- **Rutas:** las rutas en un solo sitio (`API.heatmap(id)`, `API.join`…).
+- **Constantes:** `HINT_STREAK_THRESHOLD = 3` y `DASHBOARD_POLL_MS = 3000`.
+- **Esquemas de salida de la IA:** `RecommendationPayload`,
+  `ProblemPickOutput` y `ExplanationOutput`, para usarlos con
+  `generateStructured()`.
+- **`deriveVariables(solutionLines)`:** las variables que fija cada problema de
+  bloques, que es lo único de la solución que puede ver el alumno.
+- **Seguridad:** los tipos del alumno no tienen ningún campo de solución,
+  razonamiento ni malentendido.
+- **Uso en el navegador:** el archivo se puede importar desde el cliente
+  (solo usa zod e importaciones de tipos).
+
+`lib/contracts.fixtures.ts` tiene respuestas de ejemplo tipadas, con la forma
+del seed `DEMO01`, para maquetar antes de que existan las rutas. Son **solo
+para desarrollo**: sus textos dicen "(sample)" y nunca se muestran en
+producción como datos o IA reales.
+
+Una ruta añadida respecto a `docs/PLAN.md`: `GET /api/classes` (lista de
+clases con su sesión activa). La pantalla del profe la necesita para elegir
+clase y reabrir una sesión en curso, como la de `DEMO01`.
+
 ## Seed y clase demo
 
 `supabase/seed.sql` lo **genera** `npm run seed:build` a partir del banco

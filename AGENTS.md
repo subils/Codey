@@ -57,6 +57,11 @@ es la fuente de verdad del alcance.**
 8. Toda respuesta de la API: `{ success, data, error }` con `ok()` / `fail()`
    de `lib/api-response.ts`. Toda entrada validada con Zod. Errores claros en
    inglés, sin detalles internos (se loguean con `console.error`).
+8b. **Contratos:** toda ruta valida su entrada con el esquema de
+   `lib/contracts.ts` y devuelve exactamente su tipo de `data`. Un formato
+   nuevo o cambiado se añade primero allí; nunca se define a mano en una ruta
+   ni en una pantalla. Los fixtures de `lib/contracts.fixtures.ts` son solo
+   para desarrollo.
 9. IA con `generateStructured()` de `lib/openai.ts` (Structured Outputs + Zod).
    Rutas con IA: `export const maxDuration = 60`.
 10. Sin Server Actions ni trucos de caché de Next (`cacheComponents` está
