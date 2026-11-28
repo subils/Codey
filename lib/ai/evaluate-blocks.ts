@@ -81,7 +81,7 @@ export async function evaluateBlocks(input: BlocksEvaluationInput): Promise<Bloc
   // a program to solved). Better than an error: the next block re-evaluates.
   if (contradiction) return { ...contradiction, source: "ai" };
 
-  throw new AIServiceError("La IA ha devuelto una evaluación incompleta. Prueba de nuevo.", 502, {
+  throw new AIServiceError("The AI returned an incomplete evaluation. Please try again.", 502, {
     cause: lastError,
   });
 }
