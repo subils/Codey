@@ -20,8 +20,8 @@ El plan completo, con las decisiones y las fases, está en
 | --- | --- | --- |
 | 1 | Proyecto base, helpers, `/api/health`, deploy | ✅ hecho · Supabase `codey` (eu-west-1) con la migración aplicada · `/api/health` en verde en local y producción |
 | 2 | Base de datos + banco de problemas (seed) | ✅ hecho · migración y seed aplicados en Supabase (`DEMO01`, 25 alumnos simulados) |
-| 3 | API | alumno ✅ (join, session, evaluations, explanations) · recomendaciones ✅ · resto del profe: Alex |
-| 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | pendiente |
+| 3 | API | ✅ alumno (join, session, evaluations, explanations) · profe (topics, classes, sessions, heatmap, close, recomendaciones) |
+| 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | ✅ `/student` (entrar, esperar, ficha con bloques y explicar) · ✅ `/teacher` (login, Students, problema, Topics, Overall performance) |
 | 5 | Diseño, demo y presentación | pendiente |
 
 ## Setup en 5 pasos
@@ -68,7 +68,9 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
   `generateStructured()` en `lib/openai.ts`. La IA elige problemas del banco,
   evalúa bloques y explicaciones línea a línea, da pistas y recomienda. Sin RAG
   ni embeddings.
-- **Bloques:** Blockly con generador de Python (fase 4).
+- **Bloques:** Blockly 13 con el motor de `lib/blockly` (bloques, generador
+  idéntico al banco, variables cerradas). La pantalla del alumno lo carga solo
+  en la hoja de bloques, con `next/dynamic` y `ssr: false`.
 - **Panel en vivo:** polling cada 3 s a la API (sin Supabase Realtime).
 - **El código del alumno nunca se ejecuta:** lo evalúa la IA frente a la
   solución del banco, con atajo determinista y caché por hash.
@@ -92,9 +94,16 @@ app/
   api/sessions          POST /api/sessions (profe, IA), [id]/close y [id]/heatmap
   teacher/login         /teacher/login: PIN del profe
   teacher/(dashboard)   pantallas del profe (Alex, EN CURSO): Students, Topics, Overall performance
+  student/page.tsx      /student: entrar, esperar y la ficha de la sesión (alumno)
   layout.tsx, page.tsx
   icon.svg, apple-icon.png  favicon e icono de Apple (isotipo)
 components/teacher/     pantallas y piezas de la vista del profe (mapa de calor, personajes de estado…)
+components/student/     pantalla del alumno: ficha, hoja de bloques, panel de Python, hoja de explicar, personajes e iconos
+lib/student/
+  api.ts                llamadas del alumno a la API (fetch no-store, errores tipados, fixtures solo en desarrollo)
+  blockly-shared.ts     tipos y constantes del motor que necesitan las pantallas sin cargar Blockly
+  preview.ts            vista previa de desarrollo con fixtures (/student?preview=…)
+public/blockly-media/   sprites de Blockly copiados de node_modules (sin peticiones externas)
 lib/
   ai/normalize.ts       normalizes Python programs: exact shortcut and cache hash
   ai/guard.ts           anti-solution guard: rejects hints that reveal the solution
@@ -282,6 +291,46 @@ producción siempre usa la API. `lib/teacher/aggregate.ts` tiene las lecturas
 puras del mapa de calor (medias, vista de alumno, tema anterior, veredicto) y
 sus tests: `npm test`.
 
+## Pantalla del alumno (`/student`)
+
+Pensada para el portátil del alumno; en el móvil solo se entra, se espera y se
+ve la lista de problemas. Todo en inglés, Figtree para la interfaz y JetBrains
+Mono solo para el Python. La dirección elegida (la ficha por páginas) está en
+`.impeccable/surfaces/app-student.md`.
+
+- **Entrar:** código de clase de 6 caracteres y nombre (`POST /api/join`).
+  Errores en el campo que toca: código inexistente (404), nombre ocupado
+  (409) y validación (400). Si el nombre ya existía, "Welcome back".
+- **Esperar:** si no hay sesión activa (`session: null`), un personaje que
+  respira y un aviso que se actualiza solo (consulta cada 3 s).
+- **La ficha:** la sesión es una columna que avanza por páginas
+  (`scroll-snap`): una portada con el tema y la lista de problemas, y una hoja
+  por problema. A la izquierda, una barra con una pestaña por hoja (tipo y
+  resuelto); arriba, tema, clase y cuántos van resueltos. Si el alumno ya
+  había empezado, se abre en el primer problema pendiente.
+- **Bloques:** enunciado y variables arriba; Blockly (motor de `lib/blockly`,
+  paleta del tema a la izquierda) y el Python en vivo al lado, con el mismo
+  estilo que el banco. Las variables del problema vienen fijadas, sin crear ni
+  renombrar. Tras cada cambio (1,2 s de espera) se evalúa: cada bloque
+  y su línea se marcan bien, mal ("Not right yet") o sobrante ("Not needed");
+  las respuestas que llegan tarde se descartan. La pista aparece cuando la API
+  la devuelve (3 bloques mal seguidos). Los bloques se guardan en el
+  `localStorage` del portátil, por alumno y problema.
+- **Explicar:** el código línea a línea con un campo por línea y, tras
+  "Check my explanations", una nota por línea (Right, Almost, Not yet). Los
+  borradores también se guardan en el portátil.
+- **Estados:** cargando, error al cargar, evaluando, pista, resuelto (y
+  "Solved earlier" si se resolvió en otro portátil) y sin conexión (aviso
+  abajo; lo pendiente se evalúa al volver la conexión).
+
+La evaluación va a `POST /api/evaluations` y `POST /api/explanations`. Si
+una de esas rutas no responde con el formato de la API (por ejemplo, porque
+no existe), en desarrollo se usan `evaluationFixture` y `explanationFixture`
+(marcados "Sample feedback") y en producción se avisa de que esa parte no está
+lista. Para maquetar sin base de datos:
+`/student?preview=join|waiting|session|solved` (solo con `next dev`; usa
+siempre los fixtures).
+
 ## Banco de problemas
 
 Un fichero por tema en `supabase/bank/`: `variables.json`,
@@ -396,7 +445,8 @@ vez de fallar en la demo. Lo que incluye:
   (solo usa zod e importaciones de tipos).
 
 `lib/contracts.fixtures.ts` tiene respuestas de ejemplo tipadas, con la forma
-del seed `DEMO01`, para maquetar antes de que existan las rutas. Son **solo
+del seed `DEMO01`, para maquetar antes de que existan las rutas (también
+`explanationFixture`, la respuesta de `POST /api/explanations`). Son **solo
 para desarrollo**: sus textos dicen "(sample)" y nunca se muestran en
 producción como datos o IA reales.
 

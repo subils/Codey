@@ -1,0 +1,87 @@
+/*
+ * Student screen styles that Tailwind utilities cannot express: the sheet
+ * height of the snapping worksheet, the dotted canvas and the few authored
+ * motions (all off under prefers-reduced-motion).
+ */
+
+/* One sheet = the viewport minus the 72px top bar and the 72px peek of the next sheet. */
+@media (min-width: 768px) {
+  .student-sheet {
+    height: calc(100dvh - 144px);
+    min-height: 560px;
+  }
+}
+
+.student-scroller {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+
+/* Topic field of the session cover: the topic colour with a soft light from the top left. */
+.student-topic-field {
+  background:
+    radial-gradient(120% 90% at 18% 0%, color-mix(in oklab, var(--topic) 72%, white) 0%, transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, color-mix(in oklab, var(--topic) 90%, black) 0%, transparent 70%),
+    var(--topic);
+}
+
+.student-dots {
+  background-image: radial-gradient(var(--color-line) 1.3px, transparent 1.3px);
+  background-size: 24px 24px;
+}
+
+.student-code {
+  scrollbar-width: thin;
+}
+
+/* Waiting: the character breathes. */
+@keyframes student-breathe {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.045; }
+}
+.student-breathe {
+  animation: student-breathe 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  transform-origin: 50% 80%;
+}
+
+/* Join: the classmates pop in one after another. */
+@keyframes student-pop {
+  from { scale: 0.6; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+.student-pop {
+  animation: student-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.student-pop:nth-child(2) { animation-delay: 0.07s; }
+.student-pop:nth-child(3) { animation-delay: 0.14s; }
+.student-pop:nth-child(4) { animation-delay: 0.21s; }
+
+/* Waiting pill: a slow ring around the dot. */
+@keyframes student-ping {
+  from { box-shadow: 0 0 0 0 rgb(22 22 22 / 0.28); }
+  to { box-shadow: 0 0 0 8px rgb(22 22 22 / 0); }
+}
+.student-ping {
+  animation: student-ping 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Hint, solved card and line feedback arrive from slightly below. */
+@keyframes student-rise {
+  from { translate: 0 8px; opacity: 0; filter: blur(2px); }
+  to { translate: 0 0; opacity: 1; filter: blur(0); }
+}
+.student-rise {
+  animation: student-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-breathe,
+  .student-pop,
+  .student-ping,
+  .student-rise {
+    animation: none;
+  }
+  .student-scroller {
+    scroll-behavior: auto;
+  }
+}

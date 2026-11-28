@@ -33,6 +33,21 @@ colors:
   topic-loops: "#FF7A00"
   heat-wrong: "#FF5A1E"
   heat-right: "#12A957"
+  line-strong: "#D9D2CD"
+  topic-variables-soft: "#E3F4FF"
+  topic-variables-ink: "#0A5E99"
+  topic-conditionals-soft: "#F1E8FA"
+  topic-conditionals-ink: "#6A3BA6"
+  topic-loops-soft: "#FFF1E3"
+  topic-loops-ink: "#A64F00"
+  status-wrong-soft: "#FFF0EA"
+  status-wrong-pill: "#FFE6DC"
+  status-wrong-ink: "#A3330B"
+  status-right-soft: "#E3F6EA"
+  status-right-ink: "#0A6B36"
+  status-partial-soft: "#FFF1D6"
+  status-partial-ink: "#8A5300"
+  solved-field: "#FDE8F3"
 typography:
   display-serif:
     fontFamily: "Figtree, system-ui, sans-serif"
@@ -64,6 +79,30 @@ typography:
     fontWeight: 500
     lineHeight: 1.4
     letterSpacing: "0em"
+  sheet-number:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "4rem"
+    fontWeight: 600
+    lineHeight: 0.9
+    letterSpacing: "-0.05em"
+  sheet-title:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "1.75rem"
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: "-0.025em"
+  statement:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: "0em"
+  class-code:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "1.875rem"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "0.28em"
   sticker:
     fontFamily: "JetBrains Mono, ui-monospace, monospace"
     fontSize: "0.9375rem"
@@ -78,7 +117,11 @@ typography:
     letterSpacing: "0em"
 rounded:
   sm: "10px"
+  snug: "12px"
   md: "14px"
+  tile: "16px"
+  pane: "18px"
+  field: "20px"
   lg: "24px"
   xl: "32px"
   pill: "999px"
@@ -89,6 +132,7 @@ spacing:
   lg: "24px"
   xl: "48px"
   2xl: "96px"
+  bar: "72px"
 components:
   button-primary:
     backgroundColor: "{colors.ink}"
@@ -130,6 +174,77 @@ components:
     typography: "{typography.small}"
     rounded: "{rounded.sm}"
     padding: "4px 10px"
+  index-rail:
+    backgroundColor: "{colors.surface}"
+    width: "96px"
+  rail-tab:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-soft}"
+    rounded: "{rounded.tile}"
+    width: "56px"
+    height: "64px"
+  rail-tab-active:
+    backgroundColor: "{colors.topic-variables}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.tile}"
+  top-bar:
+    backgroundColor: "{colors.canvas-app}"
+    textColor: "{colors.ink-soft}"
+    height: "{spacing.bar}"
+  sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "28px 32px 24px"
+  python-panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.code}"
+    rounded: "{rounded.pane}"
+    width: "400px"
+  hint-card:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.tile}"
+    padding: "16px"
+  solved-card:
+    backgroundColor: "{colors.solved-field}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.tile}"
+    padding: "16px"
+  status-pill-right:
+    backgroundColor: "{colors.status-right-soft}"
+    textColor: "{colors.status-right-ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 12px"
+  status-pill-partial:
+    backgroundColor: "{colors.status-partial-soft}"
+    textColor: "{colors.status-partial-ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 9px"
+  status-pill-wrong:
+    backgroundColor: "{colors.status-wrong-pill}"
+    textColor: "{colors.status-wrong-ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 9px"
+  variable-chip:
+    backgroundColor: "{colors.topic-variables-soft}"
+    textColor: "{colors.ink}"
+    typography: "{typography.code}"
+    rounded: "8px"
+    padding: "3px 9px"
+  join-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "40px"
+    width: "440px"
+  class-code-field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.class-code}"
+    rounded: "{rounded.md}"
+    height: "64px"
 ---
 
 # Design System: Codey
@@ -181,25 +296,58 @@ vive en personajes, stickers, temas y el mapa de calor.
 
 - **Colores de tema:** Variables = cielo (`topic-variables`), Condicionales =
   ciruela (`topic-conditionals`), Bucles = naranja (`topic-loops`). Se repiten
-  en la tarjeta del tema, en su personaje y en los bloques de Blockly de esa
-  categoría.
+  en la tarjeta del tema, en su personaje y en los bloques de Blockly de ese
+  tema.
+- **Variables de tema en la app del alumno** (`components/student/visuals.tsx`,
+  `topicStyle()`): la raíz de la hoja de trabajo define `--topic` (el color),
+  `--topic-soft` (tinte claro: `topic-*-soft`), `--topic-ink` (texto oscuro
+  sobre el tinte: `topic-*-ink`) y `--topic-on` (texto sobre el color pleno).
+  `--topic-on` es tinta sobre cielo y naranja y blanco sobre ciruela, para
+  llegar a 4,5:1. Toda pieza que lleve el color del tema lee estas variables,
+  nunca un hex fijo.
+- **Bloques de Blockly** (`BLOCK_COLOURS` en `lib/blockly/blocks.ts`, motor
+  del equipo): un color por familia de bloque. Variables (`set … to` y la
+  variable) en cielo (`sky`, #19A7FF), valores (números, texto y aritmética)
+  en rosa intenso (`rose`, #FF6FB5), lógica (`if`, `if/else` y comparaciones)
+  en ciruela (`plum`, #9A62C8), bucles (`for`, `while`) en naranja
+  (`orange`, #FF7A00) y salida (`print`) en tinta suave (`ink-soft`,
+  #5E5853). Un solo color por bloque: los tonos secundario y terciario los
+  deriva Blockly.
 - **Mapa de calor:** fallos en tomate (`heat-wrong`) y aciertos en verde
   (`heat-right`). La intensidad es la frecuencia: el fondo de la línea mezcla
   el color con la superficie del 8 % (pocos) al 70 % (casi todos).
+- **Tintes de estado** (pantalla del alumno): cada estado es una pareja de
+  fondo claro y texto oscuro, nunca el color saturado como texto.
+  - Mal: fondo `status-wrong-soft` en líneas y avisos, `status-wrong-pill` en
+    las píldoras ("Not right yet", "Not yet"), texto `status-wrong-ink`.
+  - Bien: fondo `status-right-soft` y texto `status-right-ink` ("Solved",
+    "Right"). Las insignias redondas de resuelto son verde pleno con check
+    blanco.
+  - Casi: fondo `status-partial-soft` y texto `status-partial-ink`
+    ("Almost", solo en las explicaciones).
+- **Campo de resuelto** (`solved-field`): rosa muy claro de la tarjeta
+  "Solved!", junto a la flor rosa (`rose`).
 
 ### Neutral
 
 - **Suelo** (`ground`): fondo de la landing, blanco roto rosado de `01`.
 - **Lienzo de la app** (`canvas-app`) y **superficie** (`surface`): dashboard
   y tarjetas de `08`.
-- **Línea** (`line`): bordes finos de 1px. **Tinta suave** (`ink-soft`) para
+- **Línea** (`line`): bordes finos de 1px. **Línea marcada** (`line-strong`)
+  para el borde al pasar el ratón y las barras de desplazamiento de Blockly; la
+  rejilla de puntos va en `line`. **Tinta suave** (`ink-soft`) para
   subtítulos y **tinta tenue** (`ink-faint`) solo para metadatos, nunca para
   texto que hay que leer.
 
 ### Named Rules
 
 **The Semantic Colors Rule.** Tomate y verde están reservados al mapa de
-calor y al estado de los bloques (mal / bien). Ningún adorno los usa.
+calor y al estado de los bloques, líneas y problemas (mal / bien). Ningún
+adorno los usa.
+
+**The Topic Variable Rule.** En la app, el color del tema llega siempre por
+`--topic`, `--topic-soft`, `--topic-ink` y `--topic-on`; el texto sobre el
+color pleno usa `--topic-on` y nunca blanco por defecto.
 
 **The One Shape One Color Rule.** Cada personaje es una forma con un único
 color plano y una cara negra. Sin sombras, sin degradados, sin contorno.
@@ -208,8 +356,9 @@ color plano y una cara negra. Sin sombras, sin degradados, sin contorno.
 
 **Figtree en toda la página** (landing y app): sans geométrica y amable, de
 peso variable. El titular del hero usa un peso intermedio (560) con tracking
-muy cerrado. **JetBrains Mono** se reserva para el código Python (bloques,
-mapa de calor, código a explicar) y los stickers. (Se probó Onest el
+muy cerrado. **JetBrains Mono** se reserva para el código Python (panel de Python,
+mapa de calor, código a explicar, chips de variables) y los stickers. Los
+bloques de Blockly llevan sus etiquetas en Figtree (tema `codeyTheme`). (Se probó Onest el
 28/11/2026 y el equipo volvió a Figtree.)
 
 ### Hierarchy
@@ -223,6 +372,13 @@ mapa de calor, código a explicar) y los stickers. (Se probó Onest el
 - **Small** (`small`): etiquetas, chips y metadatos.
 - **Sticker** (`sticker`): mayúsculas en las píldoras inclinadas.
 - **Code** (`code`): todo el Python.
+- **Número de hoja** (`sheet-number`): el número grande de cada problema, en
+  el color del tema y con cifras tabulares.
+- **Título de hoja** (`sheet-title`) y **enunciado** (`statement`, 66
+  caracteres como máximo): cabecera de cada problema.
+- **Código de clase** (`class-code`): el campo de la tarjeta de entrada, en
+  mayúsculas, cifras tabulares y espaciado de 0,28em. El build lo escribe en
+  Figtree, no en JetBrains Mono como decía la sección de campos.
 
 ### Named Rules
 
@@ -287,9 +443,33 @@ entra para el código (JetBrains Mono).
 - **App del profe (`08`):** barra lateral blanca de 260px, lienzo central y
   panel de información de 300px a la derecha. En pantallas medianas, el panel
   derecho se pliega.
-- **Pantalla del alumno:** pensada para portátil. Enunciado arriba, Blockly a
-  la izquierda (unos 60 %) y Python en vivo a la derecha. En móvil solo hay
-  pantalla de entrada (código y nombre).
+- **Pantalla del alumno (`/student`, construida):** una hoja de trabajo.
+  Sobre el lienzo `canvas-app`, a la izquierda un **raíl índice** blanco de
+  96px (logo `CodeyBadge`, la pestaña de la sesión, una pestaña numerada por
+  problema y el personaje del alumno abajo) y a la derecha una **barra
+  superior** de 72px (chip de tema, clase, "N of M solved" y nombre).
+  - Debajo, una columna con **scroll-snap** vertical: la portada de la sesión
+    y cada problema son una **hoja** de altura `100dvh − 144px` (mínimo
+    560px), de modo que la cabecera de la hoja siguiente asoma 72px abajo.
+    Las hojas se separan 14px. El raíl sigue la hoja visible (umbral del
+    55 %) y salta entre hojas.
+  - **Portada:** campo del tema a la izquierda (5/12) con el glifo grande y
+    el nombre del tema; a la derecha (7/12), saludo, lista de problemas y CTA
+    "Start problem 1".
+  - **Hoja de bloques:** cabecera (número, título, enunciado, chips de
+    variables y estado a la derecha) y, debajo, Blockly (paleta plana a la
+    izquierda, unos 200px sobre blanco, y espacio de trabajo `canvas-app`)
+    junto a un panel de Python de 320 a 400px con
+    16px de separación.
+  - **Hoja de explicar:** filas de 3 columnas (número de 28px, la línea de
+    código en 5/12 y el campo de explicación en 7/12) separadas por filetes.
+    Abajo, una franja con el envío o el resultado.
+  - **Entrada y espera:** centradas en el lienzo, bajo una barra de 72px con
+    el logo. Tarjeta de entrada de 440px como máximo; la espera es una columna
+    de 520px como máximo.
+  - **Móvil (< 768px):** solo entrada, espera y portada. Sin raíl ni snap,
+    las hojas de problema se ocultan y la portada pide abrir Codey en un
+    portátil.
 - Espaciado en múltiplos de 4px; más aire encima de un titular que debajo.
 
 ## Elevation & Depth
@@ -304,13 +484,26 @@ Profundidad suave y física, nunca dura:
 - **Tarjetas pastel (`03`):** sin borde. El trozo de interfaz que asoma lleva
   sombra suave y se corta por el borde inferior de la tarjeta.
 
+- **Hojas del alumno y tarjeta de entrada:** la sombra suave (`shadow-soft`)
+  con borde `line`. Las filas de la lista de la portada solo la ganan al pasar
+  el ratón. El aviso flotante de desconexión usa la sombra alta
+  (`shadow-lift`).
+- **Paneles dentro de una hoja** (Blockly, Python): planos, solo borde de 1px.
+
 **The Soft Shadow Rule.** Toda sombra tiene desplazamiento y desenfoque
-amplio. Nada de sombras duras desplazadas ni halos de color.
+amplio. Nada de sombras duras desplazadas ni halos de color. La única
+excepción es el halo tomate de un bloque incorrecto: es una marca de estado,
+no una sombra.
 
 ## Shapes
 
 - **Radios:** botones `md` (14px); tarjetas `lg` (24px); el panel del hero
   `xl` (32px); navegación, stickers y botones secundarios en píldora.
+- **Radios de la app del alumno:** hoja `lg` (24px); campo del tema `field`
+  (20px); paneles de Blockly y Python `pane` (18px); pestañas del raíl, filas
+  de problema, pista y tarjeta de resuelto `tile` (16px); casillas de número,
+  líneas de código a explicar y avisos `snug` (12px); chip de tema `sm`
+  (10px). Las píldoras de estado van en `pill`.
 - **Personajes:** círculo, flor de 4 lóbulos, hexágono, triángulo
   redondeado, cuadrado redondeado, forma de nube apilada y cuarto de círculo,
   como en `01`. Esquinas siempre suavizadas. Las caras se dibujan con un trazo
@@ -345,8 +538,12 @@ estado del alumno o malentendido.
 ### Inputs / Fields
 
 Campos altos (48px), fondo de superficie, borde fino y radio de 14px. Al
-enfocar, un anillo de 2px en tinta. El código de clase va en JetBrains Mono,
-en mayúsculas y con espaciado amplio ("DEMO01").
+enfocar, un anillo de 2px en tinta. El código de clase va en mayúsculas y con
+espaciado amplio ("DEMO01"); en la tarjeta de entrada construida es un campo
+de 64px con el estilo `class-code` (Figtree). Con error, el borde pasa a
+tomate y el mensaje aparece en una caja `status-wrong-soft` con texto
+`status-wrong-ink`. Los campos de explicación (hoja de explicar) siguen la
+misma regla con radio de 12px y 46px de alto mínimo.
 
 ### Navigation
 
@@ -383,7 +580,13 @@ dashboard del profe:
 - **Va sobrado:** ojos mirando hacia arriba, círculo bosque.
 - **Lo ha resuelto:** sonrisa amplia, flor rosa.
 
-También son los avatares de los alumnos al entrar, tipo Kahoot. Los avatares
+También son los avatares de los alumnos al entrar, tipo Kahoot. **Mismo
+nombre, mismo personaje:** `avatarFor()` (`components/student/visuals.tsx`)
+hace un hash del nombre (minúsculas, sin espacios en los extremos) sobre 8
+avatares fijos de forma y color (nube lila, círculo rosa, cuadrado redondeado
+cielo, cuarto de círculo sol, flor rosa intenso, hexágono azul, círculo ámbar
+y cuadrado redondeado ciruela). Los personajes de la app están en ese mismo
+fichero (`Character`, cara de trazo de 2,6px en un lienzo de 64px). Los avatares
 3D de `04` son una referencia de personalidad: no se usan sus imágenes. Si
 algún día hay avatares 3D, serán un modelado propio.
 
@@ -401,6 +604,149 @@ de tomate (fallos) o verde (aciertos) refleja cuántos alumnos la fallan o la
 aciertan. A la derecha, el porcentaje y una fila de mini personajes de los
 alumnos afectados.
 
+### Iconos
+
+Una sola familia de iconos de trazo dibujada por Codey
+(`components/student/visuals.tsx`): rejilla de 16px, trazo de 1,6 en
+`currentColor`, extremos y uniones redondeados, sin rellenos. Se usan a 14-20px
+(flechas, check, bombilla, desconexión, reintentar, bloques, líneas, sesión,
+zoom). Los glifos de tema son la versión de trazo (rejilla de 24px, trazo de
+2,2) de los de las tarjetas de tema.
+
+### Raíl índice y barra superior (app del alumno)
+
+- **Pestaña del raíl:** 56×64px, radio de 16px, borde `line` sobre blanco,
+  con el número (20px, seminegrita, cifras tabulares) o el icono de sesión y
+  una etiqueta de 11px debajo ("session", "blocks", "explain"). Al pasar el
+  ratón, borde `line-strong` y texto tinta.
+- **Activa:** rellena del color del tema, texto `--topic-on` y una sombra
+  neutra de tinta (`0 12px 24px -12px`, tinta al 35 %), nunca teñida del
+  tema.
+- **Resuelta:** insignia verde de 20px con check blanco en la esquina
+  superior derecha, con un anillo blanco de 2px.
+- **Barra superior:** chip de tema (30px de alto, radio de 10px, punto del
+  color del tema) y metadatos de 14px en tinta suave con la cifra clave en
+  tinta.
+
+### Hoja (signature)
+
+Cada problema es una hoja blanca (`sheet`) que encaja al hacer scroll. La
+cabecera lleva el número grande en el color del tema, el título, el
+enunciado en tinta suave y, a la derecha, el estado en vivo (`role="status"`):
+"Checking your blocks…" con spinner, "Building…", "Checked: …", "Solved" en
+verde oscuro o el error en `status-wrong-ink` con un botón "Retry" en píldora.
+Una hoja resuelta añade la píldora "Solved" junto al título.
+
+- **Chips de variables:** "Your variables" y cada nombre en JetBrains Mono de
+  13px sobre el tinte de variables, radio de 8px.
+- **Portada:** campo del tema (`--topic` con dos luces radiales, texto
+  `--topic-on`) y lista de problemas: filas blancas de radio 16px con una
+  casilla de 40px (número en `--topic-soft` / `--topic-ink`, o verde con check
+  si está resuelto), título, tipo con icono y flecha.
+
+### Blockly
+
+- **Motor del equipo** (`lib/blockly/`, Blockly 13): bloques en
+  `blocks.ts`, paleta y tema en `toolbox.ts`, generador en `generate.ts`,
+  clases de estado en `status.ts` y variables cerradas en `variables.ts`. La
+  pantalla del alumno (`components/student/blocks-workbench.tsx` y
+  `blockly.css`) solo añade el guardado local, los controles dibujados y las
+  marcas de evaluación; no define bloques propios.
+- **Bloques:** etiquetas en inglés que se leen como el Python que generan
+  (`set … to`, `for … in range( , )`, `if`, `else`, `while`, `print`),
+  renderizador `zelos` y tema `codeyTheme` (Figtree, peso 600, 12px). Las
+  variables se eligen de un desplegable con los nombres del problema; no hay
+  "crear" ni "renombrar".
+- **Generador fiel al banco:** sangría de 4 espacios, `total = total + i`
+  (no hay bloque `+=`), comillas dobles y `range(a, b)` con los dos límites.
+  Un hueco vacío sale como `___`, y el panel de Python lo pinta en la píldora
+  `surface-sunk`.
+- **Paleta:** un flyout plano por tema (sin categorías ni cuadrados de
+  color), sobre blanco con un filete `line` a la derecha. Los temas se
+  suman: condicionales añade `if/else` y comparaciones; bucles, `for` y
+  `while`. Los huecos de número llegan con un 0 editable.
+- **Espacio de trabajo:** `canvas-app`, rejilla de puntos de 24px en `line`
+  sin ajuste (`snap: false`), marcador de inserción en tinta al 20 % y
+  escala inicial 0,78.
+- **Controles de la pantalla:** sin papelera ni sprites de zoom de Blockly
+  (los medios se sirven de `public/blockly-media`). Abajo a la derecha, una
+  columna dibujada de 36px con acercar, alejar y encajar (radio 12px, borde
+  `line`, `shadow-soft`) y, a su lado, la nota en tinta tenue de 12px "To
+  delete a block, drag it back to the palette."
+
+### Marcas de evaluación de bloques
+
+`applyBlockStatuses` (`lib/blockly/status.ts`) pone en cada bloque la clase
+`codey-block--ok`, `codey-block--incorrect` o `codey-block--unnecessary`; la
+pantalla dibuja encima las marcas dentro del grupo SVG del bloque, para que se
+muevan con él.
+
+- **Bien:** insignia verde de 20px con check blanco a 10px a la derecha del
+  bloque.
+- **Mal:** el contorno del bloque pasa a blanco (3px), se rodea de un halo
+  tomate de 10px (una copia del contorno detrás del bloque) y lleva la píldora "Not right yet" (`status-wrong-pill` /
+  `status-wrong-ink`, 24px de alto, 12px seminegrita).
+- **Sobra:** relleno al 45 %, contorno discontinuo en tinta tenue, texto al
+  70 % y la píldora blanca con borde "Not needed" en tinta suave.
+
+### Panel de Python
+
+Cabecera de 48px ("Your Python", "made from your blocks") y el código en
+JetBrains Mono de 15px con interlineado 1,75. Cada línea hereda el estado de
+su bloque: punto verde en el margen si está bien; fondo `status-wrong-soft`,
+punto tomate con anillo y "Not right yet" si está mal; texto en tinta suave
+(nunca tenue: hay que leerlo), punto discontinuo y "Not needed" también en
+tinta suave si sobra. Resaltado sobrio: palabras clave en
+ciruela oscuro seminegrita, `range`/`print` en cielo oscuro, números en azul,
+cadenas en naranja oscuro y los huecos vacíos en una píldora `surface-sunk`.
+El pie del panel es una sola ranura: aviso de pistas, pista o resuelto.
+
+### Tarjeta de pista
+
+Tarjeta de tinta (`hint-card`) con texto blanco: "Hint" con el icono de
+bombilla y el texto de la pista al 90 % de opacidad. Llega con la animación
+`rise`. Es la única superficie oscura dentro de una hoja.
+
+### Tarjeta de resuelto
+
+Campo `solved-field` con la flor rosa (`rose`, cara de resuelto) de 56px,
+"Solved!", una línea en tinta suave y el botón de tinta "Next problem" (o
+"Back to the session"). En la hoja de explicar es una franja sin campo: la
+flor de 48px y el texto junto al botón.
+
+### Hoja de explicar
+
+Cada línea de código, en una caja `canvas-app` de radio 12px, al lado de su
+campo de explicación. Tras corregir, debajo del campo aparece una píldora
+"Right" / "Almost" / "Not yet" con los tintes de estado y el comentario en
+tinta suave.
+
+### Tarjeta de entrada y espera
+
+- **Entrada:** cuatro personajes inclinados (entre -10° y 9°) asoman sobre
+  una tarjeta blanca de radio 24px; título centrado de 30-34px, el campo de
+  código, el campo de nombre y el botón primario a todo el ancho
+  ("Join class →").
+- **Espera:** el personaje del alumno a 112px respirando, el titular, una
+  línea en tinta suave y una píldora blanca con un punto de tinta que late
+  ("ping").
+- **Error de carga:** hexágono azul con cara de confusión y botón
+  "Try again".
+
+### Movimiento (app del alumno)
+
+Pocas animaciones, todas con propósito y todas desactivadas con
+`prefers-reduced-motion` (también el scroll suave y el spinner de
+"Checking your blocks…", que se detiene):
+
+- **breathe:** el personaje de la espera escala a 1,045 y vuelve en 3,2s.
+- **pop:** los personajes de la entrada aparecen desde 0,6 de escala en 0,6s,
+  escalonados 70ms.
+- **ping:** un anillo de tinta se abre 8px alrededor del punto de espera en
+  1,6s.
+- **rise:** pista, resuelto y comentarios suben 8px desde un desenfoque de
+  2px en 0,45s.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -414,6 +760,11 @@ alumnos afectados.
 - **Do** etiquetar como sintéticos los datos de demo.
 - **Do** dar estilo a la selección de texto, al foco y a las barras de
   desplazamiento con la paleta.
+- **Do** etiquetar cada bloque de Blockly como el Python que genera, en
+  inglés, con el motor de `lib/blockly/`.
+- **Do** mostrar cada estado con su tinte claro y su texto oscuro
+  (`status-*-soft` / `status-*-ink`), y la pista siempre en la tarjeta de
+  tinta.
 
 ### Don't:
 
@@ -423,7 +774,9 @@ alumnos afectados.
 - **Don't** poner etiquetas pequeñas en mayúsculas con espaciado encima de los
   titulares (el "ORGANIZE" de `03`): el titular se sostiene solo.
 - **Don't** usar degradados en el texto ni cristal o desenfoque como adorno.
-- **Don't** usar emoji como iconos: iconos de trazo de una sola librería.
+- **Don't** usar emoji como iconos: iconos de trazo dibujados por Codey, uno
+  por zona (`components/landing/icons.tsx` en la landing y
+  `components/student/visuals.tsx` en la app), con el mismo grosor y remate.
 
 ## Landing sections
 

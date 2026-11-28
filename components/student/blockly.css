@@ -1,0 +1,89 @@
+/*
+ * Blockly dressed in Codey's tokens: the palette (flyout) on white with a
+ * hairline, the canvas, and the evaluation marks on top of the status
+ * classes of lib/blockly/status.ts. Block colours come from lib/blockly.
+ */
+
+.student-workbench .injectionDiv {
+  font-family: var(--font-sans);
+}
+
+.student-workbench .blocklyFlyoutBackground {
+  fill: var(--color-surface);
+  fill-opacity: 1;
+}
+
+.student-workbench .blocklyFlyout {
+  border-right: 1px solid var(--color-line);
+}
+
+.student-workbench .blocklyMainBackground {
+  stroke: none;
+}
+
+.student-workbench .blocklyScrollbarHandle {
+  fill: #d9d2cd;
+}
+
+/* Evaluation marks (classes set from blocks-workbench.tsx). */
+.student-workbench .codey-block--incorrect > .blocklyPath {
+  stroke: #fff;
+  stroke-width: 3px;
+}
+
+.student-workbench .codey-halo {
+  fill: none;
+  stroke: var(--color-heat-wrong);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.student-workbench .codey-block--unnecessary > .blocklyPath {
+  fill-opacity: 0.45;
+  stroke: var(--color-ink-faint);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5px;
+}
+
+.student-workbench .codey-block--unnecessary > .blocklyText,
+.student-workbench .codey-block--unnecessary > g > .blocklyText {
+  opacity: 0.7;
+}
+
+.student-workbench .codey-mark {
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.student-workbench .codey-mark--ok circle {
+  fill: var(--color-heat-right);
+}
+
+.student-workbench .codey-mark--ok path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.student-workbench .codey-mark--incorrect rect {
+  fill: #ffe6dc;
+}
+
+.student-workbench .codey-mark--incorrect text {
+  fill: #a3330b;
+}
+
+.student-workbench .codey-mark--unnecessary rect {
+  fill: #fff;
+  stroke: var(--color-line);
+}
+
+.student-workbench .codey-mark--unnecessary text {
+  fill: var(--color-ink-soft);
+}
+
