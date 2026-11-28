@@ -83,15 +83,6 @@ export const LinesIcon = ({ className }: { className?: string }) => (
   </Icon>
 );
 
-/** The session overview: the sheets of today's worksheet. */
-export const SessionIcon = ({ className }: { className?: string }) => (
-  <Icon className={className}>
-    <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.2" />
-    <rect x="9" y="2.5" width="4.5" height="4.5" rx="1.2" />
-    <rect x="2.5" y="9" width="4.5" height="4.5" rx="1.2" />
-    <rect x="9" y="9" width="4.5" height="4.5" rx="1.2" />
-  </Icon>
-);
 export const Plus = ({ className }: { className?: string }) => (
   <Icon className={className}>
     <path d="M8 3.5v9M3.5 8h9" />
@@ -109,38 +100,36 @@ export const Recenter = ({ className }: { className?: string }) => (
   </Icon>
 );
 
-/** Topic glyphs, stroke version of the landing's topic cards. */
-export function TopicGlyph({ topic, className = "size-5" }: { topic: TopicId; className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      {topic === "variables" && (
-        <>
-          <rect x="8.5" y="3.5" width="7" height="7" rx="2" />
-          <path d="M4 11v5a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-5" />
-        </>
-      )}
-      {topic === "conditionals" && (
-        <>
-          <path d="M12 16v5M8.5 13C6 12 5 10 5 7.5V3M15.5 13c2.5-1 3.5-3 3.5-5.5V3" />
-          <path d="M12 9.5l3 3-3 3-3-3Z" />
-        </>
-      )}
-      {topic === "loops" && (
-        <>
-          <path d="M17.5 7.5A7 7 0 1 1 10 5.2" />
-          <path d="M14 3.5 10 5l2.5 3.5" />
-        </>
-      )}
-    </svg>
-  );
-}
+export const ChevronLeft = ({ className }: { className?: string }) => (
+  <Icon className={className}>
+    <path d="M10 3.5 5.5 8l4.5 4.5" />
+  </Icon>
+);
+export const ChevronRight = ({ className }: { className?: string }) => (
+  <Icon className={className}>
+    <path d="M6 3.5 10.5 8 6 12.5" />
+  </Icon>
+);
+/** A teacher's note to the whole class: a speech bubble. */
+export const NoteIcon = ({ className }: { className?: string }) => (
+  <Icon className={className}>
+    <path d="M3.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H8.2L5 13.5V11H3.5A1.5 1.5 0 0 1 2 9.5V4a1.5 1.5 0 0 1 1.5-1.5Z" />
+  </Icon>
+);
+/** A note for this student only: one person. */
+export const PersonIcon = ({ className }: { className?: string }) => (
+  <Icon className={className}>
+    <circle cx="8" cy="5.2" r="2.7" />
+    <path d="M2.8 13.8a5.2 5.2 0 0 1 10.4 0" />
+  </Icon>
+);
 
 // --------------------------------------------------------------- characters
 
-export type Mood = "calm" | "attentive" | "confused" | "solved";
+export type Mood = "calm" | "attentive" | "worried" | "confused" | "solved";
 export type Shape = "circle" | "flower" | "hexagon" | "squircle" | "stack" | "quarter";
 
-function Body({ shape, color }: { shape: Shape; color: string }) {
+export function Body({ shape, color }: { shape: Shape; color: string }) {
   switch (shape) {
     case "circle":
       return <circle cx="32" cy="32" r="29" fill={color} />;
@@ -171,7 +160,7 @@ function Body({ shape, color }: { shape: Shape; color: string }) {
   }
 }
 
-function Face({ mood }: { mood: Mood }) {
+export function Face({ mood }: { mood: Mood }) {
   const stroke = { fill: "none", stroke: "#161616", strokeWidth: 2.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (mood) {
     case "calm":
@@ -189,6 +178,16 @@ function Face({ mood }: { mood: Mood }) {
           <circle cx="25" cy="30" r="3" fill="#161616" />
           <circle cx="41" cy="30" r="3" fill="#161616" />
           <path d="M28 40.5h8" {...stroke} />
+        </g>
+      );
+    case "worried":
+      return (
+        <g>
+          <circle cx="24" cy="30.5" r="5.6" fill="#fff" />
+          <circle cx="40" cy="30.5" r="5.6" fill="#fff" />
+          <circle cx="24.6" cy="32.4" r="2.7" fill="#161616" />
+          <circle cx="40.6" cy="32.4" r="2.7" fill="#161616" />
+          <path d="M18.5 23.2 27 20.6M45.5 23.2 37 20.6M26.5 42.5q2.75-2.6 5.5 0t5.5 0" {...stroke} />
         </g>
       );
     case "confused":

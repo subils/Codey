@@ -1,14 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { HINT_STREAK_THRESHOLD, type BlockStatus, type StudentBlocksProblem } from "@/lib/contracts";
 import { evaluateBlocks } from "@/lib/student/api";
 import type { Program } from "@/lib/student/blockly-shared";
 
+import { AutoHeight } from "./auto-height";
+import { HintDeck, StreakMeter, buildHints, type LiveHint } from "./hints";
 import { PythonPanel } from "./python-panel";
-import { SampleChip, SheetHeader, type SheetProps } from "./sheet";
+import { SampleChip, SheetHeader, type SheetProps, type SheetSignal } from "./sheet";
 import { Check, Offline, Retry, Spinner } from "./visuals";
 
 // Blockly only loads on the blocks sheet, and only in the browser.
@@ -33,13 +35,19 @@ export function BlocksSheet({
   hasNext,
   onSolved,
   onNext,
+  onSignal,
   mounted,
 }: SheetProps<StudentBlocksProblem> & { mounted: boolean }) {
   const [program, setProgram] = useState<Program>({ code: "", lines: [] });
   const [statuses, setStatuses] = useState<Map<string, BlockStatus> | null>(null);
   const [phase, setPhase] = useState<Phase>("empty");
   const [error, setError] = useState<string | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
+  /** Hints the evaluation returned during this visit (the session refresh lists them later). */
+  const [liveHints, setLiveHints] = useState<LiveHint[]>([]);
+  /** Wrong blocks in a row from the latest evaluation; until then, the session's progress. */
+  const [liveStreak, setLiveStreak] = useState<number | null>(null);
+  /** A hint just arrived and the student has not placed a right block since. */
+  const [stuck, setStuck] = useState(false);
   const [sample, setSample] = useState(false);
   /** Verdict of the latest evaluation (null until the first one). */
   const [latestSolved, setLatestSolved] = useState<boolean | null>(null);
@@ -74,13 +82,18 @@ export function BlocksSheet({
     pending.current = null;
     setSample(result.sample);
     setStatuses(new Map(result.data.blocks.map((b) => [b.blockId, b.status])));
-    if (result.data.hint) setHint(result.data.hint);
+    setLiveStreak(result.data.wrongStreak);
+    const hint = result.data.hint;
+    if (hint) {
+      setLiveHints((prev) => [...prev, { text: hint, createdAt: new Date().toISOString(), sample: result.sample }]);
+      setStuck(true);
+    } else {
+      const added = job.addedBlockId ? result.data.blocks.find((b) => b.blockId === job.addedBlockId)?.status : undefined;
+      if (result.data.solved || added === "ok") setStuck(false);
+    }
     setPhase("checked");
     setLatestSolved(result.data.solved);
-    if (result.data.solved) {
-      setHint(null);
-      onSolved();
-    }
+    if (result.data.solved) onSolved();
   }, [problem.id, preview, onSolved]);
 
   const onProgram = useCallback(
@@ -109,6 +122,15 @@ export function BlocksSheet({
   }, [offline, phase, evaluate]);
 
   const incorrect = statuses ? [...statuses.values()].filter((s) => s === "incorrect").length : 0;
+  const hints = useMemo(() => buildHints(problem, liveHints), [problem, liveHints]);
+  // The API restarts the streak once it reaches the threshold (a hint was sent or attempted).
+  const rawStreak = liveStreak ?? problem.progress.wrongStreak;
+  const streak = rawStreak >= HINT_STREAK_THRESHOLD ? 0 : rawStreak;
+  // Solved before, but the blocks on screen were changed since: show their state.
+  const showSolved = solved && latestSolved !== false;
+
+  const signal: SheetSignal = showSolved ? "solved" : stuck ? "stuck" : streak >= HINT_STREAK_THRESHOLD - 1 ? "worried" : "calm";
+  useEffect(() => onSignal(problem.id, signal), [onSignal, problem.id, signal]);
 
   const status = (() => {
     if (phase === "checking")
@@ -136,8 +158,6 @@ export function BlocksSheet({
           </button>
         </span>
       );
-    // Solved before, but the blocks on screen were changed since: show their state.
-    const showSolved = solved && latestSolved !== false;
     if (showSolved && phase !== "editing")
       return (
         <span className="flex items-center gap-[6px] font-medium text-[#0A6B36]">
@@ -186,17 +206,18 @@ export function BlocksSheet({
             <WorkbenchPlaceholder label="The blocks load when you open this problem." />
           )}
         </div>
-        <PythonPanel
-          lines={program.lines}
-          statuses={statuses}
-          hint={hint}
-          hintsShown={problem.progress.hintsShown}
-          sample={sample}
-          solved={solved && latestSolved !== false}
-          hasNext={hasNext}
-          onNext={onNext}
-          threshold={HINT_STREAK_THRESHOLD}
-        />
+        {/* Hints sit at the top of the right column, at eye level beside the blocks. */}
+        <div className="flex min-h-0 flex-col">
+          <AutoHeight className="flex-none">
+            {(hints.length > 0 || !showSolved) && (
+              <div className="flex flex-col gap-2 pb-3">
+                <HintDeck items={hints} />
+                {!showSolved && <StreakMeter streak={streak} threshold={HINT_STREAK_THRESHOLD} hasHints={hints.length > 0} />}
+              </div>
+            )}
+          </AutoHeight>
+          <PythonPanel lines={program.lines} statuses={statuses} solved={showSolved} hasNext={hasNext} onNext={onNext} />
+        </div>
       </div>
     </div>
   );

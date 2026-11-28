@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { CodeyBadge } from "@/components/brand/codey-mark";
-import type { StudentProblem, StudentSessionData } from "@/lib/contracts";
+import { TopicArt } from "@/components/brand/topic-art";
+import type { StudentProblem, StudentSessionData, TopicId } from "@/lib/contracts";
 
 import { BlocksSheet } from "./blocks-sheet";
 import { ExplainSheet } from "./explain-sheet";
-import { SheetFrame } from "./sheet";
-import { ArrowDown, ArrowRight, BlocksIcon, Character, Check, LinesIcon, Offline, SessionIcon, TOPIC_META, TopicGlyph, avatarFor, topicStyle } from "./visuals";
+import { MoodAvatar, type StudentMood } from "./mood-avatar";
+import { prefersReducedMotion } from "./motion";
+import { SheetFrame, type SheetSignal } from "./sheet";
+import { ArrowDown, ArrowRight, BlocksIcon, Bulb, Check, LinesIcon, Offline, TOPIC_META, avatarFor, topicStyle } from "./visuals";
 
 /*
  * The worksheet (direction contract in .impeccable/surfaces/app-student.md):
@@ -17,9 +20,21 @@ import { ArrowDown, ArrowRight, BlocksIcon, Character, Check, LinesIcon, Offline
  * scroll-snapping column; the next sheet's header peeks at the bottom. The
  * index rail on the left tracks the sheet in view and jumps between sheets.
  * Phones only get the cover: problems are solved on a laptop.
+ *
+ * Navigation: rail tabs, the cover's buttons, "Next problem" and Page
+ * Up / Page Down all go through goTo(). During a programmatic scroll the rail
+ * points at the destination at once (it does not flicker through the sheets
+ * it passes) and nothing mounts on the way; when the column comes to rest the
+ * sheet in view becomes active, its Blockly mounts and, if a button asked
+ * for it, focus moves to its heading. Smooth unless reduced motion.
  */
 
 type Session = NonNullable<StudentSessionData["session"]>;
+
+/** Quiet time after the last scroll event that counts as "at rest" (fallback for scrollend). */
+const SETTLE_MS = 140;
+/** Longest a programmatic scroll may take before the sheet in view wins anyway. */
+const TRAVEL_MAX_MS = 2500;
 
 export function Worksheet({
   student,
@@ -43,44 +58,139 @@ export function Worksheet({
   const [solvedHere, setSolvedHere] = useState<Set<string>>(() => new Set());
   const isSolved = useCallback((p: StudentProblem) => p.progress.solved || solvedHere.has(p.id), [solvedHere]);
   const solvedCount = problems.filter(isSolved).length;
+  const allSolved = problems.length > 0 && solvedCount === problems.length;
 
   const scroller = useRef<HTMLDivElement>(null);
   const sheets = useRef<(HTMLElement | null)[]>([]);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
   const [visited, setVisited] = useState<Set<number>>(() => new Set([0]));
+  /** A scroll started by goTo(), until it reaches its sheet (or the student takes over). */
+  const travelling = useRef<{ index: number; top: number; since: number } | null>(null);
+  const focusOnArrival = useRef<number | null>(null);
+  const settleTimer = useRef<number | undefined>(undefined);
 
+  const activate = useCallback((index: number) => {
+    activeRef.current = index;
+    setActive(index);
+  }, []);
+
+  /** The sheet whose top is closest to the scroll position (hidden sheets skipped). */
+  const nearest = useCallback(() => {
+    const root = scroller.current;
+    if (!root) return 0;
+    let best = 0;
+    let distance = Infinity;
+    sheets.current.forEach((el, i) => {
+      if (!el || el.offsetParent === null) return;
+      const d = Math.abs(el.offsetTop - root.scrollTop);
+      if (d < distance) {
+        distance = d;
+        best = i;
+      }
+    });
+    return best;
+  }, []);
+
+  /** settle() itself, for its own re-check timer. */
+  const settleRef = useRef<() => void>(() => {});
+  const settle = useCallback(() => {
+    window.clearTimeout(settleTimer.current);
+    const root = scroller.current;
+    const travel = travelling.current;
+    // A programmatic scroll can pause between frames: it is over only at its destination.
+    if (root && travel && Math.abs(root.scrollTop - travel.top) > 2 && performance.now() - travel.since < TRAVEL_MAX_MS) {
+      settleTimer.current = window.setTimeout(() => settleRef.current(), SETTLE_MS);
+      return;
+    }
+    const index = nearest();
+    travelling.current = null;
+    activate(index);
+    setVisited((prev) => (prev.has(index) ? prev : new Set(prev).add(index)));
+    if (focusOnArrival.current === index) {
+      sheets.current[index]?.querySelector<HTMLElement>("[data-sheet-focus]")?.focus({ preventScroll: true });
+    }
+    focusOnArrival.current = null;
+  }, [nearest, activate]);
+  useEffect(() => {
+    settleRef.current = settle;
+  }, [settle]);
+
+  // Scroll the worksheet column only (scrollIntoView would also move the page).
+  const goTo = useCallback(
+    (index: number, options: { focus?: boolean; instant?: boolean } = {}) => {
+      const root = scroller.current;
+      const sheet = sheets.current[index];
+      if (!root || !sheet || sheet.offsetParent === null) return;
+      const top = sheet.offsetTop;
+      travelling.current = { index, top, since: performance.now() };
+      focusOnArrival.current = options.focus ? index : null;
+      activate(index);
+      if (Math.abs(root.scrollTop - top) < 2) {
+        settle();
+        return;
+      }
+      root.scrollTo({ top, behavior: options.instant || prefersReducedMotion() ? "instant" : "smooth" });
+      window.clearTimeout(settleTimer.current);
+      settleTimer.current = window.setTimeout(settle, SETTLE_MS);
+    },
+    [activate, settle],
+  );
+
+  // At rest: scrollend where supported, a short quiet time otherwise.
   useEffect(() => {
     const root = scroller.current;
     if (!root) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const index = Number((entry.target as HTMLElement).dataset.sheet);
-          setActive(index);
-          setVisited((prev) => (prev.has(index) ? prev : new Set(prev).add(index)));
-        }
-      },
-      { root, threshold: 0.55 },
-    );
-    sheets.current.forEach((el) => el && observer.observe(el));
-    return () => observer.disconnect();
-  }, [problems.length]);
+    const onScroll = () => {
+      // The rail follows the student's own scrolling live (from the geometry
+      // now, never from a stale observer entry); a programmatic travel already
+      // points at its destination.
+      if (travelling.current === null) activate(nearest());
+      window.clearTimeout(settleTimer.current);
+      settleTimer.current = window.setTimeout(settle, SETTLE_MS);
+    };
+    // The student taking over (wheel, touch, keys) ends a programmatic travel where it is.
+    const takeOver = () => {
+      travelling.current = null;
+    };
+    root.addEventListener("scroll", onScroll, { passive: true });
+    root.addEventListener("scrollend", settle);
+    root.addEventListener("wheel", takeOver, { passive: true });
+    root.addEventListener("touchstart", takeOver, { passive: true });
+    root.addEventListener("keydown", takeOver);
+    return () => {
+      root.removeEventListener("scroll", onScroll);
+      root.removeEventListener("scrollend", settle);
+      root.removeEventListener("wheel", takeOver);
+      root.removeEventListener("touchstart", takeOver);
+      root.removeEventListener("keydown", takeOver);
+      window.clearTimeout(settleTimer.current);
+    };
+  }, [settle, activate, nearest]);
 
-  // Scroll only the worksheet column (scrollIntoView would also move the page).
-  const goTo = useCallback((index: number, smooth = true) => {
-    const root = scroller.current;
-    const sheet = sheets.current[index];
-    if (!root || !sheet) return;
-    root.scrollTo({ top: sheet.offsetTop, behavior: smooth ? "smooth" : "instant" });
-  }, []);
+  // Page Up / Page Down move one sheet, unless the student is typing or inside Blockly.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "PageDown" && event.key !== "PageUp") return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable='true'], .injectionDiv, .blocklyWidgetDiv, .blocklyDropDownDiv")) return;
+      const to = activeRef.current + (event.key === "PageDown" ? 1 : -1);
+      if (to < 0 || to > problems.length || sheets.current[to]?.offsetParent == null) return;
+      event.preventDefault();
+      goTo(to, { focus: true });
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [goTo, problems.length]);
 
   // A student who already started lands on the first problem left to do.
   useEffect(() => {
     const started = problems.some((p) => p.progress.solved || p.progress.wrongStreak > 0 || p.progress.hintsShown > 0);
     if (!started) return;
     const next = problems.findIndex((p) => !p.progress.solved);
-    if (next >= 0) goTo(next + 1, false);
+    if (next >= 0) goTo(next + 1, { instant: true });
     // Only on mount: later navigation belongs to the student.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -91,8 +201,53 @@ export function Worksheet({
     return () => window.clearTimeout(id);
   }, []);
 
-  const avatar = avatarFor(student.name);
   const markSolved = useCallback((id: string) => setSolvedHere((prev) => (prev.has(id) ? prev : new Set(prev).add(id))), []);
+
+  // Live state of every sheet, for the character at the bottom of the rail.
+  const [signals, setSignals] = useState<Record<string, SheetSignal>>({});
+  const report = useCallback(
+    (id: string, signal: SheetSignal) => setSignals((prev) => (prev[id] === signal ? prev : { ...prev, [id]: signal })),
+    [],
+  );
+  const current = active > 0 ? problems[active - 1] : undefined;
+  const signal: SheetSignal | undefined = current ? (signals[current.id] ?? (isSolved(current) ? "solved" : "calm")) : undefined;
+  const mood: StudentMood = !signal
+    ? allSolved
+      ? "celebrate"
+      : "calm"
+    : signal === "solved"
+      ? allSolved
+        ? "celebrate"
+        : "happy"
+      : signal;
+
+  const avatar = avatarFor(student.name);
+
+  // Hints the student has not seen yet: one that arrives (a teacher note with
+  // the session refresh) on a sheet out of view marks its rail tab.
+  const hintCount = (p: StudentProblem) => p.hints.length + p.classHints.length;
+  const [seenHints, setSeenHints] = useState<Record<string, number>>(() =>
+    Object.fromEntries(problems.map((p) => [p.id, hintCount(p)])),
+  );
+  useEffect(() => {
+    if (!current) return;
+    const count = current.hints.length + current.classHints.length;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the sheet in view marks its hints as seen
+    setSeenHints((prev) => (prev[current.id] === count ? prev : { ...prev, [current.id]: count }));
+  }, [current]);
+  const unseen = (p: StudentProblem) => p !== current && hintCount(p) > (seenHints[p.id] ?? 0);
+
+  // Arrow keys move between rail tabs (Enter or Space opens the sheet).
+  const onRailKey = (event: ReactKeyboardEvent<HTMLOListElement>) => {
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    const from = tabs.current.findIndex((t) => t === document.activeElement);
+    if (from < 0) return;
+    event.preventDefault();
+    const last = problems.length;
+    const to = event.key === "Home" ? 0 : event.key === "End" ? last : Math.min(last, Math.max(0, from + (event.key === "ArrowDown" ? 1 : -1)));
+    tabs.current[to]?.focus();
+  };
 
   return (
     <div className="student-worksheet flex h-dvh bg-canvas-app" style={topicStyle(session.topic.id)}>
@@ -101,20 +256,31 @@ export function Worksheet({
         <Link href="/" aria-label="Codey home" className="mb-6 rounded-full">
           <CodeyBadge className="size-11" />
         </Link>
-        <ol className="flex flex-col items-center gap-[10px]">
+        <ol className="flex flex-col items-center gap-[10px]" onKeyDown={onRailKey}>
           <li>
-            <RailTab active={active === 0} onClick={() => goTo(0)} label={`Today's session: ${topic.label}`}>
-              <SessionIcon className="size-[20px]" />
+            <RailTab
+              ref={(el) => {
+                tabs.current[0] = el;
+              }}
+              active={active === 0}
+              onClick={() => goTo(0)}
+              label={`Today's session: ${topic.label}`}
+            >
+              <TopicTile topic={session.topic.id} className="size-[24px] rounded-[7px]" />
               <small>session</small>
             </RailTab>
           </li>
           {problems.map((p, i) => (
             <li key={p.id}>
               <RailTab
+                ref={(el) => {
+                  tabs.current[i + 1] = el;
+                }}
                 active={active === i + 1}
                 solved={isSolved(p)}
+                fresh={unseen(p)}
                 onClick={() => goTo(i + 1)}
-                label={`Problem ${i + 1}: ${p.title}${isSolved(p) ? ", solved" : ""}`}
+                label={`Problem ${i + 1}: ${p.title}${isSolved(p) ? ", solved" : ""}${unseen(p) ? ", new hint" : ""}`}
               >
                 <span className="text-[20px] leading-none font-semibold tabular-nums">{i + 1}</span>
                 <small>{p.type === "blocks" ? "blocks" : "explain"}</small>
@@ -122,8 +288,8 @@ export function Worksheet({
             </li>
           ))}
         </ol>
-        <div className="mt-auto" title={student.name}>
-          <Character shape={avatar.shape} color={avatar.color} mood="calm" className="size-11" label={`You: ${student.name}`} />
+        <div className="mt-auto pt-4">
+          <MoodAvatar shape={avatar.shape} color={avatar.color} mood={mood} name={student.name} className="size-12" />
         </div>
       </nav>
 
@@ -132,8 +298,8 @@ export function Worksheet({
           <Link href="/" aria-label="Codey home" className="rounded-full md:hidden">
             <CodeyBadge className="size-10" />
           </Link>
-          <span className="flex h-[30px] items-center gap-2 rounded-[10px] border border-line bg-surface px-3 text-[14px] font-medium text-ink-soft">
-            <span className="size-2 rounded-full bg-[var(--topic)]" aria-hidden="true" />
+          <span className="flex h-[30px] items-center gap-2 rounded-[10px] border border-line bg-surface pr-3 pl-[6px] text-[14px] font-medium text-ink-soft">
+            <TopicTile topic={session.topic.id} className="size-[20px] rounded-[6px]" />
             {topic.label}
           </span>
           <span className="hidden truncate text-[14px] text-ink-soft sm:block">{className}</span>
@@ -164,10 +330,10 @@ export function Worksheet({
             problems={problems}
             isSolved={isSolved}
             returning={returning}
-            onOpen={(i) => goTo(i + 1)}
+            onOpen={(i) => goTo(i + 1, { focus: true })}
           />
           {problems.map((p, i) => {
-            const next = i + 1 < problems.length ? () => goTo(i + 2) : () => goTo(0);
+            const next = i + 1 < problems.length ? () => goTo(i + 2, { focus: true }) : () => goTo(0, { focus: true });
             const common = {
               number: i + 1,
               problem: p,
@@ -179,6 +345,7 @@ export function Worksheet({
               hasNext: i + 1 < problems.length,
               onSolved: () => markSolved(p.id),
               onNext: next,
+              onSignal: report,
             };
             return (
               <SheetFrame
@@ -203,34 +370,54 @@ export function Worksheet({
   );
 }
 
+/** The topic's painted tile (shared artwork, components/brand/topic-art.tsx), small. */
+function TopicTile({ topic, className }: { topic: TopicId; className: string }) {
+  return (
+    <span aria-hidden="true" className={`relative isolate block flex-none overflow-hidden ${className}`}>
+      <TopicArt topic={topic} sizes="48px" glyphClass="w-[62%]" />
+    </span>
+  );
+}
+
 function RailTab({
+  ref,
   children,
   active,
   solved,
+  fresh,
   onClick,
   label,
 }: {
+  ref: (el: HTMLButtonElement | null) => void;
   children: React.ReactNode;
   active: boolean;
   solved?: boolean;
+  /** A hint arrived on this problem while it was out of view. */
+  fresh?: boolean;
   onClick: () => void;
   label: string;
 }) {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       aria-label={label}
       aria-current={active ? "step" : undefined}
-      className={`relative flex h-16 w-14 flex-col items-center justify-center gap-[5px] rounded-[16px] border text-ink-soft transition-[background-color,border-color,color,box-shadow] duration-300 ease-out [&_small]:text-[11px] [&_small]:leading-none [&_small]:font-medium ${
+      className={`relative flex h-16 w-14 flex-col items-center justify-center gap-[5px] rounded-[16px] border text-ink-soft transition-[background-color,border-color,color,box-shadow] duration-300 ease-out [&_small]:text-[11px] [&_small]:leading-none [&_small]:font-medium [&_small]:transition-colors [&_small]:duration-300 ${
         active
           ? "border-[var(--topic)] bg-[var(--topic)] text-[var(--topic-on)] shadow-[0_12px_24px_-12px_rgb(22_22_22/0.35)] [&_small]:text-[var(--topic-on)]"
           : "border-line bg-surface hover:border-[#D9D2CD] hover:text-ink [&_small]:text-ink-faint"
       }`}
     >
       {children}
+      {fresh && !solved && (
+        <span className="student-pop absolute -top-[6px] -left-[6px] flex size-5 items-center justify-center rounded-full bg-ink text-white ring-2 ring-surface">
+          <Bulb className="size-3" />
+        </span>
+      )}
       {solved && (
-        <span className="absolute -top-[6px] -right-[6px] flex size-5 items-center justify-center rounded-full bg-heat-right text-white ring-2 ring-surface">
+        <span className="student-pop absolute -top-[6px] -right-[6px] flex size-5 items-center justify-center rounded-full bg-heat-right text-white ring-2 ring-surface">
           <Check className="size-3" />
         </span>
       )}
@@ -251,89 +438,103 @@ type CoverProps = {
   onOpen: (index: number) => void;
 };
 
+/**
+ * The session cover, like a page in a notebook: a band of the topic's
+ * painted texture, the topic tile overlapping it, the title and one line,
+ * then straight to the problem list.
+ */
 function CoverSheet({ ref, student, className, session, problems, isSolved, returning, onOpen }: CoverProps) {
   const topic = TOPIC_META[session.topic.id];
   const firstOpen = problems.findIndex((p) => !isSolved(p));
   const allDone = firstOpen === -1;
+  // "Ana M." already ends the sentence.
+  const greeting = `${returning ? "Welcome back" : "Hi"}, ${student}${/[.!?]$/.test(student) ? "" : "."}`;
 
   return (
     <SheetFrame index={0} ref={ref} className="flex">
-      <div className="grid h-full min-h-0 gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
-        {/* Topic field */}
-        <div className="student-topic-field relative flex min-h-[220px] flex-col justify-end overflow-hidden rounded-[20px] p-7 text-[var(--topic-on)]">
-          <div
-            className="absolute top-[42%] left-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block"
-            aria-hidden="true"
-          >
-            <TopicGlyph topic={session.topic.id} className="size-[clamp(120px,13vw,184px)]" />
-          </div>
-          <div className="absolute top-6 right-6 lg:hidden" aria-hidden="true">
-            <TopicGlyph topic={session.topic.id} className="size-16" />
-          </div>
-          <h1 className="text-[clamp(2.6rem,5vw,4.25rem)] leading-[0.95] font-semibold tracking-[-0.04em]">{topic.label}</h1>
-          <p className="mt-4 max-w-[34ch] text-[16px] leading-[1.5]">
-            Your teacher started this session for {className}. The problems were picked from Codey&apos;s bank.
-          </p>
+      <div aria-hidden="true" className="relative isolate h-[clamp(72px,11dvh,112px)] flex-none overflow-hidden">
+        <TopicArt topic={session.topic.id} sizes="(min-width: 768px) 1400px, 100vw" glyphClass="hidden" />
+      </div>
+      {/* One centred reading column, like a notebook page. */}
+      <div className="mx-auto flex min-h-0 w-full max-w-[1000px] flex-1 flex-col px-5 pb-6 sm:px-10 sm:pb-8">
+        <div className="relative isolate -mt-[40px] size-[80px] flex-none overflow-hidden rounded-[22px] shadow-[0_0_0_4px_var(--color-surface),0_12px_24px_-12px_rgb(22_22_22/0.3)] sm:-mt-[48px] sm:size-[96px] sm:rounded-[24px]">
+          <TopicArt topic={session.topic.id} sizes="96px" glyphClass="w-[54%]" />
         </div>
 
-        {/* Problems */}
-        <div className="flex min-h-0 flex-col">
-          <h2 className="text-[clamp(1.6rem,2.4vw,2rem)] leading-[1.1] font-semibold tracking-[-0.03em]">
-            {returning ? "Welcome back" : "Hi"}, {student}
-          </h2>
-          <p className="mt-2 text-[16px] leading-[1.5] text-ink-soft">
-            {allDone
-              ? "You solved every problem of the session. Nice work."
-              : `${problems.length} problems today. Go in order or pick one: hints arrive if you get stuck.`}
-          </p>
-          <p className="mt-4 rounded-[16px] bg-surface-sunk px-4 py-3 text-[14px] leading-[1.5] text-ink-soft md:hidden">
-            Open Codey on a laptop to solve these problems: join again with the same code and name.
-          </p>
-          <ol className="mt-6 flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain lg:flex-none">
-            {problems.map((p, i) => {
-              const solved = isSolved(p);
-              return (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpen(i)}
-                    className="group flex w-full items-center gap-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-left transition-[border-color,box-shadow] duration-200 max-md:pointer-events-none md:cursor-pointer md:hover:border-[#D9D2CD] md:hover:shadow-soft"
-                  >
-                    <span
-                      className={`flex size-10 flex-none items-center justify-center rounded-[12px] text-[17px] font-semibold tabular-nums ${
-                        solved ? "bg-heat-right text-white" : "bg-[var(--topic-soft)] text-[var(--topic-ink)]"
-                      }`}
-                    >
-                      {solved ? <Check className="size-[18px]" /> : i + 1}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[16px] font-semibold tracking-[-0.01em]">{p.title}</span>
-                      <span className="mt-[2px] flex items-center gap-[6px] text-[13px] text-ink-soft">
-                        {p.type === "blocks" ? <BlocksIcon className="size-[14px]" /> : <LinesIcon className="size-[14px]" />}
-                        {p.type === "blocks" ? "Build it with blocks" : "Explain the code"}
-                        {solved && <span className="text-ink-faint">· Solved</span>}
-                      </span>
-                    </span>
-                    <ArrowRight className="hidden size-4 text-ink-faint transition-transform duration-200 group-hover:translate-x-[2px] group-hover:text-ink md:block" />
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          <div className="hidden items-center gap-4 pt-6 md:flex">
-            {!allDone && (
-              <button
-                type="button"
-                onClick={() => onOpen(firstOpen)}
-                className="flex h-12 items-center gap-2 rounded-[14px] bg-ink px-6 text-[16px] font-medium text-white transition-colors hover:bg-black"
-              >
-                {firstOpen === 0 ? "Start problem 1" : `Continue with problem ${firstOpen + 1}`}
-                <ArrowDown className="size-[15px]" />
-              </button>
-            )}
-            <span className="text-[14px] text-ink-soft">Scroll or use the numbers on the left to move between problems.</span>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div className="min-w-0">
+            <h1
+              tabIndex={-1}
+              data-sheet-focus
+              className="text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.02] font-semibold tracking-[-0.035em] outline-none"
+            >
+              {topic.label}
+            </h1>
+            <p className="mt-2 max-w-[62ch] text-[16px] leading-[1.5] text-ink-soft text-pretty">
+              <span className="font-medium text-ink">{greeting}</span>{" "}
+              {allDone
+                ? "You solved every problem of the session. Nice work."
+                : `${problems.length} problems for ${className}, picked from Codey's bank. Go in order or pick one: hints arrive if you get stuck.`}
+            </p>
           </div>
+          {!allDone && (
+            <button
+              type="button"
+              onClick={() => onOpen(firstOpen)}
+              className="hidden h-12 flex-none items-center gap-2 rounded-[14px] bg-ink px-6 text-[16px] font-medium text-white transition-[background-color,scale] duration-200 hover:bg-black active:scale-[0.98] md:flex"
+            >
+              {firstOpen === 0 ? "Start problem 1" : `Continue with problem ${firstOpen + 1}`}
+              <ArrowDown className="size-[15px]" />
+            </button>
+          )}
         </div>
+
+        <p className="mt-4 rounded-[16px] bg-surface-sunk px-4 py-3 text-[14px] leading-[1.5] text-ink-soft md:hidden">
+          Open Codey on a laptop to solve these problems: join again with the same code and name.
+        </p>
+
+        <ol aria-label="Problems of the session" className="mt-6 flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain p-[2px]">
+          {problems.map((p, i) => {
+            const solved = isSolved(p);
+            const hints = p.hints.length + p.classHints.length;
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(i)}
+                  className="group flex w-full items-center gap-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-left transition-[border-color,box-shadow] duration-200 max-md:pointer-events-none md:cursor-pointer md:hover:border-[#D9D2CD] md:hover:shadow-soft"
+                >
+                  <span
+                    className={`flex size-10 flex-none items-center justify-center rounded-[12px] text-[17px] font-semibold tabular-nums ${
+                      solved ? "bg-heat-right text-white" : "bg-[var(--topic-soft)] text-[var(--topic-ink)]"
+                    }`}
+                  >
+                    {solved ? <Check className="size-[18px]" /> : i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[16px] font-semibold tracking-[-0.01em]">{p.title}</span>
+                    <span className="mt-[2px] flex items-center gap-[6px] text-[13px] text-ink-soft">
+                      {p.type === "blocks" ? <BlocksIcon className="size-[14px]" /> : <LinesIcon className="size-[14px]" />}
+                      {p.type === "blocks" ? "Build it with blocks" : "Explain the code"}
+                      {hints > 0 && !solved && (
+                        <span className="flex items-center gap-1 text-ink-soft">
+                          <span className="text-ink-faint">·</span>
+                          <Bulb className="size-[13px]" />
+                          {hints} {hints === 1 ? "hint" : "hints"}
+                        </span>
+                      )}
+                      {solved && <span className="text-ink-faint">· Solved</span>}
+                    </span>
+                  </span>
+                  <ArrowRight className="hidden size-4 text-ink-faint transition-[translate,color] duration-200 group-hover:translate-x-[2px] group-hover:text-ink md:block" />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="mt-4 hidden flex-none text-[13px] text-ink-faint md:block">
+          Scroll, use the numbers on the left or press Page Down to move between problems.
+        </p>
       </div>
     </SheetFrame>
   );

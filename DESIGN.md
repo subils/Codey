@@ -207,6 +207,16 @@ components:
     textColor: "{colors.surface}"
     rounded: "{rounded.tile}"
     padding: "16px"
+  teacher-note:
+    backgroundColor: "#F3F5FE"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.tile}"
+    padding: "12px 16px 16px"
+  teacher-note-personal:
+    backgroundColor: "{colors.pastel-lavender}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.tile}"
+    padding: "12px 16px 16px"
   solved-card:
     backgroundColor: "{colors.solved-field}"
     textColor: "{colors.ink}"
@@ -451,19 +461,26 @@ entra para el código (JetBrains Mono).
   - Debajo, una columna con **scroll-snap** vertical: la portada de la sesión
     y cada problema son una **hoja** de altura `100dvh − 144px` (mínimo
     560px), de modo que la cabecera de la hoja siguiente asoma 72px abajo.
-    Las hojas se separan 14px. El raíl sigue la hoja visible (umbral del
-    55 %) y salta entre hojas.
-  - **Portada:** campo del tema a la izquierda (5/12) con el glifo grande y
-    el nombre del tema; a la derecha (7/12), saludo, lista de problemas y CTA
-    "Start problem 1".
+    Las hojas se separan 14px. El raíl sigue la hoja visible (la más cercana
+    a la posición del scroll) y salta entre hojas (ver "Navegación entre
+    hojas").
+  - **Portada (compacta, tipo página de cuaderno):** una banda de 72-112px
+    (`clamp(72px, 11dvh, 112px)`) con la textura pintada del tema a todo el
+    ancho de la hoja; debajo, una columna centrada de 1000px como máximo con
+    la baldosa del tema (96px, radio 24px, glifo blanco al 54 %, anillo blanco
+    de 4px y sombra suave) montada medio fuera de la banda, el título del tema
+    (32-44px), una línea con el saludo, la CTA "Start problem 1" a la derecha
+    y la lista de problemas justo debajo.
   - **Hoja de bloques:** cabecera (número, título, enunciado, chips de
     variables y estado a la derecha) y, debajo, Blockly (paleta plana a la
     izquierda, unos 200px sobre blanco, y espacio de trabajo `canvas-app`)
-    junto a un panel de Python de 320 a 400px con
-    16px de separación.
-  - **Hoja de explicar:** filas de 3 columnas (número de 28px, la línea de
-    código en 5/12 y el campo de explicación en 7/12) separadas por filetes.
-    Abajo, una franja con el envío o el resultado.
+    junto a una columna de 320 a 400px con 16px de separación: arriba las
+    pistas y el aviso de racha (a la altura de los ojos, junto a los bloques)
+    y debajo el panel de Python, que ocupa el resto.
+  - **Hoja de explicar:** las notas del profe bajo el enunciado y filas de 3
+    columnas (número de 28px, la línea de código en 5/12 y el campo de
+    explicación en 7/12) separadas por filetes. Abajo, una franja con el envío
+    o el resultado.
   - **Entrada y espera:** centradas en el lienzo, bajo una barra de 72px con
     el logo. Tarjeta de entrada de 440px como máximo; la espera es una columna
     de 520px como máximo.
@@ -499,8 +516,8 @@ no una sombra.
 
 - **Radios:** botones `md` (14px); tarjetas `lg` (24px); el panel del hero
   `xl` (32px); navegación, stickers y botones secundarios en píldora.
-- **Radios de la app del alumno:** hoja `lg` (24px); campo del tema `field`
-  (20px); paneles de Blockly y Python `pane` (18px); pestañas del raíl, filas
+- **Radios de la app del alumno:** hoja `lg` (24px); baldosa del tema de la
+  portada 24px (22px en móvil); paneles de Blockly y Python `pane` (18px); pestañas del raíl, filas
   de problema, pista y tarjeta de resuelto `tile` (16px); casillas de número,
   líneas de código a explicar y avisos `snug` (12px); chip de tema `sm`
   (10px). Las píldoras de estado van en `pill`.
@@ -590,6 +607,27 @@ fichero (`Character`, cara de trazo de 2,6px en un lienzo de 64px). Los avatares
 3D de `04` son una referencia de personalidad: no se usan sus imágenes. Si
 algún día hay avatares 3D, serán un modelado propio.
 
+**Personaje del alumno** (`components/student/mood-avatar.tsx`): el avatar
+del alumno abajo del raíl cambia según la hoja en vista (cada hoja informa de
+su estado al raíl):
+
+- **calm** (trabajando): ojos cerrados y sonrisa.
+- **worried** (2 bloques mal seguidos, o una explicación con "Not yet"):
+  ojos abiertos mirando abajo, cejas levantadas por dentro y boca ondulada;
+  el cuerpo se inclina -6°.
+- **stuck** (Codey acaba de mandar una pista, hasta el siguiente bloque bien):
+  la cara de confusión con espiral; se inclina 8°.
+- **happy** (el problema en vista está resuelto): la sonrisa abierta; salta
+  una vez.
+- **celebrate** (todos resueltos): salta dos veces y suelta tres destellos de
+  4 puntas (sol, rosa y cielo) que parpadean tres veces y se quedan.
+
+Transiciones: las caras se cruzan con un parpadeo (la que sale se aplasta en
+vertical al 25 % mientras se funde, la que entra se abre 80ms después), el
+cuerpo se inclina con un muelle suave (550ms) y da un pequeño aplastamiento
+en cada cambio. Con reduced motion, todo es instantáneo. El nombre accesible
+dice el estado ("You, Ana M.: a bit worried").
+
 ### Stickers
 
 Píldoras pastel con texto en mayúsculas de JetBrains Mono y un icono de
@@ -609,23 +647,34 @@ alumnos afectados.
 Una sola familia de iconos de trazo dibujada por Codey
 (`components/student/visuals.tsx`): rejilla de 16px, trazo de 1,6 en
 `currentColor`, extremos y uniones redondeados, sin rellenos. Se usan a 14-20px
-(flechas, check, bombilla, desconexión, reintentar, bloques, líneas, sesión,
-zoom). Los glifos de tema son la versión de trazo (rejilla de 24px, trazo de
-2,2) de los de las tarjetas de tema.
+(flechas, chevrones, check, bombilla, bocadillo de nota, persona,
+desconexión, reintentar, bloques, líneas, zoom).
+
+**Temas en la app del alumno:** siempre el arte compartido
+`components/brand/topic-art.tsx` (`TopicArt`: la textura pintada y el glifo
+blanco de las tarjetas de "Topics" de la landing), nunca un glifo de trazo:
+banda y baldosa de la portada, pestaña "session" del raíl (baldosa de 24px,
+radio 7px) y chip de la barra superior (baldosa de 20px, radio 6px).
 
 ### Raíl índice y barra superior (app del alumno)
 
 - **Pestaña del raíl:** 56×64px, radio de 16px, borde `line` sobre blanco,
-  con el número (20px, seminegrita, cifras tabulares) o el icono de sesión y
+  con el número (20px, seminegrita, cifras tabulares) o la baldosa del tema y
   una etiqueta de 11px debajo ("session", "blocks", "explain"). Al pasar el
   ratón, borde `line-strong` y texto tinta.
 - **Activa:** rellena del color del tema, texto `--topic-on` y una sombra
   neutra de tinta (`0 12px 24px -12px`, tinta al 35 %), nunca teñida del
   tema.
 - **Resuelta:** insignia verde de 20px con check blanco en la esquina
-  superior derecha, con un anillo blanco de 2px.
-- **Barra superior:** chip de tema (30px de alto, radio de 10px, punto del
-  color del tema) y metadatos de 14px en tinta suave con la cifra clave en
+  superior derecha, con un anillo blanco de 2px. Entra con `pop`.
+- **Pista nueva sin ver:** si llega una pista (p. ej. una nota del profe con
+  el refresco de la sesión) a un problema que no está a la vista, su pestaña
+  lleva una insignia de tinta de 20px con la bombilla en la esquina superior
+  izquierda (y ", new hint" en su nombre accesible) hasta que se abre.
+- **Personaje del alumno:** abajo del raíl, 48px, reacciona a la hoja en
+  vista (ver "Personaje del alumno").
+- **Barra superior:** chip de tema (30px de alto, radio de 10px, baldosa del
+  tema de 20px) y metadatos de 14px en tinta suave con la cifra clave en
   tinta.
 
 ### Hoja (signature)
@@ -635,14 +684,40 @@ cabecera lleva el número grande en el color del tema, el título, el
 enunciado en tinta suave y, a la derecha, el estado en vivo (`role="status"`):
 "Checking your blocks…" con spinner, "Building…", "Checked: …", "Solved" en
 verde oscuro o el error en `status-wrong-ink` con un botón "Retry" en píldora.
-Una hoja resuelta añade la píldora "Solved" junto al título.
+La columna del estado tiene un ancho fijo de 340px (alineada a la derecha):
+el texto cambia cada pocos segundos y no debe mover el enunciado. Una hoja
+resuelta añade la píldora "Solved" junto al título (entra con `pop`). El
+título (`h2`, `tabIndex=-1`) recibe el foco cuando un botón lleva a la hoja.
 
 - **Chips de variables:** "Your variables" y cada nombre en JetBrains Mono de
   13px sobre el tinte de variables, radio de 8px.
-- **Portada:** campo del tema (`--topic` con dos luces radiales, texto
-  `--topic-on`) y lista de problemas: filas blancas de radio 16px con una
-  casilla de 40px (número en `--topic-soft` / `--topic-ink`, o verde con check
-  si está resuelto), título, tipo con icono y flecha.
+- **Portada:** banda y baldosa del tema (`TopicArt`) y lista de problemas:
+  filas blancas de radio 16px con una casilla de 40px (número en
+  `--topic-soft` / `--topic-ink`, o verde con check si está resuelto),
+  título, tipo con icono, "· N hints" con la bombilla si el problema tiene
+  pistas y flecha. Debajo, en tinta tenue: "Scroll, use the numbers on the
+  left or press Page Down to move between problems."
+
+### Navegación entre hojas
+
+Pestañas del raíl, la CTA de la portada, las filas de la lista, "Next
+problem" y Re Pág / Av Pág pasan todos por `goTo()`
+(`components/student/worksheet.tsx`):
+
+- Scroll suave de la columna (nunca de la página; sin `scrollIntoView`), o
+  instantáneo con reduced motion. Lenis no interviene: la columna es un
+  scroller anidado (`allowNestedScroll`).
+- Durante un viaje programado el raíl marca ya el destino (no parpadea por
+  las hojas que cruza) y no se monta nada por el camino. El viaje acaba al
+  llegar a su hoja (o a los 2,5 s, o si el alumno toma el control con rueda,
+  dedo o teclado).
+- En reposo (`scrollend` o 140ms sin scroll) la hoja más cercana pasa a
+  activa (`aria-current="step"` en su pestaña), su Blockly se monta y, si lo
+  pidió un botón (CTA, filas, "Next problem", Av Pág), el foco va a su
+  título sin mover el scroll (`preventScroll`).
+- Con el foco en el raíl, ↑ ↓ Inicio Fin mueven el foco entre pestañas
+  (Intro o Espacio abre la hoja). Av Pág / Re Pág fuera de campos de texto y
+  de Blockly pasan de hoja.
 
 ### Blockly
 
@@ -699,22 +774,46 @@ punto tomate con anillo y "Not right yet" si está mal; texto en tinta suave
 tinta suave si sobra. Resaltado sobrio: palabras clave en
 ciruela oscuro seminegrita, `range`/`print` en cielo oscuro, números en azul,
 cadenas en naranja oscuro y los huecos vacíos en una píldora `surface-sunk`.
-El pie del panel es una sola ranura: aviso de pistas, pista o resuelto.
+El pie del panel solo lleva la tarjeta de resuelto, que entra deslizando
+(altura animada); las pistas viven encima del panel.
 
-### Tarjeta de pista
+### Pistas (baraja de la hoja)
 
-Tarjeta de tinta (`hint-card`) con texto blanco: "Hint" con el icono de
-bombilla y el texto de la pista al 90 % de opacidad. Llega con la animación
-`rise`. Es la única superficie oscura dentro de una hoja.
+Las pistas son un elemento fijo de cada hoja (`components/student/hints.tsx`):
+se construyen con `problem.hints` (las de Codey) y `problem.classHints` (las
+del profe) más la que acaba de devolver la evaluación, así que sobreviven a
+una recarga. En la hoja de bloques van arriba de la columna derecha, junto a
+los bloques; en la de explicar, bajo el enunciado (máximo 66 caracteres de
+ancho).
 
-### Nota del profe
-
-La pista que el profe manda a toda la clase va debajo del enunciado, no en
-el panel: una nota `pastel-lavender` (borde lleno y fondo al 35 %, radio
-14px) con "FROM YOUR TEACHER" en versalitas de 12,5px en tinta suave y el
-texto a 16px en tinta. Solo se ve la última; si hay más, la etiqueta dice
-cuántas. Es clara a propósito, para no confundirse con la pista de la IA
-(tarjeta de tinta).
+- **Una tarjeta, tres voces** (radio 16px, borde de 1px, cabecera de 13,5px
+  seminegrita con icono):
+  - **Codey:** la tarjeta de tinta (`hint-card`), texto blanco al 92 %,
+    bombilla y "Hint from Codey". Es la única superficie oscura de la hoja.
+  - **El profe a toda la clase:** lavanda muy claro (#F3F5FE) con borde
+    `pastel-lavender`, bocadillo y "From your teacher · to the class".
+  - **El profe solo a este alumno:** `pastel-lavender` pleno con borde
+    #AEB8F0, icono de persona y "Just for you · from your teacher".
+- **La más reciente abierta, las anteriores a un clic:** paginador a la
+  derecha de la cabecera (chevrones en botones redondos de 28px y "2 of 3").
+  Todos los textos ocupan la misma celda de rejilla, así que la tarjeta mide
+  lo que la pista más larga (máximo 176px, con scroll fino dentro) y pasar de
+  una a otra no mueve nada: el texto se funde y se desliza 8px y el color de
+  la tarjeta cambia en 300ms.
+- **Llegada de una pista nueva** (de la evaluación o del refresco de la
+  sesión): la columna se abre con altura animada, la tarjeta sube 12px desde
+  un desenfoque de 3px con escala 0,97 (520ms) y un anillo de tinta se abre
+  10px una vez (1,4s). Lleva la píldora "New" durante 8s y se anuncia una vez
+  a lectores de pantalla. Las pistas que ya estaban al cargar no se animan.
+- **Aviso de racha** (`StreakMeter`, solo bloques y sin resolver): tres
+  puntos (tinta = bloque mal seguido, `line` = libre) y una línea de 13px.
+  Sin racha y sin pistas: "Stuck? After 3 blocks in a row that need another
+  look, Codey sends a hint. Never the answer."; con 1: "Codey sends a hint
+  after 3 blocks in a row…"; con 2: fondo `surface-sunk`, texto tinta, el
+  tercer punto late dos veces y "One more miss and Codey sends a hint.". Sin
+  racha y con pistas, no se muestra. La API reinicia la racha al llegar a 3.
+- Ninguna pista muestra la solución: la pantalla solo enseña lo que la API ya
+  ha filtrado.
 
 ### Tarjeta de resuelto
 
@@ -726,9 +825,12 @@ flor de 48px y el texto junto al botón.
 ### Hoja de explicar
 
 Cada línea de código, en una caja `canvas-app` de radio 12px, al lado de su
-campo de explicación. Tras corregir, debajo del campo aparece una píldora
-"Right" / "Almost" / "Not yet" con los tintes de estado y el comentario en
-tinta suave.
+campo de explicación. El campo es un solo párrafo que crece con el texto (sin
+scroll dentro de una caja de una línea); Intro salta al campo de la línea
+siguiente. Tras corregir, debajo del campo aparece una píldora "Right" /
+"Almost" / "Not yet" con los tintes de estado y el comentario en tinta suave;
+la fila crece con altura animada. El botón de corregir tiene un ancho mínimo
+de 228px para que "Checking…" / "Check again" no lo hagan saltar.
 
 ### Tarjeta de entrada y espera
 
@@ -753,6 +855,13 @@ Pocas animaciones, todas con propósito y todas desactivadas con
   escalonados 70ms.
 - **ping:** un anillo de tinta se abre 8px alrededor del punto de espera en
   1,6s.
+- **Personaje:** inclinación con muelle, parpadeo entre caras, salto y
+  destellos (ver "Personaje del alumno").
+- **Pista nueva:** subida con desenfoque y anillo de tinta (ver "Pistas").
+- **Altura animada** (`AutoHeight`): todo lo que aparece dentro de una hoja
+  (pistas, notas del profe, comentarios por línea, tarjeta de resuelto)
+  anima su altura (220-420ms, `cubic-bezier(0.16, 1, 0.3, 1)`, interrumpible)
+  para que lo de debajo se deslice en vez de saltar.
 - **rise:** pista, resuelto y comentarios suben 8px desde un desenfoque de
   2px en 0,45s.
 
@@ -772,8 +881,8 @@ Pocas animaciones, todas con propósito y todas desactivadas con
 - **Do** etiquetar cada bloque de Blockly como el Python que genera, en
   inglés, con el motor de `lib/blockly/`.
 - **Do** mostrar cada estado con su tinte claro y su texto oscuro
-  (`status-*-soft` / `status-*-ink`), y la pista siempre en la tarjeta de
-  tinta.
+  (`status-*-soft` / `status-*-ink`), la pista de Codey siempre en la
+  tarjeta de tinta y las notas del profe en lavanda.
 
 ### Don't:
 

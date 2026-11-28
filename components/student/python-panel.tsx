@@ -3,13 +3,14 @@ import type { ReactNode } from "react";
 import type { BlockStatus } from "@/lib/contracts";
 import { EMPTY_SLOT, type ProgramLine } from "@/lib/student/blockly-shared";
 
-import { ArrowDown, Bulb, Character } from "./visuals";
+import { AutoHeight } from "./auto-height";
+import { ArrowDown, Character } from "./visuals";
 
 /*
  * The live Python of the blocks sheet. Each line inherits the status of the
  * block that produced it: a dot in the gutter for ok, a tomato tint and a
- * label for incorrect, faded for unnecessary. The hint (after 3 incorrect
- * blocks in a row) and the solved card live at the bottom.
+ * label for incorrect, faded for unnecessary. The solved card slides in at
+ * the bottom; hints live above the panel (hints.tsx).
  */
 
 const TOKEN = /("(?:[^"\\]|\\.)*")|\b(for|in|if|else|elif|while|and|or|not|True|False|pass)\b|\b(range|print)\b|(\b\d+(?:\.\d+)?\b)|(___)/g;
@@ -46,27 +47,19 @@ function highlight(text: string): ReactNode[] {
 export function PythonPanel({
   lines,
   statuses,
-  hint,
-  hintsShown,
-  sample,
   solved,
   hasNext,
   onNext,
-  threshold,
 }: {
   lines: ProgramLine[];
   statuses: Map<string, BlockStatus> | null;
-  hint: string | null;
-  hintsShown: number;
-  sample: boolean;
   solved: boolean;
   hasNext: boolean;
   onNext: () => void;
-  threshold: number;
 }) {
   const seen = new Set<string>();
   return (
-    <section aria-label="Your Python" className="flex min-h-0 flex-col overflow-hidden rounded-[18px] border border-line bg-surface">
+    <section aria-label="Your Python" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-line bg-surface">
       <div className="flex h-12 flex-none items-center gap-2 border-b border-line px-4">
         <h3 className="text-[14px] font-semibold">Your Python</h3>
         <span className="ml-auto text-[13px] text-ink-faint">made from your blocks</span>
@@ -109,43 +102,27 @@ export function PythonPanel({
         )}
       </div>
 
-      {solved ? (
-        <div className="student-rise m-3 flex flex-none items-center gap-4 rounded-[16px] bg-[#FDE8F3] p-4">
-          <Character shape="flower" color="#FF6FB5" mood="solved" className="size-14 flex-none" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[16px] font-semibold">{lines.length ? "Solved!" : "Solved earlier"}</p>
-            <p className="mt-[2px] text-[14px] leading-[1.45] text-ink-soft">
-              {lines.length ? "Your program does what the problem asks." : "Build it again here if you want to practise."}
-            </p>
+      <AutoHeight className="flex-none">
+        {solved && (
+          <div className="student-rise m-3 flex items-center gap-4 rounded-[16px] bg-[#FDE8F3] p-4">
+            <Character shape="flower" color="#FF6FB5" mood="solved" className="size-14 flex-none" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[16px] font-semibold">{lines.length ? "Solved!" : "Solved earlier"}</p>
+              <p className="mt-[2px] text-[14px] leading-[1.45] text-ink-soft">
+                {lines.length ? "Your program does what the problem asks." : "Build it again here if you want to practise."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onNext}
+              className="flex h-10 flex-none items-center gap-2 rounded-[12px] bg-ink px-4 text-[14px] font-medium text-white transition-colors hover:bg-black"
+            >
+              {hasNext ? "Next problem" : "Back to the session"}
+              <ArrowDown className={`size-[14px] ${hasNext ? "" : "rotate-180"}`} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onNext}
-            className="flex h-10 flex-none items-center gap-2 rounded-[12px] bg-ink px-4 text-[14px] font-medium text-white transition-colors hover:bg-black"
-          >
-            {hasNext ? "Next problem" : "Back to the session"}
-            <ArrowDown className={`size-[14px] ${hasNext ? "" : "rotate-180"}`} />
-          </button>
-        </div>
-      ) : hint ? (
-        <div className="student-rise m-3 flex-none rounded-[16px] bg-ink p-4 text-white" role="status">
-          <p className="flex items-center gap-2 text-[14px] font-semibold">
-            <Bulb className="size-4" /> Hint
-            {sample && (
-              <span className="ml-auto rounded-full border border-dashed border-white/40 px-2 py-[1px] text-[12px] font-medium text-white/70">
-                Sample
-              </span>
-            )}
-          </p>
-          <p className="mt-2 text-[15px] leading-[1.5] text-white/90">{hint}</p>
-        </div>
-      ) : (
-        <p className="m-3 flex-none rounded-[14px] bg-canvas-app px-4 py-3 text-[13px] leading-[1.45] text-ink-soft">
-          {hintsShown > 0
-            ? `You've had ${hintsShown} ${hintsShown === 1 ? "hint" : "hints"} on this problem.`
-            : `Stuck? After ${threshold} blocks in a row that need another look, Codey sends a hint. Never the answer.`}
-        </p>
-      )}
+        )}
+      </AutoHeight>
     </section>
   );
 }

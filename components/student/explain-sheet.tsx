@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { ExplanationData, ExplanationRating, StudentExplainProblem } from "@/lib/contracts";
 import { explainCode } from "@/lib/student/api";
 
-import { SampleChip, SheetHeader, type SheetProps } from "./sheet";
+import { AutoHeight } from "./auto-height";
+import { HintDeck, buildHints } from "./hints";
+import { SampleChip, SheetHeader, type SheetProps, type SheetSignal } from "./sheet";
 import { ArrowDown, Character, Check, Offline, Retry, Spinner } from "./visuals";
 
 /*
@@ -44,6 +46,7 @@ export function ExplainSheet({
   hasNext,
   onSolved,
   onNext,
+  onSignal,
 }: SheetProps<StudentExplainProblem>) {
   const storageKey = `codey.explain.${studentId}.${problem.id}`;
   const size = problem.codeLines.length;
@@ -64,6 +67,15 @@ export function ExplainSheet({
 
   const filled = answers.filter((a) => a.trim().length > 0).length;
   const byIndex = new Map(feedback?.lines.map((l) => [l.index, l]));
+  const notes = useMemo(() => buildHints(problem), [problem]);
+  const fields = useRef<(HTMLTextAreaElement | null)[]>([]);
+
+  const signal: SheetSignal = solved
+    ? "solved"
+    : feedback && !feedback.solved && feedback.lines.some((l) => l.rating === "wrong")
+      ? "worried"
+      : "calm";
+  useEffect(() => onSignal(problem.id, signal), [onSignal, problem.id, signal]);
 
   async function check() {
     setPhase("checking");
@@ -106,7 +118,18 @@ export function ExplainSheet({
 
   return (
     <div className="flex h-full min-h-0 flex-col px-8 pt-7 pb-6">
-      <SheetHeader number={number} problem={problem} solved={solved} status={status} />
+      <SheetHeader
+        number={number}
+        problem={problem}
+        solved={solved}
+        status={status}
+        extra={
+          // The teacher's notes on this problem (explain sheets get no Codey hints).
+          <AutoHeight className="max-w-[66ch]">
+            <HintDeck items={notes} className="pt-3" />
+          </AutoHeight>
+        }
+      />
 
       <ol className="student-code mt-6 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" aria-label="Code to explain">
         {problem.codeLines.map((line, i) => {
@@ -120,27 +143,26 @@ export function ExplainSheet({
                 {line}
               </label>
               <div>
-                <textarea
+                <ExplanationField
                   id={id}
-                  rows={1}
+                  ref={(el) => {
+                    fields.current[i] = el;
+                  }}
                   value={answers[i] ?? ""}
                   readOnly={phase === "checking"}
-                  maxLength={500}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/\n/g, " ");
-                    setAnswers((prev) => prev.map((a, j) => (j === i ? value : a)));
-                  }}
-                  placeholder="What does this line do?"
-                  className="student-field block min-h-[46px] w-full resize-none rounded-[12px] border border-line bg-surface px-4 py-[11px] text-[15px] leading-[1.5] text-ink transition-[border-color,box-shadow] duration-200 outline-none placeholder:text-ink-faint focus:border-ink focus:shadow-[0_0_0_1px_var(--color-ink)] read-only:opacity-70"
+                  onChange={(value) => setAnswers((prev) => prev.map((a, j) => (j === i ? value : a)))}
+                  onEnter={() => fields.current[i + 1]?.focus()}
                 />
-                {note && (
-                  <p className="student-rise mt-2 flex items-start gap-2 text-[14px] leading-[1.45] text-ink-soft">
-                    <span className={`inline-flex h-[22px] flex-none items-center rounded-full px-[9px] text-[12px] font-semibold ${RATING[note.rating].className}`}>
-                      {RATING[note.rating].label}
-                    </span>
-                    <span className="pt-[1px]">{note.feedback}</span>
-                  </p>
-                )}
+                <AutoHeight>
+                  {note && (
+                    <p key={note.feedback} className="student-rise mt-2 flex items-start gap-2 text-[14px] leading-[1.45] text-ink-soft">
+                      <span className={`inline-flex h-[22px] flex-none items-center rounded-full px-[9px] text-[12px] font-semibold ${RATING[note.rating].className}`}>
+                        {RATING[note.rating].label}
+                      </span>
+                      <span className="pt-[1px]">{note.feedback}</span>
+                    </p>
+                  )}
+                </AutoHeight>
               </div>
             </li>
           );
@@ -172,7 +194,7 @@ export function ExplainSheet({
               type="button"
               onClick={() => void check()}
               disabled={filled === 0 || phase === "checking"}
-              className="ml-auto flex h-11 flex-none items-center gap-2 rounded-[14px] bg-ink px-5 text-[15px] font-medium text-white transition-[background-color,opacity] duration-200 hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
+              className="ml-auto flex h-11 min-w-[228px] flex-none items-center justify-center gap-2 rounded-[14px] bg-ink px-5 text-[15px] font-medium text-white transition-[background-color,opacity] duration-200 hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
             >
               {phase === "checking" ? (
                 <>
@@ -192,5 +214,69 @@ export function ExplainSheet({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * One explanation: a single paragraph (Enter jumps to the next line's field)
+ * that grows with its text instead of scrolling inside a one-line box.
+ */
+function ExplanationField({
+  id,
+  ref,
+  value,
+  readOnly,
+  onChange,
+  onEnter,
+}: {
+  id: string;
+  ref: (el: HTMLTextAreaElement | null) => void;
+  value: string;
+  readOnly: boolean;
+  onChange: (value: string) => void;
+  onEnter: () => void;
+}) {
+  const el = useRef<HTMLTextAreaElement | null>(null);
+
+  // Fit the height to the text: on every change and when the column width changes.
+  useLayoutEffect(() => {
+    const field = el.current;
+    if (!field) return;
+    const fit = () => {
+      field.style.height = "auto";
+      field.style.height = `${field.scrollHeight + (field.offsetHeight - field.clientHeight)}px`;
+    };
+    fit();
+    let width = field.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (field.offsetWidth === width) return;
+      width = field.offsetWidth;
+      fit();
+    });
+    observer.observe(field);
+    return () => observer.disconnect();
+  }, [value]);
+
+  return (
+    <textarea
+      id={id}
+      ref={(node) => {
+        el.current = node;
+        ref(node);
+      }}
+      rows={1}
+      value={value}
+      readOnly={readOnly}
+      maxLength={500}
+      enterKeyHint="next"
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        onEnter();
+      }}
+      onChange={(e) => onChange(e.target.value.replace(/\n/g, " "))}
+      placeholder="What does this line do?"
+      className="student-field block min-h-[46px] w-full resize-none overflow-hidden rounded-[12px] border border-line bg-surface px-4 py-[11px] text-[15px] leading-[1.5] text-ink transition-[border-color,box-shadow] duration-200 outline-none placeholder:text-ink-faint focus:border-ink focus:shadow-[0_0_0_1px_var(--color-ink)] read-only:opacity-70"
+    />
   );
 }
