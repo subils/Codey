@@ -20,10 +20,7 @@ Una demo que funcioni de punta a punta:
 | **subils** | Next.js, Supabase, Blockly, integració | Base de dades, API d'alumne, pantalla de blocs, deploy |
 | **alex** | Vista del professor | Dashboard: triar tema, mapa de calor, recomanacions |
 | **david** | Banc de problemes | 18 problemes i catàleg d'errors, revisats |
-| **palou** | *Per definir* (proposta: **IA**) | Prompts i rutes d'avaluació, pistes i recomanacions, i guió de la presentació |
-
-> Proposta per a palou: la IA és la peça més delicada i no té amo. Confirmeu-ho
-> o canvieu-ho aquí mateix.
+| **palou** | IA | Prompts i rutes d'avaluació, pistes i recomanacions, i guió de la presentació |
 
 ## Normes de treball
 
