@@ -46,3 +46,6 @@ supabase/.temp/
 
 # claude code (agent worktrees, local settings)
 .claude/
+
+# presentation videos (>100 MB, published as GitHub release assets)
+/media/video/

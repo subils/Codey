@@ -14,6 +14,21 @@ El plan completo, con las decisiones y las fases, está en
 [`docs/PLAN.md`](docs/PLAN.md). Quién hace qué y en qué orden:
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
+## Entrega
+
+- **App en producción:** <https://codey-alpha.vercel.app>
+- **Vídeo de presentación** (4:59) y **post de 90 s**: en la
+  [release de GitHub](https://github.com/subils/Codey/releases/latest). Hay
+  tres MP4: la presentación sin audio (la que se proyecta mientras hablamos),
+  la presentación con audio y el post de 90 s con audio. No están en git
+  porque pesan más de 100 MB; en local van en `media/video/` (ignorada).
+- **Presentación oral:** [`presentation/presentacion-oral.md`](presentation/presentacion-oral.md)
+  (quién habla en cada tramo, ideas clave y preguntas del jurado) y
+  [`presentation/hoja-de-tiempos.md`](presentation/hoja-de-tiempos.md)
+  (el vídeo plano a plano).
+- **Imágenes de Devpost:** [`media/devpost/thumbnail.png`](media/devpost/thumbnail.png)
+  y la galería en [`media/devpost/gallery/`](media/devpost/gallery/).
+
 ## Estado
 
 | Fase | Contenido | Estado |
@@ -22,7 +37,7 @@ El plan completo, con las decisiones y las fases, está en
 | 2 | Base de datos + banco de problemas (seed) | ✅ hecho · migración y seed aplicados en Supabase (`DEMO01`, 25 alumnos simulados) |
 | 3 | API | ✅ alumno (join, session, evaluations, explanations) · profe (topics, classes, sessions, heatmap, close, cambio de tema, pistas a la clase, recomendaciones) |
 | 4 | Pantallas: Blockly, explicar código, dashboard con mapa de calor | ✅ `/student` (entrar, esperar, ficha con bloques y explicar) · ✅ `/teacher` (login, Students, problema, Topics, Overall performance) |
-| 5 | Diseño, demo y presentación | landing ✅ (hero, secciones, entrar a clase desde el hero) · **Codey Wrapped** ✅ (resumen de fin de sesión; fuera de `docs/PLAN.md`, aprobado por el equipo el 28/11/2026) · demo y presentación: pendiente |
+| 5 | Diseño, demo y presentación | landing ✅ (hero, secciones, entrar a clase desde el hero) · **Codey Wrapped** ✅ (resumen de fin de sesión; fuera de `docs/PLAN.md`, aprobado por el equipo el 28/11/2026) · vídeo, presentación oral e imágenes de Devpost ✅ (ver [Entrega](#entrega)) |
 
 ## Setup en 5 pasos
 
@@ -184,6 +199,9 @@ docs/ROADMAP.md         reparto del equipo, tareas por fase y qué recortar
 AGENTS.md               reglas para agentes de código (leer antes de tocar nada)
 .github/workflows/ci.yml  CI: lint, tipos, banco, Blockly y build en cada PR
 vercel.json             región de las funciones (dub1, junto a Supabase)
+presentation/           presentación oral y hoja de tiempos del vídeo
+media/devpost/          thumbnail y galería de Devpost
+media/video/            MP4 de la presentación (solo local, ignorada; están en la release)
 ```
 
 ## Antes de la demo (checklist técnica)
