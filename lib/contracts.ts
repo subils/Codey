@@ -88,6 +88,7 @@ export const ANNOUNCEMENT_MAX_LENGTH = 160;
 
 export const API = {
   teacherLogin: "/api/teacher/login",
+  teacherClassLogin: "/api/teacher/class-login",
   classes: "/api/classes",
   classStudents: (classId: string) => `/api/classes/${classId}/students`,
   topics: "/api/topics",
@@ -109,7 +110,8 @@ export const API = {
 } as const;
 
 // ===========================================================================
-// TEACHER (teacher cookie required, 401 otherwise — except login)
+// TEACHER (teacher cookie required, 401 otherwise — except the two logins
+// and creating a class)
 // ===========================================================================
 
 // POST /api/teacher/login ----------------------------------------------------
@@ -119,13 +121,32 @@ export const TeacherLoginInput = z.object({
 export type TeacherLoginInput = z.infer<typeof TeacherLoginInput>;
 export type TeacherLoginData = { authenticated: true };
 
+// POST /api/teacher/class-login ----------------------------------------------
+// A teacher without the global PIN gets back into ONE class with its join
+// code and its teacher key (given when the class was created). The class is
+// added to this browser's teacher cookie. See lib/teacher/access.ts.
+export const TeacherClassLoginInput = z.object({
+  joinCode: JoinCode,
+  key: z
+    .string()
+    .trim()
+    .transform((value) => value.toUpperCase().replace(/[\s-]/g, ""))
+    .pipe(z.string().regex(/^[A-Z0-9]{8}$/, "The teacher key has 8 letters or digits.")),
+});
+export type TeacherClassLoginInput = z.input<typeof TeacherClassLoginInput>;
+export type TeacherClassLoginData = { classId: string };
+
 // GET /api/classes ------------------------------------------------------------
 // Not listed in docs/PLAN.md phase 3, but the teacher screen needs it to pick
 // a class and to reopen a session that is already active (e.g. DEMO01).
+// Only the classes this teacher can open: all with the admin PIN, otherwise
+// the ones created or unlocked with their key on this browser.
 export type ClassSummary = {
   id: string;
   name: string;
   joinCode: string;
+  /** The class's teacher key (`XXXX-XXXX`): with the join code, opens it from any device. */
+  teacherKey: string;
   studentCount: number;
   activeSession: { id: string; topicId: TopicId; createdAt: string } | null;
   /**
@@ -142,6 +163,8 @@ export type ClassesData = ClassSummary[];
 export type ClassStudentsData = StudentRef[];
 
 // POST /api/classes -----------------------------------------------------------
+// Open to anyone (no PIN): whoever creates a class becomes its teacher on this
+// browser and gets its teacher key. Rate-limited per client.
 export const CreateClassInput = z.object({
   name: z.string().trim().min(1, "Give the class a name.").max(80),
 });

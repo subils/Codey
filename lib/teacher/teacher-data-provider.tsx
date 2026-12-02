@@ -40,7 +40,7 @@ const USE_SAMPLE_DATA =
 
 export type DataMode = "api" | "sample";
 
-const CLASS_STORAGE_KEY = "codey.teacher.classId";
+export const CLASS_STORAGE_KEY = "codey.teacher.classId";
 
 type Loadable<T> = { data: T | null; error: string | null };
 

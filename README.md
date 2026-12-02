@@ -82,7 +82,8 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
   el servidor con la service role (`lib/supabase/server.ts`, `server-only`).
   RLS activado sin políticas: la `anon key` no lee nada. Sin Supabase Auth.
 - **Sesiones sin login complejo:** cookie httpOnly con el id del alumno (código
-  de clase + nombre) o del profesor (PIN).
+  de clase + nombre) o con las clases del profesor (crea su clase sin PIN y
+  recibe una llave para volver; el PIN de `TEACHER_PIN` es el administrador).
 - **IA:** SDK `openai` con Structured Outputs (`zodResponseFormat`) vía
   `generateStructured()` en `lib/openai.ts`. La IA elige problemas del banco,
   evalúa bloques y explicaciones línea a línea, da pistas y recomienda. Sin RAG
@@ -107,7 +108,7 @@ Ninguna lleva `NEXT_PUBLIC_`: ninguna llega al navegador.
 - **Región:** las funciones corren en Dublín (`dub1`, `vercel.json`), junto a
   Supabase (`eu-west-1`). Con la región por defecto (Washington) cada consulta
   cruzaba el Atlántico.
-- **Deploy:** proyecto Vercel `codey` conectado a GitHub (`subils/codey`), deploy automático en push a `main`. Variables ya cargadas: `OPENAI_API_KEY` (sensitive), `OPENAI_MODEL`, `TEACHER_PIN`.
+- **Deploy:** proyecto Vercel `codey` conectado a GitHub (`subils/codey`), deploy automático en push a `main`. Variables cargadas (Production, Preview y Development): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (proyecto Supabase nuevo desde el 02/12/2026, en la cuenta de un compañero: no se cambia su esquema), `OPENAI_API_KEY` (clave de NVIDIA NIM), `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT`, `TEACHER_PIN` y `SESSION_SECRET`. Una variable cambiada solo vale tras un deploy nuevo (`vercel redeploy`).
 
 ## Estructura
 
@@ -118,14 +119,15 @@ app/
   api/student/session   GET /api/student/session (alumno)
   api/evaluations       POST /api/evaluations (alumno, IA)
   api/explanations      POST /api/explanations (alumno, IA)
-  api/teacher/login     POST /api/teacher/login (profe)
+  api/teacher/login     POST /api/teacher/login (PIN de administrador: todas las clases)
+  api/teacher/class-login  POST /api/teacher/class-login (código de clase + llave de profesor)
   api/topics            GET /api/topics (profe)
-  api/classes           GET y POST /api/classes (profe)
+  api/classes           GET /api/classes (las clases del profe) y POST (crear clase, sin cookie)
   api/sessions          POST /api/sessions (profe, IA) y, por sesión: close, heatmap, topic (IA),
                         class-hints, class-hints/draft (IA), recommendations (IA),
                         wrapped (IA, una vez) y wrapped/step
   api/recommendations   PATCH /api/recommendations/[id]: la decisión del profe
-  teacher/login         /teacher/login: PIN del profe
+  teacher/login         /teacher/login: crear clase, volver con código + llave, o PIN de administrador
   teacher/(dashboard)   pantallas del profe: Students, problema, Topics, Overall performance
   teacher/wrapped/[sessionId]  Codey Wrapped del profe: vista previa y presentación a pantalla completa
   student/page.tsx      /student: entrar, esperar y la ficha de la sesión (alumno)
@@ -161,7 +163,7 @@ lib/
   ai/generate-class-hint.ts  generateClassHintDraft(): one draft for the teacher; if it leaks, regenerated once; then none
   bank/schema.ts        formato del banco de problemas (Zod)
   api-response.ts       ok() / fail() y tipo ApiResponse<T>
-  session.ts            cookies firmadas de alumno y profe (requireTeacher, getStudentId)
+  session.ts            cookies firmadas de alumno y profe (requireClassAccess, requireSessionAccess, getStudentId)
   route-errors.ts       routeError(), readJson(), firstIssue() para las rutas
   practice.ts           lógica común de evaluations/explanations (contexto, catálogo, memoria)
   heatmap.ts            buildHeatmapData(): HeatmapData de una sesión (sin IA)
@@ -213,12 +215,15 @@ media/video/            MP4 de la presentación (solo local, ignorada; están en
    Hazlo **poco antes** de la demo: los tiempos del seed son relativos al
    momento en que se carga, y el Wrapped los usa (duración, Last-Second Hero).
 2. `SMOKE_BASE_URL=https://codey-alpha.vercel.app SMOKE_TEACHER_PIN=… npm run smoke`:
-   26 comprobaciones de punta a punta contra producción (17 del alumno y 9 del
-   profe). Tienen que salir todas en verde.
+   32 comprobaciones de punta a punta contra producción (17 del alumno y 15
+   del profe, 5 de ellas de las llaves de clase). Tienen que salir todas en
+   verde.
 3. `https://codey-alpha.vercel.app/api/health` → `db: "ok", schema: "ok"`.
 4. Los alumnos entran con el código **`DEMO01`** y un nombre que no sea el de
    un alumno simulado (si lo es, la app pide añadir la inicial del apellido).
-5. El profe entra con el PIN de `TEACHER_PIN`. Pásalo por un canal privado.
+5. El profe entra con el PIN de `TEACHER_PIN` (administrador: ve `DEMO01`).
+   Pásalo por un canal privado. Un profe cualquiera no lo necesita: crea su
+   propia clase en `/teacher/login` → "New class".
 6. Si la IA va lenta o falla, las respuestas exactas y repetidas siguen
    funcionando sin IA (atajo exacto y caché). Los límites: 40 evaluaciones
    por alumno y minuto y 4.000 respuestas con IA al día.
@@ -342,8 +347,14 @@ no corre `requestAnimationFrame`; para probarlo, carga antes un shim con
 Pantallas del profe (dueño: Alex). Las rutas de la API van en su propia
 sección, "Teacher view · API".
 
-`/teacher/login` pide el PIN. El layout `app/teacher/(dashboard)` es la guarda:
-sin la cookie del profe, vuelve al login. La composición sigue la referencia
+`/teacher/login` (`components/teacher/teacher-access.tsx`) tiene tres
+pestañas: **New class** (nombre → código de clase para los alumnos y llave de
+profesor, una sola vez a la vista con "Copy code and key"), **My class**
+(código de clase + llave) y **Admin PIN**. En el panel de sesión, la llave de
+la clase aparece oculta bajo el código ("Show"), y el selector de clase tiene
+"+ New class or another key" (`/teacher/login?add=1`). El layout
+`app/teacher/(dashboard)` es la guarda: sin la cookie del profe, vuelve al
+login. La composición sigue la referencia
 `08`: barra lateral de 260px, lienzo central y panel de sesión de 300px a la
 derecha (con el código de clase en grande), que se pliega por debajo de 1280px.
 
@@ -591,9 +602,16 @@ Revisión de seguridad del backend hecha el 28/11/2026. Cambios aplicados:
   que ser un UUID. `SESSION_SECRET` necesita 32 caracteres o más. Con el
   cambio de formato, las cookies antiguas dejan de valer y hay que volver a
   entrar.
-- **PIN del profe:** se compara con HMAC, sin filtrar su longitud por el
-  tiempo de respuesta. Tras 8 fallos en 10 minutos desde la misma IP, 429. Es
-  un freno de mejor esfuerzo por instancia; un PIN más largo sería lo ideal.
+- **PIN del profe y llaves de clase:** se comparan en tiempo constante. Tras 8
+  fallos en 10 minutos desde la misma IP (PIN o llave), 429. Es un freno de
+  mejor esfuerzo por instancia; un PIN más largo sería lo ideal. La llave tiene
+  8 caracteres de 32 (2^40) y el mismo mensaje para código inexistente o llave
+  mala.
+- **Crear clase es abierto** (sin PIN): 5 clases por IP cada 10 minutos (por
+  instancia); el administrador no tiene límite.
+- **Cada profe solo ve sus clases.** `requireClassAccess` /
+  `requireSessionAccess` dan 404 (no 403) para una clase o sesión ajena, para
+  no confirmar que existe.
 - **Coste de IA** (`lib/practice.ts`, `LIMITS`):
   - 40 evaluaciones de bloques y 8 de explicaciones por alumno y minuto;
   - 4.000 respuestas juzgadas por IA al día en total; después, 503;
@@ -699,11 +717,23 @@ Cambios de la vista del profe (28/11/2026), que se apartan de `docs/PLAN.md`:
 
 - **`codey_student`**: guarda el id del alumno firmado y dura 30 días, para
   que el mismo alumno se reconozca entre sesiones. La pone `POST /api/join`.
-- **`codey_teacher`**: marca firmada que dura 12 horas. La pone
-  `POST /api/teacher/login` si el PIN coincide con `TEACHER_PIN`.
+- **`codey_teacher`**: qué clases puede abrir el profe (`lib/teacher/access.ts`).
+  - Valor `teacher` = **administrador**, todas las clases, 12 horas. La pone
+    `POST /api/teacher/login` si el PIN coincide con `TEACHER_PIN`.
+  - Valor `c:<id>,<id>…` = **las clases de ese navegador** (máx. 20), 30 días.
+    Las añaden `POST /api/classes` (al crear) y `POST /api/teacher/class-login`
+    (código + llave).
 
-En las rutas del profe: `const denied = await requireTeacher(); if (denied)
-return denied;`. En las del alumno, `getStudentId()` devuelve el id o `null`.
+La **llave de profesor** de una clase es `HMAC-SHA256(SESSION_SECRET,
+"class-key:<id>")` en 8 caracteres (`XXXX-XXXX`): no se guarda en ninguna
+tabla (no se cambia el esquema de Supabase). Si se rota `SESSION_SECRET`,
+cambian todas las llaves. Un profe que pierde su llave la recupera con el
+PIN de administrador (el panel la muestra).
+
+En las rutas del profe sobre una clase: `const denied = await
+requireClassAccess(classId); if (denied) return denied;`; sobre una sesión,
+`requireSessionAccess(sessionId)`; las que no son de una clase (temas),
+`requireTeacher()`. En las del alumno, `getStudentId()` devuelve el id o `null`.
 Para los errores inesperados, `routeError()` (en `lib/route-errors.ts`) los
 registra en el servidor y devuelve un mensaje sin detalles internos.
 
@@ -711,7 +741,8 @@ registra en el servidor y devuelve un mensaje sin detalles internos.
 
 | Ruta | Qué hace |
 | --- | --- |
-| `POST /api/teacher/login` | Valida el PIN en tiempo constante, añade un pequeño retardo si falla y pone la cookie del profe. |
+| `POST /api/teacher/login` | Valida el PIN en tiempo constante, añade un pequeño retardo si falla y pone la cookie de administrador. |
+| `POST /api/teacher/class-login` | `{ joinCode, key }`: si la llave es la de esa clase, la añade a la cookie del profe. Mismo freno y retardo que el PIN; 401 igual para código inexistente o llave mala. |
 | `POST /api/join` | Busca la clase por código y crea o reconoce al alumno por su nombre, sin distinguir mayúsculas. No deja usar el nombre de un alumno simulado (409). Pone la cookie. |
 | `GET /api/student/session` | Devuelve la sesión activa de la clase del alumno, con los problemas del tema actual, su progreso, las pistas que el profe mandó (a la clase o solo a él, `personal`) y las pistas de Codey para ese alumno (`hints`). **Nunca devuelve la solución**: de los problemas de bloques, solo los nombres de las variables (`deriveVariables`). |
 | `POST /api/evaluations` | Evalúa un programa de bloques; detalle debajo. |
@@ -823,7 +854,7 @@ Probadas contra `DEMO01`:
 ## Teacher view · API
 
 Rutas del profe (David hizo las de clases, temas y sesiones; subils, el cambio
-de tema y las pistas a la clase sobre su lógica y su migración). Todas empiezan con `requireTeacher()` (401 sin cookie de profe),
+de tema y las pistas a la clase sobre su lógica y su migración). Todas empiezan con `requireClassAccess()` / `requireSessionAccess()` (401 sin cookie de profe, 404 si la clase no es de ese profe; temas, `requireTeacher()`), salvo `POST /api/classes`, abierta,
 validan con los esquemas de `lib/contracts.ts` y devuelven su tipo exacto.
 
 | Ruta | Qué hace |
@@ -974,7 +1005,11 @@ falla alguno):
    número de líneas incorrecto, 400; unas explicaciones buenas se puntúan
    línea a línea (si la IA no lo da por resuelto, es un aviso, no un fallo).
 7. **Profe** (solo con `SMOKE_TEACHER_PIN`): login con cookie; `GET /api/topics`
-   con los 3 temas; `GET /api/classes` con `SMOKE1` y su sesión activa; el
+   con los 3 temas; `GET /api/classes` con `SMOKE1` y su sesión activa; la
+   **llave de profesor** de `SMOKE1` (leída de esa lista): una llave mala da
+   401, la buena abre `SMOKE1` (en minúsculas también), con ella
+   `GET /api/classes` solo devuelve `SMOKE1`, su mapa de calor da 200 y otra
+   clase da 404 (con su propia cookie; luego vuelve la de administrador); el
    mapa de calor con el alumno de esta ejecución; una pista con una línea de
    la solución da 400; el borrador de la IA no contiene la solución; enviar la
    pista da 201 y el alumno la ve en su problema; cambiar a Condicionales

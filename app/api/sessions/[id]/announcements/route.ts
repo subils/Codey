@@ -1,7 +1,7 @@
 import { fail, ok } from "@/lib/api-response";
 import { SendAnnouncementInput, Uuid, type SendAnnouncementData } from "@/lib/contracts";
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
-import { requireTeacher } from "@/lib/session";
+import { requireSessionAccess } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 import { loadSessionState } from "@/lib/teacher/sessions";
 
@@ -13,11 +13,10 @@ import { loadSessionState } from "@/lib/teacher/sessions";
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const denied = await requireTeacher();
-    if (denied) return denied;
-
     const { id } = await params;
     if (!Uuid.safeParse(id).success) return fail("Unknown session.", 404);
+    const denied = await requireSessionAccess(id);
+    if (denied) return denied;
 
     const body = await readJson(request);
     if (body === null) return fail("Send the message as JSON.", 400);

@@ -2,12 +2,25 @@
 
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useTeacherData } from "@/lib/teacher/teacher-data-provider";
 
 import { Check, ChevronDown } from "./icons";
 import { Skeleton } from "./ui";
+
+/** Creates another class (or opens one with its key) without leaving this browser's classes. */
+function NewClassLink() {
+  return (
+    <Link
+      href="/teacher/login?add=1"
+      className="mt-2 flex w-fit items-center gap-1 rounded-full px-2 py-1 text-[12.5px] font-semibold text-ink-soft transition-[background-color,color] duration-160 ease-calm hover:bg-surface-sunk hover:text-ink"
+    >
+      + New class or another key
+    </Link>
+  );
+}
 
 /** Picks the class (GET /api/classes). Shows its name and join code. */
 export function ClassSwitcher() {
@@ -51,9 +64,12 @@ export function ClassSwitcher() {
 
   if (!selectedClass) {
     return (
-      <p className="rounded-[14px] border border-dashed border-line px-3 py-2 text-[12.5px] text-ink-soft">
-        No classes yet.
-      </p>
+      <div>
+        <p className="rounded-[14px] border border-dashed border-line px-3 py-2 text-[12.5px] text-ink-soft">
+          No classes yet.
+        </p>
+        <NewClassLink />
+      </div>
     );
   }
 
@@ -120,6 +136,7 @@ export function ClassSwitcher() {
           })}
         </ul>
       )}
+      <NewClassLink />
     </div>
   );
 }

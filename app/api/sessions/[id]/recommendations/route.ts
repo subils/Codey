@@ -11,7 +11,7 @@ import {
 } from "@/lib/contracts";
 import { buildHeatmapData } from "@/lib/heatmap";
 import { routeError } from "@/lib/route-errors";
-import { requireTeacher } from "@/lib/session";
+import { requireSessionAccess } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 import { loadExerciseInfo } from "@/lib/teacher/sessions";
 
@@ -35,11 +35,10 @@ type CatalogRow = { code: string; topic_id: TopicId; concept: string; descriptio
  */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const denied = await requireTeacher();
-    if (denied) return denied;
-
     const { id } = await params;
     if (!Uuid.safeParse(id).success) return fail("Unknown session.", 404);
+    const denied = await requireSessionAccess(id);
+    if (denied) return denied;
 
     const heatmap = await buildHeatmapData(id);
     if (!heatmap) return fail("Unknown session.", 404);

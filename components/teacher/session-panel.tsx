@@ -13,7 +13,7 @@ import { useAction } from "@/lib/teacher/use-action";
 
 import { ArrowRight, PanelIcon, Power } from "./icons";
 import { STATE_HINT, STATE_LABEL, StatusCharacter } from "./status-character";
-import { Collapse, InlineError, Skeleton, TopicChip, buttonSecondary } from "./ui";
+import { Collapse, InlineError, Skeleton, TopicChip, buttonQuiet, buttonSecondary } from "./ui";
 
 const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -58,6 +58,7 @@ export function SessionPanel({ onCollapse }: { onCollapse?: () => void }) {
               <p className="mt-2 text-[12.5px] leading-[1.45] text-ink-soft">
                 Students open Codey and type this code with their name.
               </p>
+              <TeacherKey value={selectedClass.teacherKey} />
             </section>
 
             {!sessionId ? (
@@ -201,5 +202,25 @@ function SessionFacts() {
         </dl>
       </section>
     </>
+  );
+}
+
+/**
+ * The class's teacher key, hidden until asked for (the class code above is
+ * projected; the key is not). With the code, it opens the class anywhere.
+ */
+function TeacherKey({ value }: { value: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <p className="text-[12.5px] font-medium text-ink-soft">Teacher key · only for you</p>
+      <div className="mt-1 flex items-center gap-2">
+        <p className="font-mono text-[15px] font-semibold tracking-[0.12em] text-ink">{shown ? value : "••••-••••"}</p>
+        <button type="button" onClick={() => setShown((v) => !v)} className={`${buttonQuiet} h-7 px-2 text-[12px]`}>
+          {shown ? "Hide" : "Show"}
+        </button>
+      </div>
+      <p className="mt-1 text-[12px] leading-[1.45] text-ink-faint">With the class code, it opens this class from any device.</p>
+    </div>
   );
 }

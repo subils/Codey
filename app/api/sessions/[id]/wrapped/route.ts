@@ -1,7 +1,7 @@
 import { fail, ok } from "@/lib/api-response";
 import { Uuid, WrappedSettingsInput, type WrappedData, type WrappedSettingsData } from "@/lib/contracts";
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
-import { getStudentId, isTeacher, requireTeacher } from "@/lib/session";
+import { canAccessSession, getStudentId, requireSessionAccess } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 import { ensureWrappedRow, getWrapped, loadSession, loadWrappedRow } from "@/lib/wrapped/load";
 
@@ -22,7 +22,8 @@ export async function GET(_request: Request, { params }: Params) {
     const { id } = await params;
     if (!Uuid.safeParse(id).success) return fail("Unknown session.", 404);
 
-    const teacher = await isTeacher();
+    // A teacher only for the sessions of their own classes (admin: every one).
+    const teacher = await canAccessSession(id);
     const studentId = teacher ? null : await getStudentId();
     if (!teacher && !studentId) return fail("Join a class first.", 401);
 
@@ -63,11 +64,10 @@ export async function GET(_request: Request, { params }: Params) {
  */
 export async function PATCH(request: Request, { params }: Params) {
   try {
-    const denied = await requireTeacher();
-    if (denied) return denied;
-
     const { id } = await params;
     if (!Uuid.safeParse(id).success) return fail("Unknown session.", 404);
+    const denied = await requireSessionAccess(id);
+    if (denied) return denied;
 
     const body = await readJson(request);
     if (body === null) return fail("Send the settings as JSON.");

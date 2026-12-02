@@ -8,8 +8,8 @@ import {
   type CreateClassData,
   type TopicId,
 } from "@/lib/contracts";
-import { firstIssue, readJson, routeError } from "@/lib/route-errors";
-import { requireTeacher } from "@/lib/session";
+import { clientKey, firstIssue, readJson, routeError } from "@/lib/route-errors";
+import { addTeacherClass, allowClassCreation, classTeacherKey, getTeacherAccess } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 
 type ClassRow = { id: string; name: string; join_code: string };
@@ -36,24 +36,30 @@ function newJoinCode(): string {
 
 /**
  * GET /api/classes
- * Every class with its student count and its active session, if any, so the
- * teacher can pick a class or reopen a running session (e.g. DEMO01), and
- * its latest Wrapped of the last day, so it can be reopened.
+ * The classes this teacher can open (admin PIN: every class; otherwise the
+ * ones created or unlocked with their key on this browser), each with its
+ * student count, its active session, if any, so the teacher can pick a class
+ * or reopen a running session (e.g. DEMO01), its latest Wrapped of the last
+ * day, so it can be reopened, and its teacher key.
  */
 export async function GET() {
   try {
-    const denied = await requireTeacher();
-    if (denied) return denied;
+    const access = await getTeacherAccess();
+    if (!access) return fail("Log in as a teacher to continue.", 401);
+    // null = every class (admin).
+    const only = access.kind === "admin" ? null : access.classIds;
 
     const db = getSupabase();
+    let classQuery = db.from("classes").select("id, name, join_code");
+    let studentQuery = db.from("students").select("class_id");
+    if (only) {
+      classQuery = classQuery.in("id", only);
+      studentQuery = studentQuery.in("class_id", only);
+    }
     // Four queries in parallel, whatever the number of classes or students.
     const [classes, students, sessions, wrapped] = await Promise.all([
-      db
-        .from("classes")
-        .select("id, name, join_code")
-        .order("created_at", { ascending: false })
-        .returns<ClassRow[]>(),
-      db.from("students").select("class_id").returns<{ class_id: string }[]>(),
+      classQuery.order("created_at", { ascending: false }).returns<ClassRow[]>(),
+      studentQuery.returns<{ class_id: string }[]>(),
       db
         .from("sessions")
         .select("id, class_id, topic_id, created_at")
@@ -97,6 +103,7 @@ export async function GET() {
           id: cls.id,
           name: cls.name,
           joinCode: cls.join_code,
+          teacherKey: classTeacherKey(cls.id),
           studentCount: studentCount.get(cls.id) ?? 0,
           activeSession: session
             ? { id: session.id, topicId: session.topic_id, createdAt: session.created_at }
@@ -114,19 +121,24 @@ export async function GET() {
 
 /**
  * POST /api/classes { name }
- * Creates a class with a fresh 6-character join code. On the rare collision
- * with an existing code it retries with a new one.
+ * Open to anyone, no PIN: creates a class with a fresh 6-character join code
+ * (on the rare collision with an existing code it retries with a new one),
+ * adds it to this browser's teacher cookie and returns its teacher key, so a
+ * new teacher can start alone. Without the admin PIN, a few classes per
+ * client every 10 minutes.
  */
 export async function POST(request: Request) {
   try {
-    const denied = await requireTeacher();
-    if (denied) return denied;
-
     const body = await readJson(request);
     if (body === null) return fail("Send the class name as JSON.", 400);
 
     const parsed = CreateClassInput.safeParse(body);
     if (!parsed.success) return fail(firstIssue(parsed.error), 400);
+
+    const access = await getTeacherAccess();
+    if (access?.kind !== "admin" && !allowClassCreation(clientKey(request))) {
+      return fail("Too many new classes from here. Wait a few minutes and try again.", 429);
+    }
 
     const db = getSupabase();
     for (let attempt = 0; attempt < MAX_JOIN_CODE_ATTEMPTS; attempt++) {
@@ -138,8 +150,17 @@ export async function POST(request: Request) {
       if (error?.code === "23505") continue; // join_code already taken
       if (error) throw error;
 
+      await addTeacherClass(data.id);
       return ok<CreateClassData>(
-        { id: data.id, name: data.name, joinCode: data.join_code, studentCount: 0, activeSession: null, lastWrapped: null },
+        {
+          id: data.id,
+          name: data.name,
+          joinCode: data.join_code,
+          teacherKey: classTeacherKey(data.id),
+          studentCount: 0,
+          activeSession: null,
+          lastWrapped: null,
+        },
         201,
       );
     }
