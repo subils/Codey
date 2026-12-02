@@ -64,6 +64,8 @@ El plan completo, con las decisiones y las fases, está en
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor (salta RLS). **Secreta** | `lib/supabase/server.ts` |
 | `OPENAI_API_KEY` | IA del producto. **Secreta, solo producto** | `lib/openai.ts` |
 | `OPENAI_MODEL` | Modelo de chat para Structured Outputs. Usamos `gpt-5.5` (≈2 s por diagnóstico con `reasoning_effort: "low"`) | `lib/openai.ts` |
+| `OPENAI_BASE_URL` | Opcional: proveedor compatible con OpenAI en vez de OpenAI (p. ej. NVIDIA, `https://integrate.api.nvidia.com/v1`). La lee el SDK `openai` directamente | `lib/openai.ts` |
+| `OPENAI_REASONING_EFFORT` | Opcional: fuerza el `reasoning_effort` de todas las llamadas. Con NVIDIA Nemotron hace falta `none` (con `low` tarda 10–14 s y salta el timeout de 15 s) | `lib/openai.ts` |
 | `TEACHER_PIN` | PIN de acceso del profesor | `POST /api/teacher/login` |
 | `SESSION_SECRET` | Firma las cookies de sesión (HMAC). **Secreta**, aleatoria, 32+ caracteres | `lib/session.ts` |
 | `SUPABASE_DB_URL` | Opcional, solo local: conexión Postgres para `npm run db:seed` / `db:sql`. **Secreta** | `scripts/db-sql.ts` |
