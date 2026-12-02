@@ -2,7 +2,7 @@ import { fail, ok } from "@/lib/api-response";
 import { Uuid, type HeatmapData } from "@/lib/contracts";
 import { buildHeatmapData } from "@/lib/heatmap";
 import { routeError } from "@/lib/route-errors";
-import { requireTeacher } from "@/lib/session";
+import { requireSessionAccess } from "@/lib/session";
 
 /**
  * GET /api/sessions/[id]/heatmap
@@ -12,11 +12,10 @@ import { requireTeacher } from "@/lib/session";
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const denied = await requireTeacher();
-    if (denied) return denied;
-
     const { id } = await params;
     if (!Uuid.safeParse(id).success) return fail("Unknown session.", 404);
+    const denied = await requireSessionAccess(id);
+    if (denied) return denied;
 
     const heatmap = await buildHeatmapData(id);
     if (!heatmap) return fail("Unknown session.", 404);

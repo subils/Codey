@@ -36,7 +36,7 @@ profe decide qué se da en la próxima clase.**
 | Pistas | Solo cuando hay **X = 3 bloques incorrectos seguidos** (racha dinámica). Las genera la IA, sin revelar la solución. |
 | Memoria por alumno | Sí, ligera. El alumno se reconoce por clase + nombre entre sesiones. Sus errores se usan en pistas, en la elección de problemas y en las recomendaciones. |
 | Apuntes del profe / RAG | **Fuera.** Sin pgvector ni embeddings. |
-| Logins | Ninguno. Alumno: código de clase + nombre → cookie httpOnly. Profe: `TEACHER_PIN` → cookie httpOnly. |
+| Logins | Ninguno. Alumno: código de clase + nombre → cookie httpOnly. Profe: crea una clase sin PIN y recibe su llave de profesor (código + llave para volver; solo ve sus clases). `TEACHER_PIN` = administrador, todas las clases. Cookie httpOnly. |
 | Decisión final | Siempre del profe. La IA propone con razones; nunca decide. |
 
 ### Reglas pedagógicas (no negociables)
@@ -165,8 +165,11 @@ Todo con Zod y `ok()` / `fail()`. Rutas con IA: `export const maxDuration =
 
 **Profe** (cookie de profe o 401):
 
-- `POST /api/teacher/login` `{ pin }`.
-- `POST /api/classes` `{ name }` → `join_code`.
+- `POST /api/teacher/login` `{ pin }` (administrador: todas las clases).
+- `POST /api/teacher/class-login` `{ joinCode, key }` → abre esa clase.
+- `POST /api/classes` `{ name }` → `join_code` + llave de profesor. **Sin
+  cookie** (cualquiera crea una clase; límite por cliente).
+- Toda ruta de una clase o sesión: solo si es de ese profe (404 si no).
 - `GET /api/topics`.
 - `POST /api/sessions` `{ classId, topicId }` → crea la sesión y la **IA elige
   de 3 a 5 problemas** del banco de ese tema según la memoria de la clase. Se
@@ -200,7 +203,8 @@ patrones de los 25 simulados. Ningún endpoint de alumno devuelve la solución
 
 ### Fase 4 · Pantallas (esqueleto funcional)
 
-- `/`: "Soy alumno" (código + nombre) o "Soy profe" (PIN).
+- `/`: "Soy alumno" (código + nombre) o "Soy profe" (crear clase, volver con
+  código + llave, o PIN de administrador).
 - `/student`:
   - `blocks`: enunciado arriba, **Blockly** con la paleta del tema (bloques en
     castellano) y el **Python generado en vivo** al lado. Cada bloque se marca

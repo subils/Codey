@@ -47,9 +47,21 @@ es la fuente de verdad del alcance.**
    Handlers (`app/api/**`) con `getSupabase()` (service role). RLS activado en
    todas las tablas sin políticas.
 4. **Sin Supabase Auth ni NextAuth.** Alumno: código de clase + nombre → cookie
-   httpOnly con su id. Profesor: `TEACHER_PIN` → cookie httpOnly. Ambas firmadas
-   con `SESSION_SECRET`. Usa siempre `lib/session.ts` (`requireTeacher`,
-   `getStudentId`); nunca leas ni escribas esas cookies a mano.
+   httpOnly con su id. Profesor: **cualquiera crea una clase sin PIN** y recibe
+   su **llave de profesor** (`XXXX-XXXX`, derivada del id de la clase con HMAC
+   y `SESSION_SECRET`, sin guardarse en BD: `lib/teacher/access.ts`); con
+   código de clase + llave vuelve a entrar desde cualquier dispositivo y
+   **solo ve sus clases**. `TEACHER_PIN` es el acceso de administrador (todas
+   las clases). Todas las cookies, firmadas con `SESSION_SECRET` (**no se
+   rota**: invalidaría todas las llaves). Usa siempre `lib/session.ts`
+   (`requireClassAccess`, `requireSessionAccess`, `requireTeacher` solo para
+   rutas que no son de una clase, `getStudentId`); nunca leas ni escribas esas
+   cookies a mano. Toda ruta nueva de profe sobre una clase o sesión comprueba
+   que es de ese profe.
+4b. **No se cambia el esquema de Supabase** (orden del 02/12/2026): el
+   proyecto es de la cuenta de un compañero y no queremos complicarnos. Nada
+   de migraciones, tablas ni columnas nuevas: las funciones nuevas se hacen
+   con el esquema actual (`supabase/migrations/0001`–`0006`).
 5. **Nunca se ejecuta Python del alumno.** El programa de bloques (lenguaje
    cerrado, validado por `lib/blockly/validate.ts`) solo se interpreta con
    `lib/blockly/interpret.ts`: un intérprete propio, puro, sin E/S y con

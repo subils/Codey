@@ -2,7 +2,7 @@ import { selectProblems } from "@/lib/ai/select-problems";
 import { fail, ok } from "@/lib/api-response";
 import { CreateSessionInput, type CreateSessionData } from "@/lib/contracts";
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
-import { requireTeacher } from "@/lib/session";
+import { requireClassAccess, requireTeacher } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 import {
   findActiveSessionId,
@@ -34,6 +34,8 @@ export async function POST(request: Request) {
     const parsed = CreateSessionInput.safeParse(body);
     if (!parsed.success) return fail(firstIssue(parsed.error), 400);
     const { classId, topicId } = parsed.data;
+    const noAccess = await requireClassAccess(classId);
+    if (noAccess) return noAccess;
 
     const [cls, topic, activeId] = await Promise.all([
       loadClass(classId),

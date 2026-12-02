@@ -63,6 +63,7 @@ export const classesFixture: ClassesData = [
     id: "sample-class",
     name: "Demo class · 1st Bachillerato",
     joinCode: "DEMO01",
+    teacherKey: "SAMP-LEKY",
     studentCount: STUDENTS.length,
     activeSession: { id: "sample-session", topicId: "loops", createdAt: "2026-11-28T15:35:00.000Z" },
     lastWrapped: null,

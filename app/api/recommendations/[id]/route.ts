@@ -7,7 +7,7 @@ import {
   type TopicId,
 } from "@/lib/contracts";
 import { firstIssue, readJson, routeError } from "@/lib/route-errors";
-import { requireTeacher } from "@/lib/session";
+import { requireSessionAccess, requireTeacher } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 import { loadExerciseInfo } from "@/lib/teacher/sessions";
 
@@ -37,7 +37,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const parsed = ChooseTopicInput.safeParse(body);
     if (!parsed.success) return fail(firstIssue(parsed.error), 400);
 
-    const { data: row, error } = await getSupabase()
+    const db = getSupabase();
+    // Only a recommendation of one of this teacher's sessions (admin: any).
+    const { data: owner, error: ownerError } = await db
+      .from("recommendations")
+      .select("session_id")
+      .eq("id", id)
+      .maybeSingle<{ session_id: string }>();
+    if (ownerError) throw ownerError;
+    if (!owner) return fail("Unknown recommendation.", 404);
+    if (await requireSessionAccess(owner.session_id)) return fail("Unknown recommendation.", 404);
+
+    const { data: row, error } = await db
       .from("recommendations")
       .update({ chosen_topic_id: parsed.data.chosenTopicId })
       .eq("id", id)

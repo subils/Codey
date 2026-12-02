@@ -15,8 +15,8 @@
  * (made unique per run so it never comes from the cache) and one set of
  * explanations.
  *
- * Teacher side (only with SMOKE_TEACHER_PIN): login, topics, classes, the
- * SMOKE1 heatmap, a class hint (rejected if it leaks a solution line, an AI
+ * Teacher side (only with SMOKE_TEACHER_PIN): login, topics, classes, SMOKE1's
+ * teacher key (opens SMOKE1 and no other class), the SMOKE1 heatmap, a class hint (rejected if it leaks a solution line, an AI
  * draft, then sent and seen by the student) and the topic switch there and
  * back (AI only the first time SMOKE1 visits Conditionals). Exit code 1 if
  * any check fails.
@@ -497,13 +497,16 @@ async function teacherChecks() {
     expect(topics.map((t) => t.id).join() === "variables,conditionals,loops", `got ${topics.map((t) => t.id)}`);
   });
 
+  let allClasses: ClassesData = [];
   const sessionId = await check(`GET /api/classes → ${JOIN_CODE} with an active session`, async () => {
-    const classes = expectOk(await call<ClassesData>("GET", API.classes));
-    const smoke = classes.find((c) => c.joinCode === JOIN_CODE);
+    allClasses = expectOk(await call<ClassesData>("GET", API.classes));
+    const smoke = allClasses.find((c) => c.joinCode === JOIN_CODE);
     expect(smoke?.activeSession, `${JOIN_CODE} has no active session`);
     return smoke.activeSession.id;
   });
   if (!sessionId) return;
+
+  await classKeyChecks(allClasses, sessionId);
 
   // Start from Loops (a previous run may have stopped on another topic).
   await call("POST", API.sessionTopic(sessionId), { topicId: "loops" });
@@ -564,4 +567,50 @@ async function teacherChecks() {
     const session = expectOk(await call<StudentSessionData>("GET", API.studentSession)).session;
     expect(session?.problems.map((p) => p.id).join() === [SUM, FACTORIAL, EXPLAIN].join(), "Loops problems changed");
   });
+}
+
+/**
+ * A teacher without the admin PIN (lib/teacher/access.ts): SMOKE1's teacher
+ * key (read from the admin class list) opens SMOKE1 and nothing else. Runs on
+ * its own teacher cookie and puts the admin one back afterwards.
+ */
+async function classKeyChecks(allClasses: ClassesData, sessionId: string) {
+  const smoke = allClasses.find((c) => c.joinCode === JOIN_CODE)!;
+  const other = allClasses.find((c) => c.joinCode !== JOIN_CODE);
+  const adminCookie = jar.get("codey_teacher");
+  jar.delete("codey_teacher");
+  try {
+    await check("POST /api/teacher/class-login wrong key → 401", async () => {
+      expectFail(await call("POST", API.teacherClassLogin, { joinCode: JOIN_CODE, key: "AAAA-AAAA" }), 401);
+      expect(!jar.has("codey_teacher"), "a wrong key set a teacher cookie");
+    });
+
+    const loggedIn = await check(`POST /api/teacher/class-login ${JOIN_CODE} + its key → its teacher`, async () => {
+      const data = expectOk(await call<{ classId: string }>("POST", API.teacherClassLogin, { joinCode: JOIN_CODE.toLowerCase(), key: smoke.teacherKey.toLowerCase() }));
+      expect(data.classId === smoke.id, "another class id");
+      expect(jar.has("codey_teacher"), "no codey_teacher cookie");
+      return true;
+    });
+    if (!loggedIn) return;
+
+    await check(`GET /api/classes with the key → only ${JOIN_CODE}`, async () => {
+      const classes = expectOk(await call<ClassesData>("GET", API.classes));
+      expect(classes.length === 1 && classes[0].id === smoke.id, `got ${classes.map((c) => c.joinCode)}`);
+      expect(classes[0].teacherKey === smoke.teacherKey, "a different teacher key");
+    });
+
+    await check(`GET ${JOIN_CODE} heatmap with the key → 200`, async () => {
+      expectOk(await call<HeatmapData>("GET", API.heatmap(sessionId)));
+    });
+
+    if (other) {
+      await check(`another class (${other.joinCode}) with ${JOIN_CODE}'s key → 404`, async () => {
+        expectFail(await call("GET", API.classStudents(other.id)), 404);
+        if (other.activeSession) expectFail(await call("GET", API.heatmap(other.activeSession.id)), 404);
+      });
+    }
+  } finally {
+    if (adminCookie) jar.set("codey_teacher", adminCookie);
+    else jar.delete("codey_teacher");
+  }
 }
