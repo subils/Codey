@@ -30,8 +30,8 @@ Lo suyo: landing, entrada a la clase y presentación. Explica también cómo el 
   - Apoyo: los portátiles en rojo (0:07) y el título (0:22).
 - **La landing (0:30–1:00)**
   - Es una web, como un Kahoot: nada que instalar.
-  - El profe entra solo con un PIN, sin cuentas.
-  - Apoyo: «A website. Nothing to install.» (0:30) y el PIN tecla a tecla (0:50).
+  - El profe crea su clase sin cuentas ni PIN: recibe el código para los alumnos y una llave para volver (en el vídeo se ve el PIN de administrador, el que abre la demo).
+  - Apoyo: «A website. Nothing to install.» (0:30) y el login de cerca (0:50).
 - **El profe abre la clase (1:00–1:24)**
   - El profe solo elige el tema del día.
   - La IA escoge los problemas de un banco revisado: no se inventa ninguno.

@@ -1031,7 +1031,8 @@ Clases globales con prefijo `t-` (no hay CSS Modules):
   `grid-template-rows` 0fr ↔ 1fr, sin saltos ni cortes; el contenido sigue
   montado, deja 4px para los anillos de foco y, cerrado, es `inert`. Lo usan
   el editor de pistas, la lista de alumnos de una línea del mapa de calor, la
-  confirmación de "Close session" y el error del PIN.
+  confirmación de "Close session" y los errores de la entrada del profe
+  (nombre de clase, código + llave de profesor y PIN de administrador).
 - `t-pop`: el menú de clases se abre desde el disparador (escala 0,97 y 4px)
   y se cierra con el mismo movimiento.
 - `t-sheet`: por debajo de 1280px el panel de sesión entra desde la derecha
