@@ -58,7 +58,13 @@ export async function generateStructured<S extends z.ZodType>(
   user: string,
   options: GenerateOptions = {},
 ): Promise<z.infer<S>> {
-  const { schemaName = "result", reasoningEffort = "low", timeoutMs } = options;
+  const { schemaName = "result", timeoutMs } = options;
+  // OPENAI_REASONING_EFFORT (optional) overrides every call, for
+  // OpenAI-compatible providers whose models are too slow at "low"
+  // (e.g. NVIDIA Nemotron needs "none" to stay under the 15 s timeout).
+  const reasoningEffort = (process.env.OPENAI_REASONING_EFFORT?.trim() ||
+    options.reasoningEffort ||
+    "low") as ChatCompletionCreateParams["reasoning_effort"];
 
   let completion;
   try {
