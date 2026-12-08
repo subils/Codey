@@ -101,13 +101,15 @@ es la fuente de verdad del alcance.**
     Blockly y descripciones que lleguen al usuario. Código e identificadores,
     también en inglés. La documentación interna puede ir en castellano.
 12. Commits con Conventional Commits. Sin `Co-Authored-By` de asistentes.
-13. La documentación (`README.md`, este fichero) se actualiza en el mismo commit
-    que el cambio que la afecta.
+13. La documentación (`DOCUMENTACION.md`, `README.md`, este fichero) se actualiza
+    en el mismo commit que el cambio que la afecta. `DOCUMENTACION.md` es la
+    documentación técnica interna (castellano); `README.md` es la portada pública
+    del repo en inglés (desde el 08/12/2026): corta, sin detalles internos.
 14. Alcance cerrado: el de `docs/PLAN.md` (3 temas, banco preparado, tipos
     `blocks` y `explain`, sin RAG). Nada fuera del alcance sin preguntar al
     equipo. Si algo no está claro, se pregunta en vez de suponer.
     Ampliación aprobada por el equipo (28/11/2026): **Codey Wrapped**, el
-    resumen de fin de sesión (README, sección "Codey Wrapped"). Sus cifras
+    resumen de fin de sesión (`DOCUMENTACION.md`, sección "Codey Wrapped"). Sus cifras
     salen siempre de `lib/wrapped/compute.ts`; la IA solo escribe los textos.
 15. **`docs/` está congelado** (versión final del 28/11/2026): ningún agente
     modifica `docs/PLAN.md` ni `docs/ROADMAP.md`. Si algo no encaja con ellos,
