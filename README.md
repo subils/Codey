@@ -75,7 +75,7 @@ contracts and the problem bank are documented (in Spanish) in
 
 Built at HackEPS 2026 by a team of four:
 
-- **subils**: Next.js, Supabase, Blockly and integration
-- **alex**: the teacher view
-- **david**: the problem bank
-- **palou**: AI prompts and the presentation
+- [**subils**](https://github.com/subils): Next.js, Supabase, Blockly and integration
+- [**alex**](https://github.com/AlexMT-dev): the teacher view
+- [**david**](https://github.com/lazdev72): the problem bank
+- [**palou**](https://github.com/palou45): AI prompts and the presentation
