@@ -79,3 +79,7 @@ Built at HackEPS 2026 by a team of four:
 - [**alex**](https://github.com/AlexMT-dev): the teacher view
 - [**david**](https://github.com/lazdev72): the problem bank
 - [**palou**](https://github.com/palou45): AI prompts and the presentation
+
+## License
+
+[MIT](LICENSE).

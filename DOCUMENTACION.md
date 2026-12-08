@@ -197,6 +197,7 @@ supabase/
   migrations/0006_session_wrapped.sql  Wrapped de la sesión: cierre, paso del profe, ajustes y texto de la IA (aplicada el 28/11/2026)
   seed.sql              generado: catálogo + clase demo DEMO01
   bank/<tema>.json      banco de problemas por tema (_example.json = formato)
+LICENSE                 licencia MIT (desde el 08/12/2026)
 README.md               portada pública en inglés (qué es, cómo funciona, cómo arrancarlo)
 DOCUMENTACION.md        este documento: documentación técnica interna, en castellano
 PRODUCT.md              quién usa Codey y para qué (contexto de diseño)
