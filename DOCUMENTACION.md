@@ -209,7 +209,7 @@ AGENTS.md               reglas para agentes de código (leer antes de tocar nada
 .github/workflows/ci.yml  CI: lint, tipos, banco, Blockly y build en cada PR
 vercel.json             región de las funciones (dub1, junto a Supabase)
 presentation/           presentación oral y hoja de tiempos del vídeo
-media/icon.png, hero.jpg  icono y portada del README (isotipo sobre `ground`; thumbnail reducido)
+media/icon.png, hero.webp  icono y portada del README (isotipo sobre `ground`; thumbnail recortado)
 media/devpost/          thumbnail y galería de Devpost
 media/video/            MP4 de la presentación (solo local, ignorada; están en la release)
 ```

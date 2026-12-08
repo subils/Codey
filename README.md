@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="media/hero.jpg" width="880" alt="Codey's class heatmap, a hint for a student and an AI recommendation for the teacher">
+  <img src="media/hero.webp" width="880" alt="Codey's class heatmap, a hint for a student and an AI recommendation for the teacher">
 </p>
 
 Codey is a live Python practice class, Kahoot-style and with no logins. The
